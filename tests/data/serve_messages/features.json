@@ -24,5 +24,14 @@
   "blinks_per_min": null,
   "hr_bpm": null,
   "rmssd_ms": null
+ },
+ "words": {
+  "exponent": null,
+  "theta_share": null,
+  "alpha_share": null,
+  "beta_share": null,
+  "blinks_per_min": null,
+  "hr_bpm": null,
+  "rmssd_ms": null
  }
 }
