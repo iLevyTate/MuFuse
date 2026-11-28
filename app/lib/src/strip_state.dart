@@ -71,6 +71,7 @@ class StripState {
     this.ended = false,
     this.chat = const [],
     this.cloud = false,
+    this.values = const {},
     this.z = const {},
     this.words = const {},
     this.started = 0,
@@ -91,6 +92,7 @@ class StripState {
   final bool ended;
   final List<ChatLine> chat;
   final bool cloud; // whether the cloud model is switched on
+  final Map<String, double?> values; // the last feature frame, in each measure's own unit
   final Map<String, double?> z; // against the wearer's baseline; null while it forms
   final Map<String, String?> words; // the engine's word for each z (describe.word)
   final double started; // the session start, on the engine clock
@@ -158,6 +160,7 @@ class StripState {
     bool? ended,
     List<ChatLine>? chat,
     bool? cloud,
+    Map<String, double?>? values,
     Map<String, double?>? z,
     Map<String, String?>? words,
     double? started,
@@ -178,6 +181,7 @@ class StripState {
         ended: ended ?? this.ended,
         chat: chat ?? this.chat,
         cloud: cloud ?? this.cloud,
+        values: values ?? this.values,
         z: z ?? this.z,
         words: words ?? this.words,
         started: started ?? this.started,
@@ -238,8 +242,11 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
             ),
           );
     case 'features':
+      Map<String, double?> numbers(Object? raw) =>
+          {for (final e in ((raw as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toDouble()};
       return s.copyWith(
-        z: {for (final e in ((m['z'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toDouble()},
+        values: numbers(m['values']),
+        z: numbers(m['z']),
         words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': e.value as String?},
       );
     case 'observation':

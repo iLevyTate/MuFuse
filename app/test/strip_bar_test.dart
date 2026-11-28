@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'fonts.dart';
+import 'package:mufuse_strip/src/strip_bar.dart';
+import 'package:mufuse_strip/src/strip_state.dart';
+import 'package:mufuse_strip/src/theme.dart';
+
+const live = StripState(
+  connected: true,
+  sensors: {'AF7': 'good', 'AF8': 'good'},
+  link: 'streaming',
+  elapsed: 2530,
+  line: 'blinks higher · heart rate steady',
+);
+
+Future<List<String>> pumpBar(
+  WidgetTester tester,
+  StripState state, {
+  bool engineRunning = true,
+  Future<String?> Function()? onMark,
+}) async {
+  final pressed = <String>[];
+  await tester.pumpWidget(MaterialApp(
+    theme: stripTheme(),
+    home: Material(
+      color: canvas,
+      child: SizedBox(
+        width: 840,
+        child: StripBar(
+          state: state,
+          engineRunning: engineRunning,
+          onCheckIn: () => pressed.add('check in'),
+          onChat: () => pressed.add('chat'),
+          onMark: onMark ?? () async => null,
+          onSnooze: () => pressed.add('snooze'),
+        ),
+      ),
+    ),
+  ));
+  return pressed;
+}
+
+void main() {
+  setUpAll(loadFonts);
+
+  testWidgets('a live strip shows signal, clock and the line, its first change in bold', (tester) async {
+    await pumpBar(tester, live);
+    expect(find.text('good signal'), findsOneWidget);
+    expect(find.text('42:10'), findsOneWidget);
+    expect(find.text('blinks higher · heart rate steady'), findsOneWidget);
+    final line = tester.widget<Text>(find.byKey(const Key('line')));
+    final first = (line.textSpan! as TextSpan).children!.first as TextSpan;
+    expect((first.text, first.style!.fontWeight), ('blinks higher', FontWeight.w600));
+    expect(find.byKey(const Key('logo')), findsOneWidget);
+    expect(find.byKey(const Key('horizon')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the buttons call back', (tester) async {
+    final pressed = await pumpBar(tester, live);
+    await tester.tap(find.text('check in'));
+    await tester.tap(find.text('chat'));
+    await tester.tap(find.byTooltip('snooze check-ins'));
+    expect(pressed, ['check in', 'chat', 'snooze']);
+  });
+
+  testWidgets('a mark the engine took says so, then goes back', (tester) async {
+    await pumpBar(tester, live);
+    await tester.tap(find.text('mark'));
+    await tester.pump();
+    expect(find.text('marked ✓'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('marked ✓'), findsNothing);
+    expect(find.text('mark'), findsOneWidget);
+  });
+
+  testWidgets('a mark the engine refused does not say marked', (tester) async {
+    await pumpBar(tester, live, onMark: () async => 'not connected');
+    await tester.tap(find.text('mark'));
+    await tester.pump();
+    expect(find.text('marked ✓'), findsNothing);
+  });
+
+  testWidgets('snoozed shows a chip and the moon cannot be pressed again', (tester) async {
+    final pressed = await pumpBar(tester, const StripState(connected: true, snoozed: true, line: 'blinks usual'));
+    expect(find.text('snoozed'), findsOneWidget);
+    await tester.tap(find.byTooltip('check-ins snoozed'));
+    expect(pressed, isEmpty);
+  });
+
+  testWidgets('a poor signal names the sensor and the dot grades the signal', (tester) async {
+    await pumpBar(
+      tester,
+      const StripState(
+        connected: true,
+        link: 'streaming',
+        sensors: {'AF7': 'good', 'AF8': 'none'},
+        line: 'fix AF8 first: no readings',
+      ),
+    );
+    expect(find.text('fix AF8'), findsOneWidget);
+    expect(find.text('fix AF8 first: no readings'), findsOneWidget);
+    final dot = tester.widget<Container>(find.byKey(const Key('dot')));
+    expect((dot.decoration! as BoxDecoration).color, fairAmber);
+  });
+
+  testWidgets('without an engine it shows the command, and a tap copies it', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await pumpBar(tester, const StripState(), engineRunning: false);
+    expect(find.text('Engine not running'), findsOneWidget);
+    await tester.tap(find.text(startCommand));
+    await tester.pump();
+    expect(copied, startCommand);
+    expect(find.text('copied'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+}

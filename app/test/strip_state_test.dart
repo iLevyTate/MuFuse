@@ -112,7 +112,9 @@ void main() {
       ...example('features'),
       'z': {'blinks_per_min': 2.4, 'hr_bpm': null},
       'words': {'blinks_per_min': 'higher', 'hr_bpm': null},
+      'values': {'blinks_per_min': 31.0, 'hr_bpm': null},
     });
+    expect(s.values['blinks_per_min'], 31.0);
     expect(s.z['blinks_per_min'], 2.4);
     expect(s.z.containsKey('hr_bpm'), isTrue);
     expect(s.z['hr_bpm'], isNull);
