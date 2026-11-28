@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/controller.dart';
 import 'package:mufuse_strip/src/serve_file.dart';
+import 'package:mufuse_strip/src/strip_state.dart';
 import 'package:mufuse_strip/src/strip_view.dart';
 
 import 'examples.dart';
@@ -164,6 +165,7 @@ void main() {
     await tester.tap(find.text('snooze'));
     await tester.pump();
     expect(link.sent.map((m) => m['type']), ['mark', 'snooze']);
+    expect(c.state.moments.where((m) => m.kind == MomentKind.mark), hasLength(1)); // on the horizon
 
     final asked = example('checkin');
     final answers = asked['answers'] as List;

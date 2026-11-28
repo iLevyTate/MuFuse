@@ -104,4 +104,54 @@ void main() {
   test('a long session shows hours', () {
     expect(const StripState(elapsed: 3725).clock, '1:02:05');
   });
+
+  // 005d: the now-card and the horizon.
+
+  test('features keep each z and the engine word, word for word', () {
+    final s = reduce(const StripState(), {
+      ...example('features'),
+      'z': {'blinks_per_min': 2.4, 'hr_bpm': null},
+      'words': {'blinks_per_min': 'higher', 'hr_bpm': null},
+    });
+    expect(s.z['blinks_per_min'], 2.4);
+    expect(s.z.containsKey('hr_bpm'), isTrue);
+    expect(s.z['hr_bpm'], isNull);
+    expect(s.words['blinks_per_min'], 'higher');
+  });
+
+  test('status places the session on the engine clock', () {
+    final s = reduce(const StripState(), {...status({'AF7': 'good'}), 't': 1000.0, 'elapsed': 40.0});
+    expect((s.started, s.now), (960.0, 1000.0));
+  });
+
+  test('an observation becomes a shift on the timeline, open until it ends', () {
+    final started = {
+      ...example('observation'),
+      'state': 'start',
+      'series': 'blinks_per_min',
+      'since': 1000.0,
+      't': 1015.0,
+    };
+    var s = reduce(const StripState(), started);
+    expect(s.moments.single.kind, MomentKind.shift);
+    expect((s.moments.single.start, s.moments.single.end), (1000.0, null));
+    expect(s.shifting, {'blinks_per_min'});
+
+    s = reduce(s, {...started, 'state': 'end', 't': 1090.0});
+    expect((s.moments.single.start, s.moments.single.end), (1000.0, 1090.0));
+    expect(s.shifting, isEmpty);
+  });
+
+  test('a check-in and a mark are moments too', () {
+    var s = reduce(const StripState(), {...example('checkin'), 't': 1200.0});
+    s = s.withMark(1210.0);
+    expect([for (final m in s.moments) (m.kind, m.start)], [(MomentKind.checkin, 1200.0), (MomentKind.mark, 1210.0)]);
+  });
+
+  test('an insight joins the chat with its title and tier as a tag', () {
+    final s = reduce(const StripState(), example('insight'));
+    final line = s.chat.single;
+    expect(line.text, example('insight')['text']); // as sent
+    expect(line.tag, 'Attention drift · speculative');
+  });
 }

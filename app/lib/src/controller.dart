@@ -119,7 +119,16 @@ class StripController extends ChangeNotifier {
   }
 
   Future<String?> checkIn() => send({'type': 'checkin'});
-  Future<String?> mark() => send({'type': 'mark', 'label': 'moment'});
+  /// Mark a moment; once the engine took it, it shows on the horizon at the engine's time.
+  Future<String?> mark() async {
+    final (error, reply) = await _command({'type': 'mark', 'label': 'moment'});
+    if (error == null) {
+      state = state.withMark((reply['t'] as num?)?.toDouble() ?? state.now);
+      notifyListeners();
+    }
+    return error;
+  }
+
   Future<String?> snooze() => send({'type': 'snooze'});
   Future<String?> answer(int id, String answer, [String? text]) =>
       send({'type': 'answer', 'id': id, 'answer': answer, 'text': text});
