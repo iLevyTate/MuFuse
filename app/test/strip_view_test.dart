@@ -111,6 +111,31 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets('the open chat fits the strip window, its ask field in sight', (tester) async {
+    // The client area of the 840 x 290 window the Windows runner opens (title bar and frame off).
+    await tester.binding.setSurfaceSize(const Size(824, 251));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final link = FakeLink();
+    final c = StripController(
+      find: () async => const ServeInfo(port: 1, token: 't', version: 1),
+      connect: (_) => link,
+    );
+    unawaited(c.run());
+    await tester.pumpWidget(host(c));
+    link.messages
+      ..add(example('hello'))
+      ..add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}});
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('chat'));
+    await tester.pump();
+    expect(tester.takeException(), isNull); // no "bottom overflowed"
+    expect(tester.getRect(find.byKey(const Key('ask'))).bottom, lessThanOrEqualTo(251));
+    c.dispose();
+    await link.messages.close();
+    await tester.pump();
+  });
+
   testWidgets('a replayed session drives the strip and the check-in panel', (tester) async {
     final link = FakeLink();
     final c = StripController(

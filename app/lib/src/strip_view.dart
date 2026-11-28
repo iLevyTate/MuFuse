@@ -64,11 +64,14 @@ class StripView extends StatelessWidget {
           SizedBox(height: 40, child: engineRunning ? _line() : _missing()),
           if (checkin != null) CheckinPanel(checkin: checkin, onAnswer: onAnswer),
           if (engineRunning && chatOpen && checkin == null)
-            ChatPanel(
-              lines: state.chat,
-              cloud: state.cloud,
-              onAsk: onAsk ?? (_) {},
-              onCloud: onCloud ?? (_) {},
+            Flexible(
+              // takes what the window has left, up to its own height; the lines shrink, not the ask field
+              child: ChatPanel(
+                lines: state.chat,
+                cloud: state.cloud,
+                onAsk: onAsk ?? (_) {},
+                onCloud: onCloud ?? (_) {},
+              ),
             ),
         ],
       ),
@@ -266,7 +269,7 @@ class _ChatPanelState extends State<ChatPanel> {
     const small = TextStyle(color: dim, fontSize: 11);
     return Container(
       key: const Key('chat'),
-      height: 230,
+      constraints: const BoxConstraints(maxHeight: 230),
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: graticule))),
       child: Column(
