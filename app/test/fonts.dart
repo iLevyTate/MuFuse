@@ -2,7 +2,6 @@
 // draws it (flutter_test otherwise draws every glyph as a square, much wider than Plex).
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 

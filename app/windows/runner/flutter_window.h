@@ -3,6 +3,7 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
 
 #include <memory>
 
@@ -28,6 +29,12 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // `mufuse/window`: the app asks for the height of its content (005d decision 6).
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
+
+  // Sets the window's client height to |logical| pixels, keeping its place and width.
+  void SetClientHeight(double logical);
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
