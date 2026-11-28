@@ -1,0 +1,174 @@
+// The chat the strip opens into (005d decision 9): the now-card on top, the engine's words exactly
+// as sent, the wearer's own lines, and the switch to the cloud model. Every cloud line has a badge.
+
+import 'package:flutter/material.dart';
+
+import 'checkin_panel.dart' show SendButton;
+import 'now_card.dart';
+import 'strip_state.dart';
+import 'theme.dart';
+
+const sheetHeight = 470.0;
+const _cardPinnedFrom = 380.0; // below this the card scrolls with the lines instead
+
+class ChatSheet extends StatefulWidget {
+  const ChatSheet({super.key, required this.state, required this.onAsk, required this.onCloud});
+
+  final StripState state;
+  final void Function(String text) onAsk;
+  final void Function(bool on) onCloud;
+
+  @override
+  State<ChatSheet> createState() => _ChatSheetState();
+}
+
+class _ChatSheetState extends State<ChatSheet> {
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    widget.onAsk(text);
+    _input.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4), child: NowCard(state: widget.state));
+    return Container(
+      key: const Key('chat'),
+      constraints: const BoxConstraints(maxHeight: sheetHeight),
+      child: LayoutBuilder(builder: (context, box) {
+        final pinned = box.maxHeight >= _cardPinnedFrom;
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (pinned) card,
+          Expanded(
+            child: ListView(
+              reverse: true, // the newest line at the bottom, in sight
+              padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
+              children: [
+                for (final line in widget.state.chat.reversed) _Line(line),
+                if (!pinned) Padding(padding: const EdgeInsets.only(bottom: 8), child: NowCard(state: widget.state)),
+              ],
+            ),
+          ),
+          _AskField(controller: _input, cloud: widget.state.cloud, onSend: _send, onCloud: widget.onCloud),
+        ]);
+      }),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.line);
+  final ChatLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    if (line.role == 'you') {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          constraints: const BoxConstraints(maxWidth: 560),
+          decoration: const BoxDecoration(
+            color: surfaceRaised,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(16),
+              topRight: Radius.circular(16),
+              bottomLeft: Radius.circular(16),
+              bottomRight: Radius.circular(4),
+            ),
+          ),
+          child: Text(line.text, style: const TextStyle(color: ink, fontSize: 14, height: 1.4)),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text('MUFUSE', style: label.copyWith(color: const Color(0xFFC8902E))),
+          if (line.tag != null) ...[const SizedBox(width: 8), _Tag(line.tag!)],
+          if (line.cloud) ...[const SizedBox(width: 8), const _CloudBadge()],
+        ]),
+        const SizedBox(height: 3),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SelectableText(line.text, style: const TextStyle(color: Color(0xFFE4DFD4), fontSize: 14.5, height: 1.45)),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        decoration: const BoxDecoration(color: surfaceRaised, borderRadius: BorderRadius.all(Radius.circular(99))),
+        child: Text(text, style: const TextStyle(fontFamily: mono, fontSize: 10, color: inkSoft)),
+      );
+}
+
+class _CloudBadge extends StatelessWidget {
+  const _CloudBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('cloud-badge'),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(border: Border.all(color: phosphorAmber), borderRadius: BorderRadius.circular(99)),
+        child: const Text('cloud', style: TextStyle(fontFamily: mono, color: phosphorAmber, fontSize: 10)),
+      );
+}
+
+class _AskField extends StatelessWidget {
+  const _AskField({required this.controller, required this.cloud, required this.onSend, required this.onCloud});
+
+  final TextEditingController controller;
+  final bool cloud;
+  final VoidCallback onSend;
+  final void Function(bool on) onCloud;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        padding: const EdgeInsets.fromLTRB(18, 3, 5, 3),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: cloud ? phosphorAmber : Colors.transparent),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              key: const Key('ask'),
+              controller: controller,
+              style: const TextStyle(color: ink, fontSize: 14),
+              decoration: const InputDecoration.collapsed(
+                hintText: 'Ask what it’s seeing…',
+                hintStyle: TextStyle(color: inkFaint),
+              ),
+              onSubmitted: (_) => onSend(),
+            ),
+          ),
+          Text(cloud ? 'cloud model' : 'local · this PC', style: TextStyle(fontFamily: mono, fontSize: 11, color: cloud ? phosphorAmber : inkFaint)),
+          Transform.scale(
+            scale: 0.7,
+            child: Switch(key: const Key('cloud-switch'), value: cloud, onChanged: onCloud),
+          ),
+          SendButton(key: const Key('ask-send'), onPressed: onSend),
+        ]),
+      );
+}

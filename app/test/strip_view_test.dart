@@ -8,6 +8,7 @@ import 'package:mufuse_strip/src/strip_state.dart';
 import 'package:mufuse_strip/src/strip_view.dart';
 
 import 'examples.dart';
+import 'fonts.dart';
 
 /// A replayed engine: messages are handed over one by one, commands are recorded.
 class FakeLink implements EngineLink {
@@ -58,12 +59,15 @@ Widget host(StripController c) => MaterialApp(
     );
 
 void main() {
+  setUpAll(loadFonts);
+
   testWidgets('without an engine it says how to start one', (tester) async {
     final c = StripController(find: () async => null, retry: const Duration(milliseconds: 10));
     unawaited(c.run());
     await tester.pumpWidget(host(c));
     await tester.pump(const Duration(milliseconds: 20));
-    expect(find.textContaining('Engine not running: run `uv run mufuse serve`'), findsOneWidget);
+    expect(find.text('Engine not running'), findsOneWidget);
+    expect(find.text(startCommand), findsOneWidget);
     c.dispose();
     await tester.pump(const Duration(milliseconds: 20));
   });
@@ -162,7 +166,7 @@ void main() {
     expect((dot.decoration! as BoxDecoration).color, fairAmber);
 
     await tester.tap(find.text('mark'));
-    await tester.tap(find.text('snooze'));
+    await tester.tap(find.byTooltip('snooze check-ins'));
     await tester.pump();
     expect(link.sent.map((m) => m['type']), ['mark', 'snooze']);
     expect(c.state.moments.where((m) => m.kind == MomentKind.mark), hasLength(1)); // on the horizon
