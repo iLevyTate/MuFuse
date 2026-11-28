@@ -18,3 +18,18 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # IBM Plex (SIL OFL 1.1, assets/fonts/OFL.txt): the brand type (docs/BRAND.md), bundled so the
+  # strip looks the same on every machine.
+  fonts:
+    - family: IBM Plex Sans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+    - family: IBM Plex Mono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+        - asset: assets/fonts/IBMPlexMono-Medium.ttf
+          weight: 500

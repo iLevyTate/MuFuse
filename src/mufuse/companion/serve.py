@@ -32,7 +32,7 @@ from mufuse.acquisition.supervisor import StreamSupervisor
 from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
 from mufuse.chat.summary import Summary
-from mufuse.companion.describe import baseline_line, word
+from mufuse.companion.describe import baseline_line, said
 from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, Scheduler
 from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
@@ -252,7 +252,7 @@ class Engine:
                 t=frame.t,
                 values=dict(frame.values),
                 z=dict(frame.z),
-                words={k: word(v) for k, v in frame.z.items()},  # 005d: the strip shows these
+                words={k: said(k, v) for k, v in frame.z.items()},  # 005d: the strip shows these
             )
         )
         for event in self._observer.add(frame):

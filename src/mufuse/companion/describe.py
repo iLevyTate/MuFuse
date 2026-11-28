@@ -22,16 +22,19 @@ def word(z: float | None) -> str | None:
     return f"a little {way}" if size < 2.0 else way
 
 
+def said(series: str, z: float | None) -> str | None:
+    """The word for one measure, as the strip line and the strip's now-card show it."""
+    w = word(z)
+    return "steady" if w == "usual" and series in STEADY else w
+
+
 def baseline_line(z: Mapping[str, float | None], *, fix: str | None) -> str:
     """One short line; `fix` names a forehead sensor to fix when no forehead sensor is good."""
     if fix is not None:
         return f"fix {fix} first: no readings"
     parts: list[str] = []
     for series, name in LINE:
-        said = word(z.get(series))
-        if said is None:
-            continue
-        if said == "usual" and series in STEADY:
-            said = "steady"
-        parts.append(f"{name} {said}")
+        w = said(series, z.get(series))
+        if w is not None:
+            parts.append(f"{name} {w}")
     return " · ".join(parts) if parts else "learning your baseline"
