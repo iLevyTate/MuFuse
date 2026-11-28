@@ -57,6 +57,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('only measures that moved are bold', (tester) async {
+    await pumpBar(tester, const StripState(connected: true, line: 'alpha usual · blinks a little higher · heart rate steady'));
+    final line = tester.widget<Text>(find.byKey(const Key('line')));
+    final bold = [
+      for (final s in (line.textSpan! as TextSpan).children!.cast<TextSpan>())
+        if (s.style?.fontWeight == FontWeight.w600) s.text,
+    ];
+    expect(bold, ['blinks a little higher']);
+    expect(find.text('alpha usual · blinks a little higher · heart rate steady'), findsOneWidget);
+  });
+
+  testWidgets('a line that is not a list of measures is not bold', (tester) async {
+    await pumpBar(tester, const StripState(connected: true, line: 'learning your baseline'));
+    final line = tester.widget<Text>(find.byKey(const Key('line')));
+    final first = (line.textSpan! as TextSpan).children!.first as TextSpan;
+    expect(first.style?.fontWeight, isNot(FontWeight.w600));
+  });
+
   testWidgets('the buttons call back', (tester) async {
     final pressed = await pumpBar(tester, live);
     await tester.tap(find.text('check in'));

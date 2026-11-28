@@ -48,6 +48,15 @@ void main() {
     expect(colourOf('hr_bpm'), ink);
   });
 
+  testWidgets('the dot is drawn whole, not clipped by its scale', (tester) async {
+    await pumpCard(tester, state);
+    final scale = tester.getRect(find.byKey(const Key('scale:hr_bpm')));
+    final dot = tester.getRect(find.byKey(const Key('pt:hr_bpm')));
+    expect(dot.size, const Size(10, 10));
+    expect(scale.top, lessThanOrEqualTo(dot.top));
+    expect(scale.bottom, greaterThanOrEqualTo(dot.bottom));
+  });
+
   testWidgets('the dot sits on a ±3 scale around the baseline', (tester) async {
     await pumpCard(tester, state);
     expect(dotShare(0), 0.5);

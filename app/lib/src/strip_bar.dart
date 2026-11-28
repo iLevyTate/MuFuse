@@ -112,16 +112,21 @@ class StripBar extends StatelessWidget {
     ];
   }
 
-  /// The engine's line as sent, its first part (the first change) in bold.
+  /// The engine's line as sent; when it lists measures, the ones that moved are in bold.
   Widget _line() {
     if (error != null) {
       return Text(error!, key: const Key('line'), overflow: TextOverflow.ellipsis, style: const TextStyle(color: fairAmber, fontSize: 14.5));
     }
     final parts = state.line.split(' · ');
+    final listed = parts.length > 1;
+    bool moved(String part) => listed && !part.endsWith(' usual') && !part.endsWith(' steady');
+    const strong = TextStyle(color: ink, fontWeight: FontWeight.w600);
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: parts.first, style: const TextStyle(color: ink, fontWeight: FontWeight.w600)),
-        if (parts.length > 1) TextSpan(text: ' · ${parts.skip(1).join(' · ')}'),
+        for (final (i, part) in parts.indexed) ...[
+          if (i > 0) const TextSpan(text: ' · '),
+          TextSpan(text: part, style: moved(part) ? strong : null),
+        ],
       ]),
       key: const Key('line'),
       maxLines: 1,

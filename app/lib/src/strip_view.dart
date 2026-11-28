@@ -44,7 +44,6 @@ class StripView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final checkin = state.checkin;
-    const rule = Divider(height: 1, thickness: 1, color: hairline);
     return Material(
       color: canvas,
       child: Column(
@@ -61,9 +60,9 @@ class StripView extends StatelessWidget {
             onMark: onMark,
             onSnooze: onSnooze,
           ),
-          if (engineRunning && checkin != null) ...[rule, CheckinPanel(checkin: checkin, onAnswer: onAnswer)],
+          // The horizon along the bar's bottom edge is the rule between the bar and a panel.
+          if (engineRunning && checkin != null) CheckinPanel(checkin: checkin, onAnswer: onAnswer),
           if (engineRunning && chatOpen && checkin == null) ...[
-            rule,
             Flexible(
               // takes what the window has left, up to its own height; the lines shrink, not the ask field
               child: ChatSheet(state: state, onAsk: onAsk ?? (_) {}, onCloud: onCloud ?? (_) {}),

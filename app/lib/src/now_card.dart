@@ -115,8 +115,13 @@ class _Scale extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
-        return Stack(alignment: Alignment.centerLeft, children: [
-          Container(height: 2, decoration: BoxDecoration(color: hairline, borderRadius: BorderRadius.circular(2))),
+        return Stack(key: Key('scale:$series'), alignment: Alignment.centerLeft, children: [
+          const SizedBox(height: 18, width: double.infinity), // the scale's size; the rest sits inside it
+          Positioned(
+            left: 0,
+            right: 0,
+            child: Container(height: 2, decoration: BoxDecoration(color: hairline, borderRadius: BorderRadius.circular(2))),
+          ),
           Positioned(
             left: w * dotShare(-1),
             width: w * (dotShare(1) - dotShare(-1)),
