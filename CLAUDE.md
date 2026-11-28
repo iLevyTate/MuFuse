@@ -65,9 +65,11 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `journal/` — feature 008: `timeline.py`, `patterns.py` (random check-ins only; n ≥ 3; every pattern
   shows n, effect in points and "hypothesis"), `calendar.py` (stdlib .ics, meetings), `review.py`
   (static escaped HTML in the user data folder).
-- `app/` — feature 005b: the Flutter desk strip; talks only to `mufuse serve` (serve.json, SSE,
-  `POST /command`); pure-Dart core in `app/lib/src/`; `cd app && flutter test` replays
-  `tests/data/serve_messages/`.
+- `app/` — features 005b and 005d: the Flutter desk strip; talks only to `mufuse serve` (serve.json, SSE,
+  `POST /command`); state in `strip_state.dart` (pure Dart), look in `theme.dart` (IBM Plex bundled),
+  parts `strip_bar` / `horizon` / `now_card` / `checkin_panel` / `chat_sheet`; on Windows the window
+  takes its content's height (`window_fit.dart` + `mufuse/window` in the runner); `cd app && flutter
+  test` replays `tests/data/serve_messages/` (layout tests load the real fonts, `test/fonts.dart`).
 - `fnirs/` — feature 004 (EXPERIMENTAL): `mbll.py` (base-10 OD, Prahl ε, Scholkmann-Wolf DPF,
   estimated distances outer 3 cm / inner 1 cm, `FNIRS_VERSION`), `pipeline.py` (glare and moving
   seconds left out, 0.01-0.2 Hz zero-phase band-pass per piece, SQI, optional short-channel

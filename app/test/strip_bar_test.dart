@@ -75,6 +75,28 @@ void main() {
     expect(first.style?.fontWeight, isNot(FontWeight.w600));
   });
 
+  testWidgets('an open chat keeps its short label, so the line keeps its room', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: stripTheme(),
+      home: Material(
+        child: SizedBox(
+          width: 840,
+          child: StripBar(
+            state: live,
+            engineRunning: true,
+            chatOpen: true,
+            onCheckIn: () {},
+            onChat: () {},
+            onMark: () async => null,
+            onSnooze: () {},
+          ),
+        ),
+      ),
+    ));
+    expect(find.text('chat'), findsOneWidget);
+    expect(find.byTooltip('close chat'), findsOneWidget);
+  });
+
   testWidgets('the buttons call back', (tester) async {
     final pressed = await pumpBar(tester, live);
     await tester.tap(find.text('check in'));

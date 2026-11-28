@@ -88,4 +88,5 @@ served message format is versioned for a later phone engine.
   no new dependency); elsewhere serve says so and goes on. A hotkey mark is stored and recorded
   with source `keyboard`, apart from the strip's `app` marks. A combination another program
   holds is reported, not fatal.
+- [x] redesign as "quiet horizon": see `specs/005d-quiet-horizon/README.md`
 - [ ] a week of real use (owner)

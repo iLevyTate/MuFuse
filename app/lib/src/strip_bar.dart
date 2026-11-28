@@ -98,7 +98,10 @@ class StripBar extends StatelessWidget {
         onPressed: checkinOpen ? null : onCheckIn,
       ),
       const SizedBox(width: 6),
-      _Pill(label: chatOpen ? 'close chat' : 'chat', icon: Icons.chat_bubble_outline_rounded, active: chatOpen, onPressed: onChat),
+      Tooltip(
+        message: chatOpen ? 'close chat' : 'open the chat',
+        child: _Pill(label: 'chat', icon: Icons.chat_bubble_outline_rounded, active: chatOpen, onPressed: onChat),
+      ),
       const SizedBox(width: 6),
       _MarkButton(onMark: onMark),
       const SizedBox(width: 6),

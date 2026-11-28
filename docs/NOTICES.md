@@ -13,3 +13,9 @@ sherpa-onnx releases (k2-fsa/sherpa-onnx, Apache-2.0) into the user data folder.
 (https://huggingface.co/kyutai/pocket-tts), converted to ONNX by the sherpa-onnx project. MuFuse
 uses it unchanged; the default voice is the first reference recording shipped in that package.
 Licence: https://creativecommons.org/licenses/by/4.0/
+
+# Bundled fonts
+
+The desk strip (`app/assets/fonts/`) bundles IBM Plex Sans (Regular, Medium, SemiBold) and IBM Plex
+Mono (Regular, Medium), © 2017 IBM Corp., under the SIL Open Font License 1.1 (text beside the files
+in `OFL.txt`), unchanged, from https://github.com/IBM/plex.

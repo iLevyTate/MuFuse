@@ -41,10 +41,12 @@ horizon**, with a window that fits its content and a horizon line that is the se
    default; a soft amber rise spans each 006 observation (start to end); ticks for marks, dots for
    check-ins. It carries events only, never a score (constitution II: nothing to maximise).
 6. **Window fits its content.** The app measures its content and asks the runner for that height
-   (about 64 px at rest, up to about 520 px with the chat) through a `mufuse/window` method channel
-   with one call, `setHeight`. Windows: `SetWindowPos`; Linux: `gtk_window_resize`; macOS:
-   `setFrame`. No plugin (005b found `window_manager` does not build here). A runner without the
-   channel ignores the call and keeps its opening size.
+   (64 px at rest, 535 px with the chat) through a `mufuse/window` method channel with one call,
+   `setHeight`. No plugin (005b found `window_manager` does not build here). Only the Windows runner
+   has it for now (`SetWindowPos`): CI compiles no runner, and Linux and macOS cannot be built or
+   run here, so they keep their opening size and the content fits inside it (as #34 did). The
+   Windows title bar takes the strip's canvas colour (Windows 11) and the app icon is the MuFuse
+   mark (`windows/runner/resources/app_icon.ico`, from `assets/mufuse-icon.svg`).
 7. **Now-card rows:** blink rate, alpha, theta, heart rate, HRV (RMSSD), 1/f slope. A dot on a ±3
    scale around the baseline (a band marks ±1) and the engine's word. Only a row that is part of an
    open observation is amber. Before the baseline exists a row reads "learning" with no dot.
@@ -75,13 +77,17 @@ the strip. VIII: the message format stays version 1 with one added field.
 
 ## Open questions
 
-- Should the chat sheet remember whether the now-card was folded away?
+- Linux and macOS runners: add `mufuse/window` (and the macOS app icon) once someone can build there.
+- When the chat answers "heart rate steady" while the line has moved on to "a little lower", the
+  answer was right when asked: should old answers fade, or carry their time?
 
 ## Done
 
-- [ ] design note (this file)
-- [ ] engine: `words` in `features`
-- [ ] theme, fonts, logo
-- [ ] bar, horizon, now-card, check-in panel, chat sheet
-- [ ] window fits its content (Windows by hand; Linux and macOS written, not run here)
-- [ ] screenshots from the simulator run
+- [x] design note (this file)
+- [x] engine: `words` in `features` (`describe.said`, the same word the line uses)
+- [x] theme, fonts, logo, app icon, title bar colours
+- [x] bar (states, "marked ✓", copyable start command), horizon, now-card, check-in panel, chat
+  sheet (insights tagged with title and tier)
+- [x] window fits its content on Windows (checked by hand); elsewhere the content fits the window
+- [x] screenshots from the simulator run: rest, check-in, chat with the now-card, marked, no engine
+- [ ] the owner's look (gate)
