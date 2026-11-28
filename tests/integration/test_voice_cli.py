@@ -80,7 +80,7 @@ def test_a_spoken_question_is_asked_as_text_and_the_reply_spoken(
     assert "heard: what are you seeing" in out
     assert "heard: I want to end it all" in out
     assert "call or text 988" in out  # the crisis path is unchanged by voice
-    assert "findahelpline.com" in out
+    assert "Anywhere else:" in out
     assert mouth.said[0] == "Signal is good on 2 of 2 forehead sensors."
     assert mouth.said[1] == CRISIS_REPLY
     assert len(mouth.said) == 3  # the typed question's reply is spoken as well
