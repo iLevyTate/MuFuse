@@ -13,9 +13,29 @@ class CheckinView {
   final String source;
 }
 
+/// What happened when, on the engine clock: the horizon draws these (005d decision 5).
+enum MomentKind { shift, checkin, mark }
+
+class Moment {
+  const Moment(this.kind, this.start, {this.end, this.series});
+
+  final MomentKind kind;
+  final double start;
+  final double? end; // a shift still open has none
+  final String? series; // the measure that shifted
+}
+
 /// One line of the chat. `text` is shown exactly as it came: never re-worded in Dart.
 class ChatLine {
-  const ChatLine({required this.role, required this.text, this.source = '', this.model, this.cloud = false, this.t = 0});
+  const ChatLine({
+    required this.role,
+    required this.text,
+    this.source = '',
+    this.model,
+    this.cloud = false,
+    this.t = 0,
+    this.tag,
+  });
 
   /// From a `chat` message of the engine.
   factory ChatLine.of(Map<String, dynamic> m) => ChatLine(
@@ -33,6 +53,7 @@ class ChatLine {
   final String? model;
   final bool cloud; // the words came from a cloud model: always shown with a badge
   final double t;
+  final String? tag; // an insight's title and tier, shown beside its text
 }
 
 class StripState {
@@ -50,6 +71,12 @@ class StripState {
     this.ended = false,
     this.chat = const [],
     this.cloud = false,
+    this.values = const {},
+    this.z = const {},
+    this.words = const {},
+    this.started = 0,
+    this.now = 0,
+    this.moments = const [],
   });
 
   final bool connected;
@@ -65,8 +92,28 @@ class StripState {
   final bool ended;
   final List<ChatLine> chat;
   final bool cloud; // whether the cloud model is switched on
+  final Map<String, double?> values; // the last feature frame, in each measure's own unit
+  final Map<String, double?> z; // against the wearer's baseline; null while it forms
+  final Map<String, String?> words; // the engine's word for each z (describe.word)
+  final double started; // the session start, on the engine clock
+  final double now; // the engine clock at the last status
+  final List<Moment> moments;
 
   static const chatKept = 100;
+  static const momentsKept = 500;
+
+  /// The measures in a shift that has not ended.
+  Set<String> get shifting => {
+        for (final m in moments)
+          if (m.kind == MomentKind.shift && m.end == null && m.series != null) m.series!,
+      };
+
+  StripState withMoment(Moment m) {
+    final all = [...moments, m];
+    return copyWith(moments: all.length > momentsKept ? all.sublist(all.length - momentsKept) : all);
+  }
+
+  StripState withMark(double t) => withMoment(Moment(MomentKind.mark, t));
   static const forehead = ['AF7', 'AF8'];
   static const _rank = {'none': 0, 'noisy': 1, 'settling': 2, 'good': 3};
 
@@ -113,6 +160,12 @@ class StripState {
     bool? ended,
     List<ChatLine>? chat,
     bool? cloud,
+    Map<String, double?>? values,
+    Map<String, double?>? z,
+    Map<String, String?>? words,
+    double? started,
+    double? now,
+    List<Moment>? moments,
   }) =>
       StripState(
         connected: connected ?? this.connected,
@@ -128,6 +181,12 @@ class StripState {
         ended: ended ?? this.ended,
         chat: chat ?? this.chat,
         cloud: cloud ?? this.cloud,
+        values: values ?? this.values,
+        z: z ?? this.z,
+        words: words ?? this.words,
+        started: started ?? this.started,
+        now: now ?? this.now,
+        moments: moments ?? this.moments,
       );
 
   /// The state with one more chat line, keeping the newest `chatKept`.
@@ -156,9 +215,13 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
         raw.forEach((k, v) => sensors['$k'] = '$v');
       }
       final open = m['open_checkin'];
+      final t = (m['t'] as num?)?.toDouble();
+      final elapsed = (m['elapsed'] as num?)?.toDouble();
       return s.copyWith(
         connected: true,
-        elapsed: (m['elapsed'] as num?)?.toDouble() ?? s.elapsed,
+        now: t ?? s.now,
+        started: t != null && elapsed != null ? t - elapsed : s.started,
+        elapsed: elapsed ?? s.elapsed,
         link: (m['link'] as String?) ?? s.link,
         sensors: sensors,
         line: (m['line'] as String?) ?? s.line,
@@ -168,14 +231,45 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
         checkin: open == null ? () => null : null,
       );
     case 'checkin':
+      return s
+          .withMoment(Moment(MomentKind.checkin, (m['t'] as num?)?.toDouble() ?? s.now))
+          .copyWith(
+            checkin: () => CheckinView(
+              id: m['id'] as int,
+              question: (m['question'] as String?) ?? s.question,
+              answers: [for (final a in (m['answers'] as List? ?? const [])) '$a'],
+              source: (m['source'] as String?) ?? '',
+            ),
+          );
+    case 'features':
+      Map<String, double?> numbers(Object? raw) =>
+          {for (final e in ((raw as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toDouble()};
       return s.copyWith(
-        checkin: () => CheckinView(
-          id: m['id'] as int,
-          question: (m['question'] as String?) ?? s.question,
-          answers: [for (final a in (m['answers'] as List? ?? const [])) '$a'],
-          source: (m['source'] as String?) ?? '',
-        ),
+        values: numbers(m['values']),
+        z: numbers(m['z']),
+        words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': e.value as String?},
       );
+    case 'observation':
+      final series = m['series'] as String?;
+      final t = (m['t'] as num?)?.toDouble() ?? s.now;
+      if (m['state'] == 'start') {
+        return s.withMoment(Moment(MomentKind.shift, (m['since'] as num?)?.toDouble() ?? t, series: series));
+      }
+      // An end closes the open shift of the same measure.
+      return s.copyWith(moments: [
+        for (final x in s.moments)
+          x.kind == MomentKind.shift && x.end == null && x.series == series
+              ? Moment(MomentKind.shift, x.start, end: t, series: series)
+              : x,
+      ]);
+    case 'insight':
+      return s.withLine(ChatLine(
+        role: 'assistant',
+        text: (m['text'] as String?) ?? '',
+        source: 'insight',
+        t: (m['t'] as num?)?.toDouble() ?? 0,
+        tag: '${m['title'] ?? m['interpreter']} · ${m['tier'] ?? ''}',
+      ));
     case 'checkin_closed':
       return s.checkin?.id == m['id'] ? s.copyWith(checkin: () => null) : s;
     case 'chat':

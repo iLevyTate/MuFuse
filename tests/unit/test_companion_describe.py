@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from mufuse.companion.describe import baseline_line, word
+from mufuse.companion.describe import baseline_line, said, word
 
 
 @pytest.mark.parametrize(
@@ -46,3 +46,11 @@ def test_no_word_ever_describes_the_person() -> None:
     for z in (-4.0, -1.5, 0.0, 1.5, 4.0):
         line = baseline_line({"blinks_per_min": z, "alpha_share": z, "hr_bpm": z}, fix=None)
         assert not any(b in line.lower() for b in banned), line
+
+
+def test_heart_rate_reads_steady_where_others_read_usual() -> None:
+    """005d: the strip's now-card and its line use the same word for each measure."""
+    assert said("hr_bpm", 0.2) == "steady"
+    assert said("blinks_per_min", 0.2) == "usual"
+    assert said("hr_bpm", 2.5) == "higher"
+    assert said("hr_bpm", None) is None

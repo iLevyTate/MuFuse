@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 
 from mufuse.acquisition.simulated import Rehearsal, Wearer
+from mufuse.companion.describe import said
 from mufuse.companion.serve import VERSION, Engine, Message, Server
 from mufuse.companion.store import Store
 from mufuse.recording.reader import load_session
@@ -76,6 +77,17 @@ def test_it_says_hello_then_status_once_a_second_and_features(tmp_path: Path) ->
     assert status[-1]["sensors"]["AF7"] == "good"
     assert caught.of("features")
     assert all(m["v"] == VERSION for m in caught.messages)
+    engine.stop()
+
+
+def test_features_carry_the_engines_words_for_each_z(tmp_path: Path) -> None:
+    """005d decision 8: the strip shows these words; the thresholds stay in describe.py."""
+    engine, clock, caught = _engine(tmp_path, record=False)
+    _run(engine, clock, 3 * 60.0, tick=1.0)
+    frames = caught.of("features")
+    for m in frames:
+        assert m["words"] == {k: said(k, v) for k, v in m["z"].items()}
+    assert any(w is not None for w in frames[-1]["words"].values())  # a baseline formed
     engine.stop()
 
 

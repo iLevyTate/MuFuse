@@ -60,6 +60,24 @@ clearly in a terminal.
 
 SVG text falls back to `ui-monospace, Menlo, Consolas, monospace` where Plex isn't installed.
 
+## Desk app (feature 005d, "quiet horizon")
+
+The desk strip uses the palette above on a warmer dark canvas, so it is calm to keep on screen all
+day. Tokens live in `app/lib/src/theme.dart`.
+
+| Token | Value | Role |
+|---|---|---|
+| `canvas` | `#181613` | The strip's background, and the Windows title bar |
+| `surface` / `surfaceRaised` | Bench Paper at 5% / 9% | Cards, chips, buttons |
+| `ink` / `inkSoft` / `inkFaint` | `#F6F2E9` / `#A39C90` / `#6E685E` | Text, in three strengths |
+
+- Phosphor Amber stays the shift cue (the horizon's rises, a shifting measure's dot) and the one
+  filled button ("check in").
+- Status colours still grade signal quality only.
+- Type is IBM Plex, bundled with the app.
+- The horizon along the strip's bottom edge echoes the logo's resting baseline. It shows the
+  session's events (shifts, marks, check-ins), never a score.
+
 ## Voice
 
 Curious, warm, plain-spoken, a little rebellious. Confident about the data, humble about the

@@ -1,5 +1,9 @@
 #include "flutter_window.h"
 
+#include <dwmapi.h>
+#include <flutter/standard_method_codec.h>
+
+#include <cmath>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -27,6 +31,30 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  window_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "mufuse/window",
+      &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        const auto* height = std::get_if<double>(call.arguments());
+        if (call.method_name() != "setHeight") {
+          result->NotImplemented();
+        } else if (height == nullptr || !(*height > 0)) {
+          result->Error("bad-height", "setHeight takes a positive number");
+        } else {
+          SetClientHeight(*height);
+          result->Success();
+        }
+      });
+
+  // The title bar in the strip's own colours (Windows 11; older versions ignore these).
+  const COLORREF caption = RGB(0x18, 0x16, 0x13);  // canvas, app/lib/src/theme.dart
+  const COLORREF text = RGB(0xA3, 0x9C, 0x90);     // inkSoft
+  DwmSetWindowAttribute(GetHandle(), 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
+  DwmSetWindowAttribute(GetHandle(), 34 /* DWMWA_BORDER_COLOR */, &caption, sizeof(caption));
+  DwmSetWindowAttribute(GetHandle(), 36 /* DWMWA_TEXT_COLOR */, &text, sizeof(text));
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -39,7 +67,24 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::SetClientHeight(double logical) {
+  HWND window = GetHandle();
+  RECT outer, client;
+  if (!GetWindowRect(window, &outer) || !GetClientRect(window, &client)) {
+    return;
+  }
+  const double scale = GetDpiForWindow(window) / 96.0;
+  const int frame = (outer.bottom - outer.top) - (client.bottom - client.top);
+  const int height = static_cast<int>(std::ceil(logical * scale)) + frame;
+  if (height == outer.bottom - outer.top) {
+    return;
+  }
+  SetWindowPos(window, nullptr, 0, 0, outer.right - outer.left, height,
+               SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 void FlutterWindow::OnDestroy() {
+  window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
