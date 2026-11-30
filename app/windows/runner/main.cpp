@@ -2,6 +2,8 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -21,20 +23,34 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
+  // The strip starts this program again with --monitor for the monitor window (015 decision 13).
+  const bool monitor =
+      std::find(command_line_arguments.begin(), command_line_arguments.end(),
+                "--monitor") != command_line_arguments.end();
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  // A thin strip; the app grows the window for a check-in or the chat (mufuse/window).
-  Win32Window::Size size(840, 104);
-  if (!window.Create(L"MuFuse strip", origin, size)) {
-    return EXIT_FAILURE;
+  if (monitor) {
+    // A normal, resizable window; it keeps the size it is given (no mufuse/window fitting).
+    Win32Window::Point origin(60, 60);
+    Win32Window::Size size(1280, 830);
+    if (!window.Create(L"MuFuse monitor", origin, size)) {
+      return EXIT_FAILURE;
+    }
+    window.SetQuitOnClose(true);
+  } else {
+    Win32Window::Point origin(10, 10);
+    // A thin strip; the app grows the window for a check-in or the chat (mufuse/window).
+    Win32Window::Size size(840, 104);
+    if (!window.Create(L"MuFuse strip", origin, size)) {
+      return EXIT_FAILURE;
+    }
+    window.SetQuitOnClose(true);
+    // Always on top of other windows, so the strip stays in sight at the desk.
+    ::SetWindowPos(window.GetHandle(), HWND_TOPMOST, 0, 0, 0, 0,
+                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
   }
-  window.SetQuitOnClose(true);
-  // Always on top of other windows, so the strip stays in sight at the desk.
-  ::SetWindowPos(window.GetHandle(), HWND_TOPMOST, 0, 0, 0, 0,
-                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
   ::MSG msg;
   while (::GetMessage(&msg, nullptr, 0, 0)) {

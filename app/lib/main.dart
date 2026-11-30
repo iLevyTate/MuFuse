@@ -1,25 +1,48 @@
-// The MuFuse desk strip: a thin always-on-top window that talks only to `mufuse serve`.
+// The MuFuse desk app: the strip, a thin always-on-top window that talks only to `mufuse serve`;
+// started again with `--monitor` it is the monitor window (015 decision 13), a second process
+// that reads the same serve.json and talks to the same engine.
 //
 // Always-on-top and the opening size are set by each platform's runner (windows/runner/main.cpp,
 // linux/runner/my_application.cc, macos/Runner/MainFlutterWindow.swift), with no plugin; on
-// Windows the window then takes the height of its content (src/window_fit.dart).
+// Windows the strip then takes the height of its content (src/window_fit.dart), and the monitor
+// window, 1280 x 830 and resizable, does not.
+
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import 'src/controller.dart';
+import 'src/monitor_controller.dart';
+import 'src/monitor_view.dart';
 import 'src/strip_view.dart';
 import 'src/window_fit.dart';
 
-void main() {
+void main(List<String> args) {
+  if (args.contains('--monitor')) {
+    final monitor = MonitorController();
+    monitor.run();
+    runApp(MonitorApp(controller: monitor));
+    return;
+  }
   final controller = StripController();
   controller.run();
-  runApp(StripApp(controller: controller));
+  runApp(StripApp(controller: controller, onMonitor: openMonitor));
+}
+
+/// Opens the monitor window: this same program again, with `--monitor`, on its own.
+Future<void> openMonitor() async {
+  try {
+    await Process.start(Platform.resolvedExecutable, const ['--monitor'], mode: ProcessStartMode.detached);
+  } on ProcessException {
+    // Nothing to open it with; the strip carries on.
+  }
 }
 
 class StripApp extends StatelessWidget {
-  const StripApp({super.key, required this.controller});
+  const StripApp({super.key, required this.controller, this.onMonitor});
 
   final StripController controller;
+  final VoidCallback? onMonitor;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -43,6 +66,7 @@ class StripApp extends StatelessWidget {
               onChat: controller.toggleChat,
               onAsk: controller.ask,
               onCloud: controller.setCloud,
+              onMonitor: onMonitor,
             ),
           ),
         ),
