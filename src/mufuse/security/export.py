@@ -13,7 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
+from mufuse.acquisition.types import StreamKind
 from mufuse.companion.store import Store
+from mufuse.features.engine import SERIES, WITH_BASELINE, extract
+from mufuse.features.usual import MINUTE_SERIES
 from mufuse.recording.format import stream_filename
 from mufuse.recording.reader import load_session
 
@@ -59,7 +62,46 @@ def export_tables(dest: Path, store: Store) -> list[Path]:
             ["start_t", "end_t", "tag", "label"],
             ((c.start, c.end, c.tag, c.label) for c in store.context()),
         ),
+        _csv(  # 023: every measure's median, minute by minute, for every session
+            dest / "minutes.csv",
+            ["session", "minute_t", "clean_seconds", *MINUTE_SERIES],
+            (
+                (sid, m.t, m.n_good, *(m.values.get(k) for k in MINUTE_SERIES))
+                for sid, *_ in sessions
+                for m in store.minutes(sid)
+            ),
+        ),
+        _readme(dest),
     ]
+
+
+README = """MuFuse export: everything MuFuse kept, in plain files.
+
+sessions.csv      one row per session (times are seconds since 1970, UTC)
+checkins.csv      your check-in answers, with their source (random or a change prompt)
+marks.csv         moments you marked
+journal.csv       your notes, as written
+observations.csv  times a measure moved away from your last half hour
+context.csv       calendar events you imported
+minutes.csv       every measure's median for each minute of each session
+
+recordings/<session>/
+  features.csv    every measure, second by second (rhythm shares per sensor and for the
+                  forehead and the ears, slope, alpha peak, heart rate, beat-to-beat, blinks,
+                  blood oxygen far and near (Experimental, relative), movement, eye and
+                  muscle marks, battery), with each z-score against your last half hour
+  eeg.bin, motion.bin, optics.bin   raw samples: little-endian float64, one row per sample,
+                  first column the time, then the columns named in manifest.json
+  markers.jsonl, gaps.jsonl, reconnects.jsonl, manifest.json
+
+The numbers describe your signal. They are not a diagnosis and not a reading of your mind.
+"""
+
+
+def _readme(dest: Path) -> Path:
+    path = dest / "README.txt"
+    path.write_text(README, encoding="utf-8")
+    return path
 
 
 def export_recording(folder: Path, dest: Path) -> list[Path]:
@@ -78,6 +120,17 @@ def export_recording(folder: Path, dest: Path) -> list[Path]:
     ):
         f = dest / f"{name}.jsonl"
         f.write_text("".join(json.dumps(asdict(r)) + "\n" for r in records), encoding="utf-8")
+        written.append(f)
+    if StreamKind.EEG in session.streams:  # 023: every measure, second by second
+        frames = extract(session)
+        f = _csv(
+            dest / "features.csv",
+            ["t", *SERIES, *(f"z_{k}" for k in WITH_BASELINE)],
+            (
+                (fr.t, *(fr.values.get(k) for k in SERIES), *(fr.z.get(k) for k in WITH_BASELINE))
+                for fr in frames
+            ),
+        )
         written.append(f)
     manifest = {k: v for k, v in session.manifest.items() if k != "encryption"}
     f = dest / "manifest.json"

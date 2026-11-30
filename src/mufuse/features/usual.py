@@ -15,7 +15,7 @@ from typing import Literal
 
 import numpy as np
 
-from mufuse.features.engine import FeatureFrame
+from mufuse.features.engine import SERIES, FeatureFrame
 
 USUAL_SERIES = (
     "theta_share",
@@ -29,7 +29,7 @@ USUAL_SERIES = (
     "ears_beta_share",
 )
 # A minute keeps these (019: the Day view also draws the slope and blood oxygen, Experimental)
-MINUTE_SERIES = (*USUAL_SERIES, "exponent", "hbo_far", "hbo_near")
+MINUTE_SERIES = tuple(dict.fromkeys((*USUAL_SERIES, *SERIES)))  # 023: every measure
 GOOD_MINUTE_S = 30  # a minute adds to the usual range with at least this many clean seconds
 QUALIFY_S = 600  # a session counts once it has 10 minutes of clean forehead signal
 NEEDED = 7

@@ -36,6 +36,14 @@ _UNITS = {
     "ears_exponent": "",
     "hbo_far": "µM rel",
     "hbo_near": "µM rel",
+    "hbr_far": "µM rel",
+    "hbr_near": "µM rel",
+    "acc_g": "g",
+    "gyro_dps": "deg/s",
+    "moving": "0/1",
+    "eye_mark": "0/1",
+    "tension_mark": "0/1",
+    "battery_pct": "%",
 }
 _NOTES = {
     "hbo_far": "experimental: blood oxygen, far detectors, changes not levels",

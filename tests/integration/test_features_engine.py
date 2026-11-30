@@ -147,3 +147,20 @@ def test_live_frames_equal_the_recording_replayed(tmp_path: Path) -> None:
     live, reads = _live(replace(RESTING, blinks=((30.0, 40.0),), turns=((50.0, 55.0),)), 80.0)
     replayed = extract(_session(reads, tmp_path))
     assert replayed == live
+
+
+def test_every_frame_also_carries_movement_marks_battery_and_deoxygenated_blood() -> None:
+    # 023: all the data, every second
+    frames, _ = _live(replace(RESTING, turns=((30.0, 40.0),), hemo=((60.0, 80.0, 0.5),)), 90.0)
+    t0 = frames[0].t - 1.0
+    still = [f for f in frames if 10 <= f.t - t0 < 25]
+    turning = [f for f in frames if 32 <= f.t - t0 < 38]
+    assert all(f.values["moving"] == 0.0 for f in still)
+    assert all(f.values["moving"] == 1.0 for f in turning)
+    assert np.median(_values(turning, "gyro_dps")) > np.median(_values(still, "gyro_dps"))
+    assert all(f.values["acc_g"] is not None for f in still)
+    assert all(f.values["eye_mark"] in (0.0, 1.0, None) for f in frames)
+    assert all(f.values["tension_mark"] in (0.0, 1.0, None) for f in frames)
+    assert _values(frames, "battery_pct").size > 80
+    assert _values(frames, "hbr_far").size > 30
+    assert _values(frames, "hbr_near").size > 30
