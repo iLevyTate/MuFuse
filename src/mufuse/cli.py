@@ -680,6 +680,25 @@ def _forget_and_report(*, keep_models: bool) -> None:
 
 
 @app.command()
+def export(
+    dest: Annotated[Path, typer.Argument(help="Folder to write into (made if missing)")],
+) -> None:
+    """Copy everything out in plain form: tables as CSV, recordings as raw samples."""
+    from mufuse.companion.store import Store
+    from mufuse.paths import recordings_home
+    from mufuse.security.export import export_all
+
+    console.print("These files are not encrypted: keep them somewhere private.", markup=False)
+    store = Store()
+    try:
+        written = export_all(dest, store, recordings_home())
+    finally:
+        store.close()
+    for path in written:
+        console.print(str(path), markup=False, highlight=False)
+
+
+@app.command()
 def forget(
     everything: Annotated[
         bool, typer.Option("--all", help="Everything MuFuse keeps on this computer")

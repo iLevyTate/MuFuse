@@ -422,6 +422,13 @@ class Store:
             Context(float(a), float(b), self._o(c) or "", self._o(d) or "") for a, b, c, d in rows
         ]
 
+    def sessions_full(self) -> list[tuple[int, float, float | None, str | None]]:
+        """Every session: (id, started_t, ended_t, recording folder name)."""
+        rows = self._db.execute(
+            "SELECT id, started_t, ended_t, recording FROM sessions ORDER BY started_t"
+        )
+        return [(int(i), float(a), b, r) for i, a, b, r in rows]
+
     def sessions(self, *, since: float = 0.0) -> list[tuple[int, float, float | None]]:
         rows = self._db.execute(
             "SELECT id, started_t, ended_t FROM sessions WHERE started_t >= ? ORDER BY started_t",
