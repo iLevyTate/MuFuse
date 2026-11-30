@@ -299,7 +299,8 @@ map; built in stages.
   → Fit; `first_run_done` beside serve.json, also written on skip; again from Settings), Settings
   from the gear (chat model with own models and "Use", the tone, `export` into
   `Documents/MuFuse export YYYY-MM-DD HH-MM`, Delete everything with one confirm naming what goes,
-  then the window closes once the engine has gone). Not done: stopping the engine on exit
-  (decision 31), the PyInstaller folder and the Inno Setup installer.
-- [ ] stage 6: the engine folder and the installer
+  then the window closes once the engine has gone).
+- [x] stage 6: the engine stops with the app (`--parent-pid`, decision 31), the PyInstaller engine
+  folder, the Inno Setup per-user installer (`.github/workflows/installer.yml`), silent install,
+  run and uninstall checked; a silent uninstall keeps the data (#50)
 - [ ] the owner's clean-account install (gate)
