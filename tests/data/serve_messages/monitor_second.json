@@ -19,7 +19,17 @@
    "theta": 0.1981,
    "alpha": 0.3393,
    "beta": 0.1266
+  },
+  "TP9": {
+   "theta": 0.1688,
+   "alpha": 0.4307,
+   "beta": 0.1121
   }
+ },
+ "ears": {
+  "theta": 0.1712,
+  "alpha": 0.4221,
+  "beta": 0.1105
  },
  "contact": {
   "TP9": "good",
@@ -29,7 +39,8 @@
  },
  "counted": [
   "AF7",
-  "AF8"
+  "AF8",
+  "TP9"
  ],
  "heart": {
   "bpm": 71.1,

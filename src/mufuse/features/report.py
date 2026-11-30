@@ -28,8 +28,18 @@ _UNITS = {
     "delta_share": "",
     "gamma_share": "",
     **{name: "" for name in PER_SENSOR_SHARES},
+    "ears_theta_share": "",
+    "ears_alpha_share": "",
+    "ears_beta_share": "",
+    "tp9_exponent": "",
+    "tp10_exponent": "",
+    "ears_exponent": "",
+    "hbo_far": "µM rel",
+    "hbo_near": "µM rel",
 }
 _NOTES = {
+    "hbo_far": "experimental: blood oxygen, far detectors, changes not levels",
+    "hbo_near": "experimental: blood oxygen, near detectors (mostly scalp)",
     "rmssd_ms": "experimental: reads high at 64 Hz",
     "delta_share": "mostly eye movement at the forehead",
     "gamma_share": "mostly muscle at the forehead",

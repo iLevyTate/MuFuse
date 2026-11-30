@@ -63,10 +63,47 @@ def test_a_lifted_forehead_sensor_is_left_out_and_the_other_still_counts() -> No
     assert _values(frames, "exponent").size > 20
 
 
-def test_the_ears_are_never_read() -> None:
+def test_the_ears_never_change_the_forehead_measures() -> None:
     plain, _ = _live(RESTING, 40.0)
     ears_off, _ = _live(replace(RESTING, lifted=((0.0, 60.0, "TP9"), (0.0, 60.0, "TP10"))), 40.0)
-    assert [f.values["exponent"] for f in plain] == [f.values["exponent"] for f in ears_off]
+    for name in ("exponent", "alpha_share", "theta_share", "beta_share"):
+        assert [f.values[name] for f in plain] == [f.values[name] for f in ears_off]
+
+
+def test_clean_ear_seconds_are_counted_as_their_own_measures() -> None:
+    # 018: the ears count in the seconds they read clean, as measures of their own
+    frames, _ = _live(RESTING, 40.0)
+    assert _values(frames, "ears_alpha_share").size > 20
+    assert _values(frames, "tp9_alpha_share").size > 20
+    assert _values(frames, "tp10_alpha_share").size > 20
+    assert _values(frames, "ears_exponent").size > 20
+
+
+def test_ears_without_contact_give_no_ear_numbers() -> None:
+    off, _ = _live(replace(RESTING, lifted=((0.0, 60.0, "TP9"), (0.0, 60.0, "TP10"))), 40.0)
+    assert _values(off, "ears_alpha_share").size == 0
+    one, _ = _live(replace(RESTING, lifted=((0.0, 60.0, "TP9"),)), 40.0)
+    assert _values(one, "tp9_alpha_share").size == 0
+    assert _values(one, "tp10_alpha_share").size > 20
+    assert _values(one, "ears_alpha_share").size > 20  # the other ear still counts
+
+
+def test_blood_oxygen_reaches_the_frames_after_its_baseline() -> None:
+    # 018: the live estimate (fnirs/live.py) is a series of the frames, Experimental
+    frames, _ = _live(replace(RESTING, hemo=((60.0, 80.0, 0.5),)), 90.0)
+    t0 = frames[0].t - 1.0
+    early = [f for f in frames if f.t - t0 < 25.0]
+    assert all(f.values["hbo_far"] is None for f in early)
+    before = [
+        v for f in frames if 50.0 <= f.t - t0 < 60.0 and (v := f.values["hbo_far"]) is not None
+    ]
+    during = [
+        v for f in frames if 62.0 <= f.t - t0 < 68.0 and (v := f.values["hbo_far"]) is not None
+    ]
+    assert before
+    assert during
+    assert np.mean(during) - np.mean(before) > 0.1
+    assert _values(frames, "hbo_near").size > 30
 
 
 def test_no_heart_rate_while_the_head_moves() -> None:

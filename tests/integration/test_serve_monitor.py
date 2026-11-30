@@ -41,7 +41,9 @@ def test_the_window_gets_four_raw_batches_a_second_and_one_frame_message(tmp_pat
     assert seconds
     last = seconds[-1]
     assert set(last["shares"]) == {"delta", "theta", "alpha", "beta", "gamma"}
-    assert last["counted"] == ["AF7", "AF8"]
+    assert last["counted"][:2] == ["AF7", "AF8"]  # the ears join in the seconds they read clean
+    assert set(last["counted"]) <= {"AF7", "AF8", "TP9", "TP10"}
+    assert set(last["ears"]) == {"theta", "alpha", "beta"}
     assert last["usual"] is None
     engine.stop()
 

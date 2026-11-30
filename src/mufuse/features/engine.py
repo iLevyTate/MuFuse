@@ -21,6 +21,7 @@ from mufuse.features.baseline import Baseline
 from mufuse.features.params import FEATURES_VERSION, PARAMS, Params
 from mufuse.features.pulse import Heart, combined, heart
 from mufuse.features.spectrum import alpha_peak, band_shares, fit_aperiodic, pair_spectrum
+from mufuse.fnirs.live import LiveOxygen, OxygenSecond
 from mufuse.quality.answer import FOREHEAD, Blink, QualityAnswer
 from mufuse.quality.engine import JUDGE_STEP_S, QualityEngine
 from mufuse.quality.rules import RULES_VERSION
@@ -31,7 +32,10 @@ if TYPE_CHECKING:
 EEG_HZ = 256.0
 SETTLE_S = 2.0  # a frame waits until the answers reach this far past its second
 _KEEP_S = 70.0  # samples and answers older than this are never read again
-_SENSOR_COLUMN = {"AF7": 1, "AF8": 2}  # in the EEG chunk: TP9, AF7, AF8, TP10
+_SENSOR_COLUMN = {"TP9": 0, "AF7": 1, "AF8": 2, "TP10": 3}  # in the EEG chunk, in this order
+# 018: the ear sensors count in the seconds they read clean, as measures of their own; they never
+# change the forehead measures, so a usual range keeps its meaning when ear contact comes and goes
+EARS = ("TP9", "TP10")
 
 # The series of a frame, in the order a table shows them. The ones with a baseline come first.
 WITH_BASELINE = (
@@ -42,10 +46,16 @@ WITH_BASELINE = (
     "blinks_per_min",
     "hr_bpm",
     "rmssd_ms",
+    "ears_theta_share",  # 018
+    "ears_alpha_share",
+    "ears_beta_share",
 )
 PER_SENSOR_SHARES = tuple(
-    f"{sensor}_{band}_share" for sensor in ("af7", "af8") for band in ("theta", "alpha", "beta")
+    f"{sensor}_{band}_share"
+    for sensor in ("af7", "af8", "tp9", "tp10")
+    for band in ("theta", "alpha", "beta")
 )
+OXYGEN = ("hbo_far", "hbo_near")  # 018: relative ΔHbO, Experimental (fnirs/live.py)
 SERIES = (
     *WITH_BASELINE,
     "alpha_hz",
@@ -56,6 +66,10 @@ SERIES = (
     "delta_share",  # 015: shown faded, never compared
     "gamma_share",
     *PER_SENSOR_SHARES,
+    "tp9_exponent",
+    "tp10_exponent",
+    "ears_exponent",
+    *OXYGEN,
 )
 
 
@@ -109,7 +123,11 @@ class FeatureEngine:
         self._answers: deque[QualityAnswer] = deque()  # judged, kept for the windows that read them
         self._pending: deque[QualityAnswer] = deque()  # judged, no frame yet
         self._blinks: deque[Blink] = deque()
-        self._pairs: dict[str, deque[tuple[float, FloatArray]]] = {s: deque() for s in FOREHEAD}
+        self._pairs: dict[str, deque[tuple[float, FloatArray]]] = {
+            s: deque() for s in (*FOREHEAD, *EARS)
+        }
+        self._oxygen = LiveOxygen()
+        self.latest_oxygen = OxygenSecond("off")  # the newest frame's, for the monitor window
         self._freqs: FloatArray = np.fft.rfftfreq(params.pair_n, d=1 / EEG_HZ)
         self._baselines = {name: Baseline() for name in WITH_BASELINE}
 
@@ -129,6 +147,8 @@ class FeatureEngine:
                 self._eeg.add(chunk.timestamps, chunk.data[:, :4])
             elif chunk.kind is StreamKind.OPTICS:
                 self._optics.add(chunk.timestamps, chunk.data)
+                if chunk.n_samples:
+                    self._oxygen.feed(chunk.timestamps, chunk.data)
         judged = self._quality.feed(chunks)
         self._take(judged.answers, judged.blinks)
         return self._ready(final=False)
@@ -173,6 +193,9 @@ class FeatureEngine:
     def _frame(self, answer: QualityAnswer) -> FeatureFrame:
         values: dict[str, float | None] = dict.fromkeys(SERIES)
         values.update(self._spectral(answer))
+        oxygen = self._oxygen.second(answer.end, moving=answer.movement == "moving")
+        values["hbo_far"], values["hbo_near"] = oxygen.outer_hbo, oxygen.inner_hbo
+        self.latest_oxygen = oxygen
         values["blinks_per_min"] = self._blink_rate(answer.end)
         found = self._heart(answer.end)
         if found is not None:
@@ -189,11 +212,20 @@ class FeatureEngine:
         return None
 
     def _spectral(self, answer: QualityAnswer) -> dict[str, float | None]:
+        out = self._group(answer, FOREHEAD, front=True)
+        out |= self._group(answer, EARS, front=False)
+        return out
+
+    def _group(
+        self, answer: QualityAnswer, sensors: tuple[str, ...], *, front: bool
+    ) -> dict[str, float | None]:
+        """Each sensor's own numbers, then the group's: the forehead's are the main measures, the
+        ears' are `ears_*` (018). A sensor counts only in the seconds it reads clean."""
         p, out = self._p, dict[str, float | None]()
         before = self._before(answer)
         spectra: list[FloatArray] = []
         exponents: list[float] = []
-        for sensor in FOREHEAD:
+        for sensor in sensors:
             pairs = self._pairs[sensor]
             if before is not None and self._clean(answer, sensor) and self._clean(before, sensor):
                 _, x = self._eeg.between(before.start, answer.end)
@@ -217,11 +249,18 @@ class FeatureEngine:
             spectra.append(psd)
         if not spectra:
             return out
-        psd = np.mean(spectra, axis=0)  # both forehead sensors, when both count
+        psd = np.mean(spectra, axis=0)  # both sensors of the group, when both count
         fit = fit_aperiodic(self._freqs, psd, p)
         if fit is None:
             return out
         shares = band_shares(self._freqs, psd, p)
+        if not front:
+            return out | {
+                "ears_exponent": float(np.mean(exponents)),
+                "ears_theta_share": shares.theta,
+                "ears_alpha_share": shares.alpha,
+                "ears_beta_share": shares.beta,
+            }
         peak = alpha_peak(self._freqs, psd, fit, p)
         out |= {
             "exponent": float(np.mean(exponents)),
