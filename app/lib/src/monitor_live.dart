@@ -101,7 +101,7 @@ class SourceCard extends StatefulWidget {
   State<SourceCard> createState() => _SourceCardState();
 }
 
-const mapNote = 'Each patch is what one of the 4 sensors measured, against your usual. The middle is not measured.';
+const mapNote = "Colour between the 4 sensors is estimated from them. Each sensor's own reading is written beside it.";
 
 /// Each sensor's share of `band` over the last 10 s and its word against your usual: the forehead
 /// against the forehead's usual, an ear against the ears' (018). No number without clean seconds.

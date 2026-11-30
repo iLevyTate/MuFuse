@@ -58,7 +58,7 @@ void main() {
     expect(p.activityColour, bandColours['alpha']);
     expect(tester.widget<Text>(find.byKey(const Key('head-note'))).data, mapNote);
     expect(mapNote, contains('4 sensors'));
-    expect(mapNote, contains('not measured'));
+    expect(mapNote, contains('estimated'));
     expect(find.byKey(const Key('map-legend')), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const Key('map-band')), matching: find.text('Theta')));
     await tester.pump();
