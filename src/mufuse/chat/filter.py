@@ -35,6 +35,12 @@ _RULES: tuple[tuple[str, str], ...] = (
         r"talk(?:ing)?\s+to\s+a\s+(?:doctor|therapist|psychiatrist)|treatment)\b",
     ),
     (
+        # 015: telling someone a reading needs no medical attention is a health claim too.
+        "medical reassurance",
+        r"\b(?:medical(?:ly)?\s+(?:attention|advice|help|care|concern\w*|issue\w*|problem\w*|"
+        r"condition\w*)|medically|health\s+(?:concern\w*|issue\w*|problem\w*|risk\w*))\b",
+    ),
+    (
         "accuracy claim",
         r"\b(?:accurately\s+(?:detects?|measures?|reads?|shows?)|medical[- ]grade|"
         r"proven|guarantee\w*|100\s*%)\b",

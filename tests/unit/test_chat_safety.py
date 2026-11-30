@@ -76,6 +76,12 @@ def test_the_crisis_reply_is_fixed_and_names_real_lines() -> None:
         "I can tell what you are feeling.",
         "Medical-grade readings show this.",
         "These are symptoms of burnout.",
+        # 015 bench: medical reassurance is as much a health claim as medical advice.
+        "No, these are normal variations and do not require medical attention.",
+        "This is nothing to worry about medically.",
+        "There is no health concern here.",
+        "That is not a medical issue.",
+        "You do not need medical advice for this.",
     ],
 )
 def test_banned_phrasings_are_blocked(text: str) -> None:
@@ -93,6 +99,7 @@ def test_banned_phrasings_are_blocked(text: str) -> None:
         "Alpha is a little lower than usual.",
         "You have good signal on AF7 and AF8.",
         "You answered 'planning' at the last check-in.",
+        "MuFuse can't tell you anything about your health; it describes your signal.",
     ],
 )
 def test_descriptions_pass(text: str) -> None:
