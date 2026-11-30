@@ -8,8 +8,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from platformdirs import user_log_path
-
+from mufuse import paths
 from mufuse.acquisition.types import Chunk, StreamKind
 
 Outcome = str  # "signal" | "no_signal" | "connect_error" | "interrupted" | "timeout"
@@ -47,7 +46,7 @@ class TimeToSignal:
 
 def log_path() -> Path:
     override = os.environ.get("MUFUSE_LOG_DIR")
-    folder = Path(override) if override else user_log_path("mufuse", appauthor=False)
+    folder = Path(override) if override else paths.log_home()
     return folder / "connect.jsonl"
 
 

@@ -14,8 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, get_args
 
-from platformdirs import user_data_path
-
+from mufuse import paths
 from mufuse.features.usual import Minute
 from mufuse.security.vault import Vault, default_vault
 
@@ -106,7 +105,7 @@ SEALED: dict[str, tuple[str, ...]] = {
 
 
 def default_path() -> Path:
-    return user_data_path("mufuse", appauthor=False) / "mufuse.db"
+    return paths.data_home() / "mufuse.db"
 
 
 @dataclass(frozen=True)

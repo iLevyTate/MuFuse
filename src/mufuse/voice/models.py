@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from platformdirs import user_data_path
+from mufuse import paths
 
 RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 CHUNK = 1 << 20
@@ -75,7 +75,7 @@ SPEAK = ModelFile(
 
 def models_dir() -> Path:
     """`<user data>/Models`, beside the companion's store (%LOCALAPPDATA%\\mufuse on Windows)."""
-    return user_data_path("mufuse", appauthor=False) / "Models"
+    return paths.data_home() / "Models"
 
 
 def needed(small: bool = False) -> tuple[ModelFile, ...]:
