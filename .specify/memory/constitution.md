@@ -1,6 +1,18 @@
 <!--
 Sync Impact Report
-- Version change: 1.1.0 → 1.2.0 (MINOR: Development Workflow section materially changed)
+- Version change: 1.2.0 → 1.3.0 (2026-11-30, MINOR: Principles II and IX materially expanded)
+- Principles changed:
+  - II gains the brain map: activity may be drawn on the head at each sensor's place, against the
+    person's own usual, as sensor points, never as filled-in regions.
+  - IX: every sensor counts as far as it can be trusted (the ears in their clean seconds, as
+    measures of their own). Blood oxygen is on by default, labelled Experimental with its
+    validation result beside it; it prompts nothing until validated.
+- Rationale: the owner asked for every sensor to be used, blood oxygen on and a brain map on
+  (2026-11-30). The guardrails keep each honest: the ears' fragile contact (issue #12), blood
+  oxygen at chance on public data (016), and four sensors that cannot image a brain.
+- Specs affected: 018 (ears and blood oxygen in the frames) already conforms; the brain map is
+  feature 022. Templates requiring updates: none.
+- Earlier: 1.1.0 → 1.2.0 (MINOR: Development Workflow section materially changed)
 - Workflow: a feature is planned in one design note (`specs/NNN-name/README.md`) instead of the
   full Spec Kit chain; Spec Kit stays available and is advised for safety-critical features.
 - Rationale: the full chain (spec, plan, research, data model, contracts, tasks, analyze) cost
@@ -41,6 +53,10 @@ and ethically more sensitive than most personal data.
   and MUST invite the user's own account. The user's self-report always overrides the model.
 - Mind-reading, diagnostic, or clinical language MUST be blocked by a deterministic output
   filter before any text or speech reaches the user.
+- A brain map MAY show activity on the head: each measure drawn at the place of the sensor
+  that measured it, against the person's own usual. It MUST say that it shows a few sensor
+  points, MUST NOT fill in or colour the regions between sensors as if they were measured, and
+  MUST NOT use the status colours, which grade signal quality only.
 
 Rationale: no validated scalp marker exists for anxiety, rumination, or spontaneous craving;
 labels create nocebo effects and probe-wording bias.
@@ -99,8 +115,13 @@ labels create nocebo effects and probe-wording bias.
 ### IX. Simplicity and Honest Scope
 - Prefer classical features + personal calibration over large models unless a model beats
   the classical baseline on the user's data. Start with the smallest thing that works (YAGNI).
-- Experimental sensors (e.g., fNIRS hemoglobin) ship behind an "experimental" flag until
-  they pass their validation protocol.
+- Every sensor counts as far as it can be trusted: the forehead sensors always; each ear
+  sensor in exactly the seconds its contact reads clean, as measures of its own, never mixed
+  into the forehead's; the optics for pulse and blood oxygen; motion for movement.
+- Experimental sensors (e.g., fNIRS hemoglobin) are shown, on by default, labelled
+  "Experimental", in relative units, with their validation result stated beside them. Until
+  they pass their validation protocol they MUST NOT raise a change prompt, and no interpreter
+  may be promoted on them alone.
 
 ## Signal & Platform Constraints
 
@@ -138,4 +159,4 @@ labels create nocebo effects and probe-wording bias.
 - Reviews MUST verify compliance; violations require an explicit, documented justification
   in the design note.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-27
+**Version**: 1.3.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-30

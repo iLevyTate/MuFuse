@@ -98,7 +98,8 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
 15. **The head is drawn from above** (brain outline with a few main grooves, nose at the top, the
     band, the light pad, all four EEG sensors at their positions), on Live and Fit. It is never
     coloured by activity: four sensors cannot make a map. Sensors carry shape, word and colour;
-    colours grade the signal only.
+    colours grade the signal only. *Superseded 2026-11-30:* the head is now the owner's renders
+    (020), and the constitution 1.3.0 allows a brain map of the sensor points (022).
 16. **Quality comes first.** Every second gets a quality tick; a bad second is a hatched gap with
     its reason ("no reading · movement") and nothing is drawn over it. Artefacts are named where
     they happen ("blink · your eyes, not your brain", "clench · jaw muscle").
