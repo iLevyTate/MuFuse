@@ -2,12 +2,16 @@
 
 Every chunk is appended as little-endian float64 rows (t, channels...) and flushed, so a crash
 at any instant leaves a readable session; the manifest is replaced atomically on finalize.
+With a vault (015 decision 3) each chunk becomes one sealed record (u32 length + sealed bytes)
+bound to its session, stream and index, and each JSONL line is sealed the same way.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import os
+import struct
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict
@@ -26,6 +30,8 @@ from mufuse.recording.format import (
     new_session_id,
     stream_filename,
 )
+from mufuse.security.keystore import NAME as KEY_NAME
+from mufuse.security.vault import Vault
 
 _LE_F64 = np.dtype("<f8")
 
@@ -37,8 +43,12 @@ class SessionWriter:
         manifest: dict[str, Any],
         streams: Mapping[StreamKind, StreamSpec],
         clock: Callable[[], float],
+        vault: Vault | None = None,
     ) -> None:
         self.session_dir = session_dir
+        self._vault = vault
+        self._chunks = dict.fromkeys(streams, 0)
+        self._lines: dict[str, int] = dict.fromkeys(("markers", "gaps", "reconnects"), 0)
         self._manifest = manifest
         self._streams = streams
         self._clock = clock
@@ -63,6 +73,7 @@ class SessionWriter:
         *,
         notes: str = "",
         clock: Callable[[], float] = time.time,
+        vault: Vault | None = None,
     ) -> SessionWriter:
         started_at = clock()
         session_id = new_session_id(started_at)
@@ -87,8 +98,14 @@ class SessionWriter:
             },
             "completeness": None,
         }
+        if vault is not None:
+            manifest["encryption"] = {
+                "alg": "AES-256-GCM",
+                "key": KEY_NAME,
+                "records": "u32 little-endian length + sealed chunk",
+            }
         _write_json_atomic(session_dir / "manifest.json", manifest)
-        return cls(session_dir, manifest, streams, clock)
+        return cls(session_dir, manifest, streams, clock, vault)
 
     def write(self, chunks: Iterable[Chunk]) -> None:
         for chunk in chunks:
@@ -96,7 +113,14 @@ class SessionWriter:
                 continue
             rows = np.column_stack([chunk.timestamps, chunk.data]).astype(_LE_F64, copy=False)
             fh = self._files[chunk.kind]
-            fh.write(rows.tobytes())
+            payload = rows.tobytes()
+            if self._vault is not None:
+                n = self._chunks[chunk.kind]
+                aad = f"{self._manifest['session_id']}/{chunk.kind.value}/{n}".encode()
+                blob = self._vault.seal(payload, aad)
+                payload = struct.pack("<I", len(blob)) + blob
+                self._chunks[chunk.kind] = n + 1
+            fh.write(payload)
             fh.flush()
             self._received[chunk.kind] += chunk.n_samples
             self._first_t.setdefault(chunk.kind, float(chunk.timestamps[0]))
@@ -142,7 +166,13 @@ class SessionWriter:
 
     def _append_jsonl(self, name: str, record: dict[str, Any]) -> None:
         fh = self._jsonl[name]
-        fh.write(json.dumps(record) + "\n")
+        line = json.dumps(record)
+        if self._vault is not None:
+            i = self._lines[name]
+            aad = f"{self._manifest['session_id']}/{name}/{i}".encode()
+            line = base64.b64encode(self._vault.seal(line.encode(), aad)).decode("ascii")
+            self._lines[name] = i + 1
+        fh.write(line + "\n")
         fh.flush()
 
 
