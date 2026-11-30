@@ -31,6 +31,19 @@ from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import StreamSupervisor
 from mufuse.acquisition.types import Chunk, StreamKind
+from mufuse.chat import llm_files
+from mufuse.chat.llama import LlamaLocal, LlamaServer
+from mufuse.chat.llm_files import (
+    ChecksumError,
+    available_backends,
+    fetch,
+    install_runtime,
+    installed_model,
+    llm_dir,
+    own_models,
+    pick_model,
+    server_binary,
+)
 from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
 from mufuse.chat.summary import Summary
@@ -41,7 +54,7 @@ from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
 from mufuse.journal import patterns
-from mufuse.learn.notes import load_notes, note_message
+from mufuse.learn.notes import find, load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
 from mufuse.observe.ledger import counts, review
 from mufuse.observe.observations import ObservationDetector, ObservationEvent
@@ -143,6 +156,9 @@ class Engine:
         self._recent: deque[FeatureFrame] = deque()
         self._last_insight = -np.inf
         self._chat = ChatSession(self._chat_models, clock=self.clock)
+        self._local: LlamaLocal | None = None
+        self._fetching: threading.Thread | None = None
+        self._fetch_error: str | None = None
         self.writer: SessionWriter | None = None
         self.session = 0
         self.started = 0.0
@@ -212,12 +228,82 @@ class Engine:
             self.hub.close()
         with contextlib.suppress(Exception):
             self._sup.stop()
+        self._close_local()
 
     def _chat_models(self) -> Sequence[Model]:
         cloud = self.store.setting("cloud") == "on"
         if self.models is not None:
             return self.models(cloud)
-        return [Claude(), Ollama()] if cloud else [Ollama()]
+        local = self._local_model()
+        here: list[Model] = [local] if local is not None else []
+        return [Claude(), *here, Ollama()] if cloud else [*here, Ollama()]
+
+    def _offer(self, small: bool = False) -> llm_files.Pinned:
+        return llm_files.SMALL if small else pick_model(llm_files.total_ram())
+
+    def _model_status(self) -> dict[str, Any]:
+        offer = self._offer()
+        model = installed_model(llm_dir(), self.store.setting("llm_model"))
+        fetching = self._fetching is not None and self._fetching.is_alive()
+        moving = None
+        for pinned in (offer, llm_files.SMALL, llm_files.RECOMMENDED):
+            done = llm_files.progress(pinned, llm_dir())
+            if fetching and done is not None:
+                moving = {"file": pinned.name, "done_mb": done[0], "total_mb": done[1]}
+                break
+        return {
+            "installed": None if model is None else model.name,
+            "offer": {"name": offer.name, "mb": offer.mb, "licence": offer.licence},
+            "own": [p.name for p in own_models(llm_dir())],
+            "backend": self.store.setting("llm_backend"),
+            "fetching": fetching,
+            "progress": moving,
+            "error": self._fetch_error,
+        }
+
+    def _start_fetch(self, *, small: bool) -> None:
+        """Fetch the runtime and the offered model on a thread of their own (decision 25)."""
+        if self._fetching is not None and self._fetching.is_alive():
+            return
+        pinned = self._offer(small)
+
+        def run() -> None:
+            try:
+                for backend in ("cpu", "vulkan"):
+                    if not server_binary(backend).exists():
+                        install_runtime(backend)
+                fetch(pinned, llm_dir())
+                self._fetch_error = None
+            except (ChecksumError, OSError) as exc:
+                self._fetch_error = str(exc)
+
+        self._fetch_error = None
+        self._fetching = threading.Thread(target=run, name="mufuse-model-fetch", daemon=True)
+        self._fetching.start()
+
+    def wait_for_fetch(self, timeout_s: float) -> None:
+        if self._fetching is not None:
+            self._fetching.join(timeout_s)
+
+    def _close_local(self) -> None:
+        if self._local is not None:
+            self._local.close()
+            self._local = None
+
+    def _local_model(self) -> Model | None:
+        """llama.cpp with the chosen or pinned model, if both are installed (015 decision 28)."""
+        if self._local is None:
+            model = installed_model(llm_dir(), self.store.setting("llm_model"))
+            backends = available_backends(self.store.setting("llm_backend"))
+            if model is None or not backends:
+                return None
+            self._local = LlamaLocal(
+                model,
+                backends=backends,
+                server=lambda b: LlamaServer(server_binary(b), model, gpu=b != "cpu"),
+                remember=lambda b: self.store.set_setting("llm_backend", b),
+            )
+        return self._local
 
     def _say(self, text: str) -> None:
         """The chat speaks first (007 decision 6): templates only, never a model."""
@@ -573,6 +659,20 @@ class Engine:
                     for p in found
                 ]
                 return self._message("ok", t=now, patterns=rows, random_answered=answered)
+            if kind == "model":  # the chat model, for first run and settings (015)
+                return self._message("ok", t=now, **self._model_status())
+            if kind == "model_fetch":
+                self._start_fetch(small=bool(body.get("small")))
+                return self._message("ok", t=now)
+            if kind == "model_use":
+                name = str(body.get("file") or "")
+                if not name or not (llm_dir() / name).is_file():
+                    return self._message(
+                        "error", error=f"{name or 'nothing'} is not in the models folder"
+                    )
+                self.store.set_setting("llm_model", name)
+                self._close_local()
+                return self._message("ok", t=now, installed=name)
             if kind == "notes":  # the knowledge base for Learn and "What you're seeing" (015)
                 return self._message("ok", t=now, notes=[note_message(n) for n in load_notes()])
             if kind == "sessions":
@@ -600,7 +700,9 @@ class Engine:
         text = str(body.get("text") or "").strip()
         if not text:
             return self._message("error", error="nothing asked")
-        reply = self._chat.ask(text, self.summary())
+        with self._lock:
+            moved = list(self._observer.active)
+        reply = self._chat.ask(text, self.summary(), notes=find(text, moved=moved))
         message = self._message(
             "chat",
             role="assistant",

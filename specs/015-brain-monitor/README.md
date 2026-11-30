@@ -152,7 +152,9 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
     skipping is fine.
 26. **Own models.** Any `*.gguf` in `Models/llm/` is listed in settings as "your own model"; same
     prompt, same cap, same filter and crisis path.
-27. **Short and fast.** At most 160 output tokens, streamed, temperature 0.3, thinking off. Input:
+27. **Short and fast.** At most 160 output tokens, temperature 0.3, thinking off. The reply is
+    shown whole, after the filter has read all of it (constitution II), so it is never streamed
+    to the window token by token; the cap keeps it quick. Input:
     the summary facts (`chat/summary.py`, numbers from code) and the two best notes, with their
     tiers. The system prompt keeps 007's rules (only these facts, at most four sentences, no
     states).
@@ -261,7 +263,11 @@ map; built in stages.
   by-hand gate (screens on the simulator beside the mockups) is the owner's.
 - [x] stage 3a: the knowledge base (`learn/notes/*.md`, `learn/notes.py`, the `notes` command)
 - [ ] stage 3b: Learn and Try it in the window
-- [ ] stage 4: local chat and model bench
+- [x] stage 4 (engine): `chat/llm_files.py` (llama.cpp b12438 and five candidate models, pinned by
+  sha256; resumable checked downloads; your own `.gguf`), `chat/llama.py` (`llama-server` on
+  127.0.0.1, CUDA then Vulkan then CPU, 160-token cap, thinking off), notes in the prompt, the
+  `model`, `model_fetch`, `model_use` commands, `mufuse model fetch/list/use`,
+  `scripts/bench_chat.py`; the bench report pins the recommended model
 - [x] stage 5 (engine): the change prompt (`prompt` on shift check-ins, the `tone` command, tone on
   by default), the `patterns` command; the strip and Look back show them in the window stage
 - [ ] stage 6: installer and first run

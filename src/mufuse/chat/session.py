@@ -18,6 +18,7 @@ from mufuse.chat.crisis import CRISIS_REPLY, is_crisis
 from mufuse.chat.filter import check
 from mufuse.chat.models import Model, ModelUnavailableError, Turn
 from mufuse.chat.summary import PARK, Summary, template_answer
+from mufuse.learn.notes import Note
 
 Source = Literal["model", "template", "filtered", "crisis", "late"]
 NIGHT = (23, 5)  # 23:00 to 05:00 local time
@@ -33,8 +34,9 @@ _HEAVY = re.compile(
 SYSTEM = """You word short replies for MuFuse, a headband tool that describes the wearer's own
 signals against their own baseline. Rules you must keep:
 - Use only the facts in the summary below. Never invent numbers or changes.
-- Answer in three short parts: what changed, how far to trust it (signal quality), and one open
-  question back to the wearer.
+- Say, in plain sentences, what changed and how far to trust it (signal quality), then ask one
+  open question back to the wearer. Never write labels such as "Signal:" or "What changed:".
+- When asked what a term means, explain it in one sentence from the background notes below.
 - Describe signals, never the person: no "you are/seem/feel", no states, moods or traits.
 - No conditions, diagnoses, symptoms, treatment or medical advice, no accuracy claims.
 - Never claim to know what the wearer thinks or feels. Plain words, at most four sentences.
@@ -42,6 +44,21 @@ signals against their own baseline. Rules you must keep:
 
 Summary (made by code):
 {summary}"""
+
+BACKGROUND = """
+
+Background notes (to explain terms only, never facts about the wearer; the tier says how sure
+the science is):
+{notes}"""
+
+
+def background(notes: Sequence[Note]) -> str:
+    """The knowledge-base notes for this question (015 decision 27), or nothing."""
+    if not notes:
+        return ""
+    lines = [f"- [{n.tier}] {n.title}: {n.body} What else moves it: {n.moves_it}" for n in notes]
+    return BACKGROUND.format(notes="\n".join(lines))
+
 
 LATE = (
     "It's late, and we've talked a lot this hour. " + PARK + " The check-ins and the strip keep"
@@ -83,7 +100,7 @@ class ChatSession:
         self._night.append(now)
         return False
 
-    def ask(self, text: str, summary: Summary) -> Reply:
+    def ask(self, text: str, summary: Summary, notes: Sequence[Note] = ()) -> Reply:
         if is_crisis(text):
             return Reply(CRISIS_REPLY, "crisis", None, cloud=False)  # nothing goes to a model
         now = self._clock()
@@ -91,7 +108,7 @@ class ChatSession:
             return Reply(LATE, "late", None, cloud=False)
         heavy = _HEAVY.search(text) is not None
         fallback = template_answer(summary, heavy=heavy)
-        system = SYSTEM.format(summary=summary.as_text())
+        system = SYSTEM.format(summary=summary.as_text()) + background(notes)
         if heavy:
             system += "\nThe wearer has said something heavy: do not ask back; offer to park it."
         turns = [*self._turns, {"role": "user", "content": text}]
