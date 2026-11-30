@@ -54,9 +54,14 @@ var
 
 function InitializeUninstall(): Boolean;
 begin
-  Forget := MsgBox('Also delete everything MuFuse kept on this computer: recordings, check-ins, ' +
-    'journal, chat, settings and the key that encrypts them? Downloaded models are kept.',
-    mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+  // A silent uninstall never asks and always keeps the data: MsgBox ignores /SUPPRESSMSGBOXES and
+  // would wait for an answer nobody sees, and deleting must be a choice someone made.
+  if UninstallSilent() then
+    Forget := False
+  else
+    Forget := SuppressibleMsgBox('Also delete everything MuFuse kept on this computer: recordings, ' +
+      'check-ins, journal, chat, settings and the key that encrypts them? Downloaded models are kept.',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
   Result := True;
 end;
 
