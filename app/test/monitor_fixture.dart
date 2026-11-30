@@ -22,6 +22,7 @@ List<Map<String, dynamic>> replay({
   bool gap = true,
 }) {
   final second = example('monitor_second');
+  final features = example('features');
   final range = <String, dynamic>{
     ...second['usual'] as Map<String, dynamic>,
     // the ears' own usual ranges (018): their alpha is much larger than the forehead's
@@ -93,6 +94,62 @@ List<Map<String, dynamic>> replay({
                 if (word(k, v) != null) k: word(k, v)!,
             },
       'progress': {'sessions': sessions, 'needed': 7},
+    });
+    // the same second's every measure (023), as `features` carries it
+    final shown = !none;
+    double? share(double v) => shown ? v : null;
+    double? ear(String e, double v) => earsCounted.contains(e) ? v : null;
+    final blinked = blinks.any((b) => (b - t).abs() < 1);
+    out.add({
+      ...features,
+      't': t,
+      'values': {
+        ...features['values'] as Map<String, dynamic>,
+        'delta_share': share(delta),
+        'theta_share': share(theta),
+        'alpha_share': share(alpha),
+        'beta_share': share(beta),
+        'gamma_share': share(gamma),
+        'exponent': share(1.49 + .02 * _wobble(i, .3)),
+        'alpha_hz': share(10.0 + (i % 7 == 0 ? .25 : 0)),
+        'alpha_height': share(.52 + .2 * rise + .02 * _wobble(i, .4)),
+        'fit_r2': share(.993 + .004 * _wobble(i, .5)),
+        for (final (s, d) in const [('af7', -.01), ('af8', .01)]) ...{
+          '${s}_theta_share': share(theta),
+          '${s}_alpha_share': share(alpha + d),
+          '${s}_beta_share': share(beta),
+          '${s}_exponent': share(1.49 + d + .02 * _wobble(i, .3)),
+        },
+        for (final (e, d) in const [('TP9', -.01), ('TP10', .01)]) ...{
+          '${e.toLowerCase()}_theta_share': ear(e, earTheta),
+          '${e.toLowerCase()}_alpha_share': ear(e, earAlpha + d),
+          '${e.toLowerCase()}_beta_share': ear(e, earBeta),
+          '${e.toLowerCase()}_exponent': ear(e, 1.42 + .02 * _wobble(i, .35)),
+        },
+        'ears_theta_share': earsCounted.isEmpty ? null : earTheta,
+        'ears_alpha_share': earsCounted.isEmpty ? null : earAlpha,
+        'ears_beta_share': earsCounted.isEmpty ? null : earBeta,
+        'ears_exponent': earsCounted.isEmpty ? null : 1.42 + .02 * _wobble(i, .35),
+        'hr_bpm': bpm,
+        'rmssd_ms': 41.0 + 3 * _wobble(i, .12),
+        'blinks_per_min': 6.0,
+        'hbo_far': shown ? .04 * _wobble(i, .15) + .05 * rise * math.exp(-(i - 88).clamp(0, 99) / 20) : null,
+        'hbo_near': shown ? .02 * _wobble(i, .15, 3) : null,
+        'hbr_far': shown ? -.012 * _wobble(i, .15, .4) : null,
+        'hbr_near': shown ? -.006 * _wobble(i, .15, 2) : null,
+        'acc_g': none ? .09 + .03 * _wobble(i, 1.3) : .008 + .002 * _wobble(i, .9),
+        'gyro_dps': none ? 14.0 + 4 * _wobble(i, 1.1) : .4 + .2 * _wobble(i, .7),
+        'moving': none ? 1.0 : 0.0,
+        'eye_mark': blinked ? 1.0 : 0.0,
+        'tension_mark': i >= 40 && i < 43 ? 1.0 : 0.0,
+        'battery_pct': i < 70 ? 81.0 : 80.0,
+      },
+      'words': {
+        ...features['words'] as Map<String, dynamic>,
+        'alpha_share': shown ? (rise > .5 ? 'a little higher' : 'usual') : null,
+        'beta_share': shown ? (i > 90 ? 'a little lower' : 'usual') : null,
+        if (earsCounted.isEmpty) ...{'ears_theta_share': null, 'ears_alpha_share': null, 'ears_beta_share': null},
+      },
     });
   }
   // 8 s of raw signal in pieces of 32 samples (a quarter second), two blinks near the end
@@ -225,6 +282,27 @@ Map<String, dynamic> dayOf({bool usual = true}) {
           'blinks_per_min': 12.0,
           'hbo_far': .12 * _wobble(i, .21) + .2 * rise,
           'hbo_near': .05 * _wobble(i, .21, 2),
+          // the rest of every measure (023)
+          'delta_share': .31 + .01 * _wobble(i, .3),
+          'gamma_share': .05 + .005 * _wobble(i, .4),
+          'alpha_hz': 10.1 + .2 * _wobble(i, .25),
+          'alpha_height': .5 + .25 * rise + .03 * _wobble(i, .5),
+          'fit_r2': .99,
+          for (final s in const ['af7', 'af8', 'tp9', 'tp10']) ...{
+            '${s}_theta_share': .19 + .01 * _wobble(i, .45, s.length * 1.0),
+            '${s}_alpha_share': (s.startsWith('tp') ? .36 : .2) + .06 * rise + .01 * _wobble(i, .8, s.length * 1.0),
+            '${s}_beta_share': .16 + .006 * _wobble(i, .6, 1),
+            '${s}_exponent': 1.48 + .03 * _wobble(i, .3),
+          },
+          'ears_exponent': 1.42,
+          'hbr_far': -.05 * _wobble(i, .21) - .06 * rise,
+          'hbr_near': .02 * _wobble(i, .21, 1),
+          'acc_g': moved ? .07 : .009 + .002 * _wobble(i, .9),
+          'gyro_dps': moved ? 11.0 : .5 + .2 * _wobble(i, .7),
+          'moving': moved ? 1.0 : 0.0,
+          'eye_mark': 0.0,
+          'tension_mark': 0.0,
+          'battery_pct': 95 - (t - at(9, 10)) / 600,
         },
       });
     }

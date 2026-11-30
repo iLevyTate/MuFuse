@@ -185,6 +185,25 @@ class Second {
   }
 }
 
+/// One `features` message (023): every measure of the second that ends at `t`, and the words
+/// against the last half hour for those that have them.
+class Frame {
+  const Frame(this.t, {this.values = const {}, this.words = const {}});
+
+  factory Frame.of(Map<String, dynamic> m) => Frame(
+        _num(m['t']) ?? 0,
+        values: {for (final e in ((m['values'] as Map?) ?? const {}).entries) '${e.key}': _num(e.value)},
+        words: {
+          for (final e in ((m['words'] as Map?) ?? const {}).entries)
+            if (e.value is String) '${e.key}': e.value as String,
+        },
+      );
+
+  final double t;
+  final Map<String, double?> values; // every series, null where the second had none
+  final Map<String, String> words; // "a little higher", against the last half hour
+}
+
 class CheckinSeen {
   const CheckinSeen(this.t, {this.source = '', this.answer, this.text});
   final double t;
@@ -569,6 +588,7 @@ class MonitorState {
     this.forgetting = false,
     this.answers = const [],
     this.day,
+    this.frames = const [],
   });
 
   final bool connected;
@@ -598,6 +618,7 @@ class MonitorState {
   final bool forgetting; // Delete everything is under way: the engine stops and removes it all
   final List<String> answers; // the check-in answers (`hello`), which tag a journal note
   final Day? day; // the day Look back shows, once asked
+  final List<Frame> frames; // every measure, second by second, the last 2 minutes (023)
 
   static const kept = 500;
 
@@ -619,6 +640,28 @@ class MonitorState {
 
   /// How many of the last `span` seconds the ears read clean.
   int earSeconds([double span = 10]) => recent(span).where((s) => s.ears?['alpha'] != null).length;
+
+  /// The newest second's value of `series`; null when it had none.
+  double? latest(String series) => frames.isEmpty ? null : frames.last.values[series];
+
+  /// The share of the last `span` seconds that a 0/1 mark (`eye_mark`, `moving`) was 1; null when
+  /// none of them said.
+  double? marked(String series, [double span = 60]) {
+    if (frames.isEmpty) return null;
+    final end = frames.last.t;
+    final xs = [for (final f in frames) if (f.t > end - span) ?f.values[series]];
+    return xs.isEmpty ? null : xs.where((x) => x >= .5).length / xs.length;
+  }
+
+  /// The newest second's word against the last half hour; "usual" reads as "steady".
+  String? halfHour(String series) {
+    final w = frames.isEmpty ? null : frames.last.words[series];
+    return w == 'usual' ? 'steady' : w;
+  }
+
+  /// Whether `sensor`'s own shares came in the newest second: always for a clean forehead, for an
+  /// ear only in the seconds it reads clean (018).
+  bool sensorClean(String sensor) => latest('${sensor.toLowerCase()}_alpha_share') != null;
 
   /// The seconds of the last `span` seconds, ending at the newest.
   List<Second> recent([double span = 10]) {
@@ -743,6 +786,7 @@ class MonitorState {
     bool? forgetting,
     List<String>? answers,
     Day? Function()? day,
+    List<Frame>? frames,
   }) =>
       MonitorState(
         connected: connected ?? this.connected,
@@ -772,6 +816,7 @@ class MonitorState {
         forgetting: forgetting ?? this.forgetting,
         answers: answers ?? this.answers,
         day: day != null ? day() : this.day,
+        frames: frames ?? this.frames,
       );
 
   static List<T> _capped<T>(List<T> all) => all.length > kept ? all.sublist(all.length - kept) : all;
@@ -828,6 +873,13 @@ MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
         usual: () => _usual(m['usual']),
         progress: Progress.of(m['progress']),
       );
+    case 'features':
+      final frame = Frame.of(m);
+      return s.copyWith(frames: [
+        for (final x in s.frames)
+          if (x.t > frame.t - secondsSpan && x.t < frame.t) x,
+        frame,
+      ]);
     case 'checkin':
       final t = _num(m['t']) ?? s.now;
       return s.copyWith(checkins: MonitorState._capped([...s.checkins, CheckinSeen(t, source: '${m['source'] ?? ''}')]));

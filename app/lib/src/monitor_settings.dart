@@ -156,8 +156,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   const SizedBox(height: 12),
                   _section('Export', [
                     const Text(
-                      'Writes everything as plain files to a new folder in Documents: tables as CSV and recordings as '
-                      'raw samples. The copies are not encrypted, so keep them somewhere private.',
+                      'Writes everything as plain files to a new folder in Documents: every measure per minute and per '
+                      'second, the raw samples, your notes and check-ins, and a README. The copies are not encrypted, so '
+                      'keep them somewhere private.',
                       style: bodyText,
                     ),
                     const SizedBox(height: 10),

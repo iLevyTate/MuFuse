@@ -294,6 +294,29 @@ void main() {
       await capture(tester, boundary, 'live-signals-ears$suffix');
     });
 
+    // 023 part b: every measure, live and on the Day
+    testWidgets('live, all data$suffix', (tester) async {
+      final boundary = GlobalKey();
+      await Rig(replayedState()).pump(tester, live: LiveView.allData, size: size, boundary: boundary);
+      await capture(tester, boundary, 'live-all-data$suffix');
+      await tester.drag(find.byKey(const Key('all-data')), const Offset(0, -3000));
+      await tester.pump();
+      await capture(tester, boundary, 'live-all-data-end$suffix'); // scrolled to the bottom
+    });
+
+    testWidgets('look back: the day, one measure shown$suffix', (tester) async {
+      final boundary = GlobalKey();
+      await Rig(withDay).pump(tester, tab: MonitorTab.lookBack, size: size, boundary: boundary, today: '2023-11-14');
+      await tester.tap(find.byKey(const Key('day-show')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('show-group-Blood oxygen')));
+      await tester.pumpAndSettle();
+      await capture(tester, boundary, 'look-back-day-show-menu$suffix');
+      await tester.tap(find.byKey(const Key('show-hbr_far')));
+      await tester.pumpAndSettle();
+      await capture(tester, boundary, 'look-back-day-show$suffix');
+    });
+
     testWidgets('fit, the ears reading$suffix', (t) => shoot(
           t,
           'fit-ears$suffix',

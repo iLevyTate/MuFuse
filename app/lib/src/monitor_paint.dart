@@ -170,6 +170,24 @@ double drawText(Canvas canvas, String text, Offset at, TextStyle style, {Anchor 
   return tp.width;
 }
 
+/// `text` in lines of at most `maxWidth`, broken between words, at most `lines` of them (the last
+/// one takes what is left).
+List<String> wrapText(String text, TextStyle style, double maxWidth, {int lines = 2}) {
+  final out = <String>[];
+  var cur = '';
+  for (final word in text.split(' ')) {
+    final next = cur.isEmpty ? word : '$cur $word';
+    if (cur.isNotEmpty && out.length < lines - 1 && textWidth(next, style) > maxWidth) {
+      out.add(cur);
+      cur = word;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur.isNotEmpty) out.add(cur);
+  return out;
+}
+
 double textWidth(String text, TextStyle style) =>
     (TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout()).width;
 
