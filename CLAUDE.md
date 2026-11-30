@@ -94,6 +94,12 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   series, keywords, moves_it, sources; plain body that must pass `chat/filter.py`), `notes.py`
   (`load_notes`, `for_series`, `find` by keyword overlap, no embeddings). Feeds Learn, the window's
   "What you're seeing" card (`notes` command) and, in stage 4, the chat.
+- `chat/llm_files.py` + `chat/llama.py` — 015 stage 4: the local model. A pinned llama.cpp build
+  (`BUILD`) and pinned models with sha256 (`MODELS`, `RECOMMENDED`, `SMALL`), fetched only from
+  huggingface.co and github.com/ggml-org into `<data>/Runtime` and `<data>/Models/llm` (any other
+  `.gguf` there is "your own model"); `LlamaLocal` starts `llama-server` on 127.0.0.1 on the first
+  chat (CUDA, Vulkan, CPU; the one that worked is remembered), replies capped at 160 tokens and
+  shown whole after the filter. `scripts/bench_chat.py` compares candidates.
 - `cli.py` — `devices / stream / record / inspect / features / serve / chat / timeline / journal /
   calendar / review / interpreters / breathe / exercise / quality / fnirs`; `banner.py` — header
   shown only on a TTY.

@@ -254,7 +254,11 @@ map; built in stages.
 - [ ] stage 2b: the monitor window (Live, Fit, Look back)
 - [x] stage 3a: the knowledge base (`learn/notes/*.md`, `learn/notes.py`, the `notes` command)
 - [ ] stage 3b: Learn and Try it in the window
-- [ ] stage 4: local chat and model bench
+- [x] stage 4 (engine): `chat/llm_files.py` (llama.cpp b12438 and five candidate models, pinned by
+  sha256; resumable checked downloads; your own `.gguf`), `chat/llama.py` (`llama-server` on
+  127.0.0.1, CUDA then Vulkan then CPU, 160-token cap, thinking off), notes in the prompt, the
+  `model`, `model_fetch`, `model_use` commands, `mufuse model fetch/list/use`,
+  `scripts/bench_chat.py`; the bench report pins the recommended model
 - [x] stage 5 (engine): the change prompt (`prompt` on shift check-ins, the `tone` command, tone on
   by default), the `patterns` command; the strip and Look back show them in the window stage
 - [ ] stage 6: installer and first run
