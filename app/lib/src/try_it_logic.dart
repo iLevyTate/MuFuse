@@ -1,0 +1,119 @@
+// Try it's timed runs (015 decision 22), worked out from the engine's `monitor_second` messages:
+// blocks on the engine clock, the values of each block's seconds as they arrive, and the numbers
+// each experiment shows. No points, no streaks, no scores. Pure Dart.
+
+import 'monitor_state.dart';
+
+/// Fewer values than this in a block and it has no reading.
+const leastValues = 10;
+
+/// One stretch of a run: what to do from `start` to `end` on the engine clock. A second (which
+/// ends at its `t`) belongs to the block with start < t <= end.
+class Block {
+  const Block(this.kind, this.start, this.end);
+  final String kind; // open, closed · blink, clench, turn · count
+  final double start;
+  final double end;
+}
+
+class TimedRun {
+  TimedRun(this.blocks, this.value) : _values = [for (final _ in blocks) <double>[]];
+
+  final List<Block> blocks;
+  final double? Function(Second s) value;
+  final List<List<double>> _values;
+  double _seen = double.negativeInfinity;
+
+  double get start => blocks.first.start;
+  double get end => blocks.last.end;
+
+  bool over(double now) => now >= end;
+
+  /// The block running at `now`; null before the start and once it is over.
+  int? at(double now) {
+    for (final (i, b) in blocks.indexed) {
+      if (b.start <= now && now < b.end) return i;
+    }
+    return null;
+  }
+
+  /// Seconds left in the block running at `now`.
+  double left(double now) {
+    final i = at(now);
+    return i == null ? 0 : blocks[i].end - now;
+  }
+
+  /// Take the seconds not taken yet: each goes to its block, without a value it counts for nothing.
+  void take(Iterable<Second> seconds) {
+    for (final s in seconds) {
+      if (s.t <= _seen) continue;
+      _seen = s.t;
+      final v = value(s);
+      if (v == null || !v.isFinite) continue;
+      for (final (i, b) in blocks.indexed) {
+        if (b.start < s.t && s.t <= b.end) _values[i].add(v);
+      }
+    }
+  }
+
+  int count(int block) => _values[block].length;
+
+  double sum(int block) => _values[block].fold(0.0, (a, b) => a + b);
+
+  /// The block's mean, or null when it has fewer than `least` values ("no reading").
+  double? mean(int block, {int least = leastValues}) {
+    final n = count(block);
+    return n < least || n == 0 ? null : sum(block) / n;
+  }
+}
+
+/// Eyes closed vs open: `rounds` of `block` seconds with eyes open, then as long closed.
+TimedRun eyesRun(double start, {int rounds = 3, double block = 20}) => TimedRun(
+      [
+        for (var i = 0; i < rounds * 2; i++) Block(i.isEven ? 'open' : 'closed', start + i * block, start + (i + 1) * block),
+      ],
+      (s) => s.shares['alpha'],
+    );
+
+class Round {
+  const Round(this.open, this.closed);
+  final double? open; // mean alpha share, eyes open; null: no reading
+  final double? closed;
+
+  bool get compared => open != null && closed != null;
+  bool get closedHigher => compared && closed! > open!;
+}
+
+List<Round> roundsOf(TimedRun eyes) => [
+      for (var i = 0; i + 1 < eyes.blocks.length; i += 2) Round(eyes.mean(i), eyes.mean(i + 1)),
+    ];
+
+/// What the rounds showed, in words about the signal.
+String eyesSummary(List<Round> rounds) {
+  final compared = rounds.where((r) => r.compared).toList();
+  if (compared.isEmpty) return 'No round had a reading in both blocks.';
+  final higher = compared.where((r) => r.closedHigher).length;
+  final of = compared.length == rounds.length
+      ? '${rounds.length} rounds'
+      : '${compared.length} ${compared.length == 1 ? 'round' : 'rounds'} with a reading';
+  return 'Alpha share was higher with eyes closed in $higher of $of.';
+}
+
+/// Count your heartbeat: one stretch of `span` seconds, collecting the heart rate.
+TimedRun heartRun(double start, {double span = 30}) => TimedRun([Block('count', start, start + span)], (s) => s.bpm);
+
+/// The beats the headband saw: the mean heart rate over the stretch, for its length; null with no reading.
+int? beatsSeen(TimedRun heart) {
+  final bpm = heart.mean(0);
+  final span = heart.end - heart.start;
+  return bpm == null ? null : (bpm * span / 60).round();
+}
+
+/// Eyes, jaw and movement: 10 s each of blinking, clenching the jaw and turning the head.
+TimedRun tourRun(double start, {double each = 10}) => TimedRun(
+      [for (final (i, kind) in const ['blink', 'clench', 'turn'].indexed) Block(kind, start + i * each, start + (i + 1) * each)],
+      (s) => s.quality == SecondQuality.reading ? 0.0 : 1.0,
+    );
+
+/// Seconds of a tour block that were not a clean reading.
+int leftOut(TimedRun tour, int block) => tour.sum(block).round();
