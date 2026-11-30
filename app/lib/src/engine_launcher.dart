@@ -43,14 +43,16 @@ Future<void> _startDetached(String exe, List<String> args) async {
 }
 
 class EngineLauncher {
-  EngineLauncher({String? executable, String? serveFile, IsAlive? alive, StartEngine? start, DateTime Function()? now})
+  EngineLauncher({String? executable, String? serveFile, IsAlive? alive, StartEngine? start, DateTime Function()? now, int? appPid})
       : _executable = executable ?? Platform.resolvedExecutable,
+        _pid = appPid ?? pid,
         _serveFile = serveFile ?? serveFilePath(os: Platform.operatingSystem, env: Platform.environment),
         _alive = alive ?? processAlive,
         _start = start ?? _startDetached,
         _now = now ?? DateTime.now;
 
   final String _executable;
+  final int _pid;
   final String _serveFile;
   final IsAlive _alive;
   final StartEngine _start;
@@ -81,7 +83,8 @@ class EngineLauncher {
       _startedFile
         ..parent.createSync(recursive: true)
         ..writeAsStringSync(_now().toIso8601String());
-      await _start(bundled, const ['serve']);
+      // The engine stops by itself once the app that started it has gone (015 decision 31).
+      await _start(bundled, ['serve', '--parent-pid', '$_pid']);
       return LaunchOutcome.started;
     } on Exception {
       return LaunchOutcome.failed;

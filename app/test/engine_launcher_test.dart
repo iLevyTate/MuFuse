@@ -32,6 +32,7 @@ void main() {
           started.add((exe, args));
         },
         now: () => clock,
+        appPid: 4321,
       );
 
   void bundle() => File('$app/engine/mufuse-engine.exe').createSync(recursive: true);
@@ -59,7 +60,7 @@ void main() {
     final l = launcher();
     expect(await l.ensure(), LaunchOutcome.started);
     expect(started.single.$1, endsWith('engine${Platform.pathSeparator}mufuse-engine.exe'));
-    expect(started.single.$2, ['serve']);
+    expect(started.single.$2, ['serve', '--parent-pid', '4321']);
     expect(await l.ensure(), LaunchOutcome.alreadyTried);
     expect(started, hasLength(1));
   });
