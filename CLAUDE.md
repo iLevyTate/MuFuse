@@ -84,6 +84,12 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   samples). The store seals every personal column (ids, times, fixed codes stay plain; old databases
   are sealed once, `user_version` 2); `serve` records sealed sessions into the data folder (rig
   commands still write plain); `load_session` reads both.
+- `companion/monitor.py` + `features/usual.py` — 015 stage 2a: the monitor window's data. `serve`
+  streams `monitor_raw` (all four EEG sensors at 128 Hz, pulse at 32 Hz, four batches a second) and
+  `monitor_second` while the window holds a 30 s `monitor` lease; frames fold into minutes (sealed,
+  `minutes` table) and "your usual range" is the 10th-90th percentile of minute medians from the
+  last 14 sessions with 10 clean minutes, ready after 7 (separate from the half-hour z baseline).
+  Features v2 adds delta (2-4 Hz) and gamma (30-40 Hz) shares and per-sensor shares.
 - `cli.py` — `devices / stream / record / inspect / features / serve / chat / timeline / journal /
   calendar / review / interpreters / breathe / exercise / quality / fnirs`; `banner.py` — header
   shown only on a TTY.

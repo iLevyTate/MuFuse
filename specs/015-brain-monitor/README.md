@@ -65,9 +65,10 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
 
 ### Live data path (stage 2)
 
-9. **A `monitor` stream, only while the window is open.** `POST /command {"monitor": true}` turns
-   it on; it stops when the window closes or the SSE connection drops. Message version 1, examples
-   in `tests/data/serve_messages/monitor_raw.json` and `monitor_second.json`:
+9. **A `monitor` stream, only while the window is open.** `POST /command {"type": "monitor",
+   "on": true}` is a 30 s lease the window renews; without it the stream stops. Message version 1,
+   examples in `tests/data/serve_messages/monitor_raw.json` and `monitor_second.json`; Look back
+   asks `{"type": "sessions"}` and `{"type": "lookback", "session": id}` (`lookback.json`):
    - `monitor_raw`, 4 a second: AF7, AF8, TP9, TP10 at 128 Hz (256 Hz decimated with a causal
      anti-alias filter), 32 samples per channel, plus the second they belong to.
    - `monitor_second`, once a second: the five shares (pair and per forehead sensor), quality per
@@ -79,7 +80,7 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
     eye movement here" / "mostly muscle here" and never get a usual range or an observation.
 11. **Ear sensors (issue #12).** Raw signal and contact only; no shares, no baseline, no
     observation, nothing counted. Shown with a dashed ring and "shown raw, not counted yet".
-12. **Blood oxygen live.** The 004 pipeline is zero-phase and offline; live uses a causal
+12. **Blood oxygen live** (moved to stage 3, with the Learn note that explains it). The 004 pipeline is zero-phase and offline; live uses a causal
     0.01–0.2 Hz band-pass, so the live trace will not match `mufuse fnirs show` exactly (said in
     its Learn note). Off and collapsed by default, labelled Experimental, relative units, the scalp
     (inner) signal beside the outer one when opened. No heat map, no 3D brain.
@@ -245,7 +246,9 @@ map; built in stages.
 - [x] design note (this file)
 - [x] stage 1: data home, encryption, Delete everything, export (`paths.py`, `security/`, sealed
   store and recordings, `mufuse forget --all`, the `forget` command, `mufuse export`)
-- [ ] stage 2: monitor stream and window (Live, Fit, Look back)
+- [x] stage 2a: the engine side (features v2, minutes and the usual range, `monitor_raw`,
+  `monitor_second`, `sessions`, `lookback`)
+- [ ] stage 2b: the monitor window (Live, Fit, Look back)
 - [ ] stage 3: knowledge base, Learn, Try it
 - [ ] stage 4: local chat and model bench
 - [ ] stage 5: change prompt and patterns
