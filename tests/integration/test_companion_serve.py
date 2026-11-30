@@ -23,7 +23,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "data" / "serve_messages"
 RESTING = replace(QUICK, resting=True)
 # Need minutes of baseline, or the monitor window (015): checked in their own tests.
 RARE = {"observation", "insight", "monitor_raw", "monitor_second", "lookback"}
-REPLIES = {"notes", "patterns", "model", "export", "breathe"}  # command replies: own tests
+REPLIES = {"notes", "patterns", "model", "export", "breathe", "day"}  # command replies: own tests
 
 
 class Caught:

@@ -34,6 +34,7 @@ from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import StreamSupervisor
 from mufuse.acquisition.types import Chunk, StreamKind
 from mufuse.chat import llm_files
+from mufuse.chat.crisis import CRISIS_REPLY, is_crisis
 from mufuse.chat.llama import LlamaLocal, LlamaServer
 from mufuse.chat.llm_files import (
     ChecksumError,
@@ -50,7 +51,14 @@ from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
 from mufuse.chat.summary import Summary
 from mufuse.companion.describe import baseline_line, said
-from mufuse.companion.monitor import EEG_COLUMNS, Decimator, lookback, second_message
+from mufuse.companion.monitor import (
+    EEG_COLUMNS,
+    Decimator,
+    date_of,
+    day,
+    lookback,
+    second_message,
+)
 from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, Scheduler
 from mufuse.companion.store import Store
 from mufuse.exercises.breathe import DEFAULT_RATE, phase_measure
@@ -759,6 +767,22 @@ class Engine:
                     {"id": i, "started": a, "ended": b} for i, a, b, _ in self.store.sessions_full()
                 ]
                 return self._message("ok", t=now, sessions=rows)
+            if kind == "journal_add":  # 019: a note any time, kept with its moment and session
+                text = str(body.get("text") or "").strip()
+                if not text:
+                    return self._message("error", error="a note needs words")
+                given: list[Any] = list(body.get("tags") or [])
+                tags = [str(x) for x in given if str(x).strip()]
+                self.store.note(t=now, text=text, tags=tags, session=self.session)
+                crisis = CRISIS_REPLY if is_crisis(text) else None
+                return self._message("ok", t=now, crisis=crisis)
+            if kind == "day":  # 019: one local day across its sessions
+                date = str(body.get("date") or date_of(now))
+                try:
+                    data = day(self.store, date, self._usual)
+                except ValueError:
+                    return self._message("error", error="date is YYYY-MM-DD")
+                return self._message("ok", t=now, day=data)
             if kind == "lookback":
                 raw = body.get("session")
                 session = self.session if raw is None else raw
