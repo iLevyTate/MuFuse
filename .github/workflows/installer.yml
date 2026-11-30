@@ -1,0 +1,51 @@
+name: Windows installer
+# Builds MuFuse-Setup-<version>.exe (015 stage 6): the frozen engine, the desk app, and the CPU and
+# Vulkan llama.cpp builds, in one per-user Inno Setup installer. On a v* tag it is attached to a
+# GitHub release; run by hand, it is an artifact of the run.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Freeze the engine
+        shell: pwsh
+        run: |
+          uv venv --python 3.13 .venv-pack
+          $env:VIRTUAL_ENV = "$PWD\.venv-pack"
+          uv pip install -e . "pyinstaller==6.22.3"
+          .venv-pack\Scripts\python -m PyInstaller packaging\mufuse-engine.spec --noconfirm --distpath dist --workpath build\pyinstaller
+          dist\mufuse-engine\mufuse-engine.exe --help
+      - name: The llama.cpp builds it ships
+        shell: pwsh
+        run: .venv-pack\Scripts\python packaging\fetch_runtime.py
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+      - name: Build the desk app
+        working-directory: app
+        run: flutter build windows --release
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "0.1.0-dev.$env:GITHUB_RUN_NUMBER" }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" packaging\mufuse.iss
+          Get-ChildItem dist\MuFuse-Setup-*.exe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MuFuse-Setup
+          path: dist/MuFuse-Setup-*.exe
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist\MuFuse-Setup-*.exe).FullName --title "MuFuse $env:GITHUB_REF_NAME" --notes "Windows installer. Not a medical device; not an official Muse application."
