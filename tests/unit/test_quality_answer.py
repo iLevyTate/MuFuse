@@ -33,7 +33,7 @@ def _with(sensor: str, state: str, reason: str | None) -> QualityAnswer:
 
 
 def test_the_rules_are_version_1_and_cannot_be_changed_in_place() -> None:
-    assert RULES_VERSION == "1"
+    assert RULES_VERSION == "2"
     assert RULES.version == RULES_VERSION
     assert Rules() == RULES
     with pytest.raises(FrozenInstanceError):

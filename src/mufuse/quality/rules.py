@@ -1,4 +1,4 @@
-"""Rules v1: every limit the quality answer depends on, in one place.
+"""Rules v2: every limit the quality answer depends on, in one place.
 
 The rules are stated in `specs/002-signal-quality/contracts/quality-rules.md`. A change here that
 changes an answer for the reference recording is a new rules version.
@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from mufuse.acquisition.contact import MAINS_SHARE
 from mufuse.acquisition.signal_check import FLAT_UV, NOISY_UV, RAIL_FRACTION, RAIL_UV
 
-RULES_VERSION = "1"
+RULES_VERSION = "2"  # v2 adds the learned clench detector (016 stage b)
 
 
 @dataclass(frozen=True)
@@ -51,6 +51,7 @@ class Rules:
     tension_bands_hz: tuple[tuple[int, int], ...] = ((30, 48), (66, 98))
     tension_skip_hz: tuple[int, ...] = (42, 43, 44, 84, 85, 86)
     tension_uv: float = 10.0
+    learned_clench: bool = True  # v2: `clench.py` may also mark tension; v1 had only the limit
 
     # Movement (section 6)
     motion_min_n: int = 26
@@ -59,3 +60,4 @@ class Rules:
 
 
 RULES = Rules()
+RULES_V1 = Rules(version="1", learned_clench=False)  # for comparison only

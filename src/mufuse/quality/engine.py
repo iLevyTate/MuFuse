@@ -26,6 +26,7 @@ from mufuse.quality.answer import (
     coverage_of,
 )
 from mufuse.quality.blink import EyeDetector
+from mufuse.quality.clench import ClenchDetector
 from mufuse.quality.motion import movement
 from mufuse.quality.rules import RULES, Rules
 from mufuse.quality.stretch import NoData, Stretch, StretchCutter
@@ -54,6 +55,7 @@ class QualityEngine:
         self._cutter = StretchCutter(rules)
         self._good = dict.fromkeys(SENSORS, 0)  # good stretches in a row, per sensor
         self._eye = EyeDetector(rules)
+        self._clench = ClenchDetector(rules) if rules.learned_clench else None
 
     def feed(self, chunks: Sequence[Chunk]) -> Judged:
         return self._judge(self._cutter.add(chunks))
@@ -74,6 +76,8 @@ class QualityEngine:
             if isinstance(item, NoData):
                 self._good = dict.fromkeys(SENSORS, 0)  # a gap ends every hold
                 blinks += self._eye.close()  # ... and the eye's run; a new anchor follows
+                if self._clench is not None:
+                    self._clench.reset()
                 answers.append(QualityAnswer.gap(item.start, item.end))
             else:
                 answer, found = self._answer(item)
@@ -88,7 +92,12 @@ class QualityEngine:
         by = {c.sensor: c for c in contact}
         in_use = tuple(by[name].state != "none" for name in FOREHEAD)  # rules section 3
         eye, blinks = self._eye.judge(stretch, in_use)
-        mark, level = tension(stretch.eeg[:, _FOREHEAD_COLUMNS], in_use, self._rules)
+        forehead = stretch.eeg[:, _FOREHEAD_COLUMNS]
+        mark, level = tension(forehead, in_use, self._rules)
+        if self._clench is not None:  # rules v2: the detector reads every stretch, may add a mark
+            ahead = stretch.ahead[:, _FOREHEAD_COLUMNS]
+            if self._clench.judge(forehead, ahead, in_use) and mark == "no":
+                mark = "yes"
         answer = QualityAnswer(
             start=stretch.start,
             end=stretch.end,

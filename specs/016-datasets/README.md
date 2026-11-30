@@ -43,9 +43,10 @@ interpreters in shadow mode (constitution V).
 4. **SNIRF needs h5py, which has no Python 3.15 wheel.** `scripts/datasets/snirf_to_npz.py` runs
    under `uv run --no-project --python 3.13 --with h5py --with numpy` and writes plain `.npz` files
    (intensity per channel and wavelength, times, events); the engine side reads only the `.npz`.
-5. **Models ship as numbers, not libraries.** Training scripts may use scikit-learn (dev only);
-   what ships is a small TOML of weights, scaler and threshold with its version and the dataset
-   hashes it was trained on, read by numpy at run time. No ML runtime in the engine.
+5. **Models ship as numbers, not libraries.** Training scripts fit with numpy. What ships is a
+   generated module of plain numbers (weights, scaler, threshold, version and the hashes of the
+   datasets it was trained on), so the quality engine still reads no file. No ML runtime in the
+   engine.
 6. **Held-out evaluation is by person.** Every score is leave-subjects-out; a model is compared
    with the current rules on the same held-out people, and with the wearer's own labelled session.
 7. **Artefacts first (stage b).** Per 1 s stretch and forehead sensor: peak-to-peak and slope of
@@ -75,6 +76,9 @@ IX: fNIRS stays Experimental; cross-person models are not trusted for the person
 
 ## Open questions
 
+- A blink detector that tells blinks from eye movements under closed lids: needs eyes-closed
+  examples with known eye movements, which no open Muse set labels.
+
 - The ear sensors show the eyes-closed rise far better than the forehead on other people's
   headbands. Once issue #12 is fixed, Try it's eyes round could read them; until then it may not.
 
@@ -90,7 +94,13 @@ IX: fNIRS stays Experimental; cross-person models are not trusted for the person
 - [x] a datasets layer: registry, checked fetch (Mac junk and paths outside the folder skipped),
   `mufuse datasets list/fetch`, importers for Ravi (`ravi.py`, put on the device clock) and HEROIC
   (`heroic.py`); `extract(..., ignore=NO_MOTION)` lets files without motion data be measured
-- [ ] b artefact detector and cleaned delta/gamma
+- [x] b artefact detector: rules v2 adds a learned clench detector (`quality/clench.py`,
+  `scripts/datasets/train_clench.py`, `docs/research/2026-11-30-clench-detector.md`). Held out:
+  69.2% of clenches against v1's 22.7%, at 0.87 false spans per minute of eyes-closed rest. The
+  owner's sittings keep every pass. Blinks were not adopted: on the owner's eyes-closed minute they
+  counted eye movements as blinks. Delta and gamma need no new series, because features already
+  leave tension and eye seconds out of every share. Zenodo 8429740 was set aside (its labels are
+  the headband's own flags).
 - [x] c rhythm checks: `scripts/datasets/rhythm_check.py`,
   `docs/research/2026-11-30-rhythm-check.md`. Found: at the forehead, eyes closed raises alpha
   x1.1 for the median of 14 people (the pair rose in 18 of 63 sessions), x2.3 behind the ears. The

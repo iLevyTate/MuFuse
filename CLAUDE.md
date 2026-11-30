@@ -42,6 +42,12 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `quality/` — feature 002: `engine.py` judges each 1 s stretch (contact, coverage, eye, tension,
   movement) from samples only, the same live and replayed; `labelled.py` the cued session and
   scorer; `public_set.py` the Muse 2 set. Rules: `specs/002-signal-quality/contracts/quality-rules.md`.
+  Rules v2 (016) adds `clench.py`, a learned clench detector that may only add tension marks; its
+  weights are plain numbers in `clench_weights.py`, written by `scripts/datasets/train_clench.py`.
+- `datasets/` — feature 016: `registry.py` (public sets with licence and published checksum),
+  `fetch.py` (`mufuse datasets fetch`, into `<data>/Cache/datasets`, never the repo), importers
+  `ravi.py` (Athena) and `heroic.py` (Muse 2) into `LoadedSession`; files without motion data pass
+  `extract(..., ignore=NO_MOTION)`. Reports: `scripts/datasets/*.py`.
 - `features/` — feature 003: `engine.py` makes one frame per judged second (exponent, alpha
   peak, band shares, blink rate, HR, RMSSD, z-scores vs a rolling personal baseline), the same
   live and replayed; constants in `params.py` (`FEATURES_VERSION`); golden frames in

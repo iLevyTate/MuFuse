@@ -123,5 +123,5 @@ def test_a_folder_that_is_not_the_set(tmp_path: Path) -> None:
 def test_quality_score_public_prints_the_score(tmp_path: Path) -> None:
     shown = CliRunner().invoke(app, ["quality", "score", "--public", str(_set(tmp_path))])
     assert shown.exit_code == 1, shown.output  # the clenches are missing: the gate is not met
-    assert "Public Muse 2 set score (rules 1" in shown.output
+    assert "Public Muse 2 set score (rules 2" in shown.output
     assert "blinks        10 of 10 (100.0%)   pass" in shown.output

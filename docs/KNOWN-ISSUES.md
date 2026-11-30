@@ -106,7 +106,7 @@ Each cell is cues found of cues given. The target is 90% (9 of 10 for the lifts)
 |---|---|---|---|---|
 | Simulator, rehearsed labelled session | 20 of 20 | 20 of 20 | 20 of 20 | 10 of 10 |
 | Muse S Athena, first labelled sitting (one person, before the freeze, same limits) | 19 of 20 | 20 of 20 | 18 of 20 | 9 of 10 |
-| Public Muse 2 set (Lee and Ahn), forehead sensors only | 367 of 520 (70.6%) | 118 of 520 (22.7%) | not in the set | not in the set |
+| Public Muse 2 set (Lee and Ahn), forehead sensors only | 367 of 520 (70.6%) | 118 of 520 (22.7%); rules v2: 360 of 520 (69.2%) held out | not in the set | not in the set |
 
 - The quiet minutes of that first sitting failed: the eyes were opened during the eyes-closed
   minute, because the bell that ends it made no sound. The fail is kept as recorded. The cue now
@@ -120,8 +120,10 @@ Each cell is cues found of cues given. The target is 90% (9 of 10 for the lifts)
   limit that was tried reaches 90% there (best: 82.9% of the blinks, 34.6% of the clenches), and
   the values that gain most there mark quiet signal on the Athena. In that set a jaw clench
   raises the forehead level to about 4.4 µV (rest 2.3), under the 10 µV limit. The ear sensors
-  see it clearly (about 12 µV), but nothing may depend on them (above). A limit against a
-  personal baseline is feature 003.
+  see it clearly (about 12 µV), but nothing may depend on them (above). Rules v2 (2026-11-30)
+  adds a detector that reads the forehead against the wearer's own last minute. It finds 69.2% of
+  held-out clenches, at 0.87 false spans per minute of eyes-closed rest against v1's 0.19
+  (`docs/research/2026-11-30-clench-detector.md`). Blinks stay on rules v1.
 - **Natural blinks may not be marked.** In the eyes-open minute no blink was marked at any floor
   from 10 µV up. The mark finds deliberate blinks; do not read the blink count as a blink rate.
 - **A hard, deliberate blink also gets the muscle mark.** It raises the tension level to about
