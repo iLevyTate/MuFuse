@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_controller.dart';
 import 'package:mufuse_strip/src/monitor_head.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
@@ -67,6 +70,8 @@ void main() {
         (MonitorTab.live, LiveView.signals),
         (MonitorTab.fit, LiveView.overview),
         (MonitorTab.lookBack, LiveView.overview),
+        (MonitorTab.tryIt, LiveView.overview),
+        (MonitorTab.learn, LiveView.overview),
       ]) {
         testWidgets('${tab.name} ${tab == MonitorTab.live ? live.name : ''} at ${size.width.toInt()}', (tester) async {
           final state = withShown(replayedState(), lookbackOf());
@@ -152,17 +157,28 @@ void main() {
     expect(find.text('Live blood oxygen comes in a later update.'), findsOneWidget);
     expect(find.text('Experimental'), findsWidgets);
     expect(find.text("WHAT YOU'RE SEEING · ALPHA SHARE"), findsOneWidget);
-    expect(find.textContaining('reliably grows when the eyes close', findRichText: true), findsOneWidget);
+    expect(find.textContaining('the one change it shows reliably', findRichText: true), findsOneWidget); // the alpha note
+    expect(find.text('Well established'), findsWidgets);
     expect(find.byKey(const Key('session')), findsOneWidget);
     expect(find.textContaining('THIS SESSION · 41 MIN'), findsOneWidget);
   });
 
-  testWidgets('Try it and Learn are shown greyed and do nothing', (tester) async {
+  testWidgets('Try it and Learn open from the tabs', (tester) async {
     await pumpMonitor(tester, replayedState());
     await tester.tap(find.text('Try it'));
+    await tester.pump();
+    expect(find.byKey(const Key('experiment-eyes')), findsOneWidget);
     await tester.tap(find.text('Learn'));
     await tester.pump();
-    expect(find.byKey(const Key('two-minutes')), findsOneWidget); // still on Live
+    expect(find.byKey(const Key('note-title')), findsOneWidget);
+    expect(find.byKey(const Key('two-minutes')), findsNothing);
+  });
+
+  testWidgets("'What you're seeing' follows the measure that moved last", (tester) async {
+    final s = replayedState();
+    final moved = s.copyWith(observations: [...s.observations, ObservationSeen('hr_bpm', s.now - 20, direction: 'higher')]);
+    await pumpMonitor(tester, moved, live: LiveView.signals);
+    expect(find.text("WHAT YOU'RE SEEING · HEART RATE"), findsOneWidget);
   });
 
   testWidgets('Fit: touching and reading per sensor, the ears not counted, the usual learnt', (tester) async {
@@ -248,7 +264,10 @@ void main() {
   });
 
   testWidgets('the window app shows the engine is not running until it connects', (tester) async {
-    final c = MonitorController(find: () async => null);
+    final dir = Directory.systemTemp.createTempSync('monitor');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final marker = FirstRunMarker('${dir.path}/first_run_done')..write(); // first run is over
+    final c = MonitorController(find: () async => null, marker: marker);
     addTearDown(c.dispose);
     tester.view.physicalSize = const Size(1280, 830);
     tester.view.devicePixelRatio = 1;

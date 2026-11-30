@@ -9,6 +9,7 @@ import 'monitor_head.dart';
 import 'monitor_paint.dart';
 import 'monitor_parts.dart';
 import 'monitor_state.dart';
+import 'notes.dart';
 import 'theme.dart';
 
 const bandHz = {'delta': '2–4 Hz', 'theta': '4–8 Hz', 'alpha': '8–13 Hz', 'beta': '13–30 Hz', 'gamma': '30–40 Hz'};
@@ -342,7 +343,7 @@ class LiveSignals extends StatelessWidget {
                 const SizedBox(height: 14),
                 const BloodOxygenCard(),
                 const SizedBox(height: 14),
-                const Expanded(child: SeeingCard()),
+                Expanded(child: SeeingCard(note: seeingNote(state.notes, state.observations), connected: state.connected)),
               ]),
             ),
           ]),
@@ -490,48 +491,45 @@ class BloodOxygenCard extends StatelessWidget {
       );
 }
 
-/// "What you're seeing · alpha share": what the measure is, and what else moves it.
+/// "What you're seeing": the note for the measure that moved most recently, else alpha share's,
+/// as the knowledge base has it (015 decision 21), with what else moves it and its tier.
 class SeeingCard extends StatelessWidget {
-  const SeeingCard({super.key});
+  const SeeingCard({super.key, required this.note, this.connected = true});
+  final Note? note;
+  final bool connected;
 
   @override
-  Widget build(BuildContext context) => MCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Cap("What you're seeing · alpha share"),
-          const SizedBox(height: 8),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text.rich(
-                  TextSpan(children: [
-                    TextSpan(
-                      text: 'The part of your forehead signal in the 8–13 Hz rhythm. It reliably grows when the eyes '
-                          'close. Beyond that, what it means differs from person to person, so it is only ever '
-                          'compared with ',
-                    ),
-                    TextSpan(text: 'your', style: TextStyle(fontStyle: FontStyle.italic)),
-                    TextSpan(text: ' usual.'),
+  Widget build(BuildContext context) {
+    final n = note;
+    return MCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Cap("What you're seeing${n == null ? '' : ' · ${n.title}'}"),
+        const SizedBox(height: 8),
+        Expanded(
+          child: SingleChildScrollView(
+            child: n == null
+                ? Text(connected ? 'Reading the notes…' : 'The notes come from the engine. Start it to read them.', style: muted)
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final p in n.paragraphs) ...[
+                      Text(p, style: const TextStyle(fontSize: 13, height: 1.55, color: inkBody)),
+                      const SizedBox(height: 8),
+                    ],
+                    if (n.movesIt.isNotEmpty)
+                      Text.rich(
+                        TextSpan(children: [
+                          const TextSpan(text: 'What else moves it: ', style: TextStyle(color: ink)),
+                          TextSpan(text: n.movesIt),
+                        ]),
+                        style: const TextStyle(fontSize: 12, height: 1.5, color: inkSoft),
+                      ),
+                    const SizedBox(height: 10),
+                    Tier(n.tier, kind: tierKind(n.tier)),
                   ]),
-                  style: TextStyle(fontSize: 13, height: 1.55, color: inkBody),
-                ),
-                const SizedBox(height: 10),
-                const Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: 'What else moves it: ', style: TextStyle(color: ink)),
-                    TextSpan(text: 'closed or heavy eyes, drowsiness; jaw tension pushes it down.'),
-                  ]),
-                  style: TextStyle(fontSize: 12, height: 1.5, color: inkSoft),
-                ),
-                const SizedBox(height: 12),
-                Wrap(spacing: 6, runSpacing: 6, children: const [
-                  Tier('Well established · eyes closed', kind: TierKind.well),
-                  Tier('Personal pattern · the rest'),
-                ]),
-              ]),
-            ),
           ),
-        ]),
-      );
+        ),
+      ]),
+    );
+  }
 }
 
 /// "This session": YOU, SIGNAL and EVENTS since the start, and the two mark buttons.

@@ -60,7 +60,16 @@ class CardHead extends StatelessWidget {
       ]);
 }
 
-enum TierKind { plain, well, experimental }
+enum TierKind { plain, well, experimental, faint }
+
+/// The chip for a note's tier: "Well established" bright, "Experimental" amber, "Personal pattern"
+/// neutral, "Not shown" faint.
+TierKind tierKind(String tier) => switch (tier) {
+      'Well established' => TierKind.well,
+      'Experimental' => TierKind.experimental,
+      'Not shown' => TierKind.faint,
+      _ => TierKind.plain,
+    };
 
 /// How sure the reading is: "Well established", "Personal pattern", "Experimental", "Hypothesis".
 class Tier extends StatelessWidget {
@@ -74,6 +83,7 @@ class Tier extends StatelessWidget {
       TierKind.plain => (paper(.14), inkSoft),
       TierKind.well => (paper(.3), ink),
       TierKind.experimental => (phosphorAmber.withValues(alpha: .45), phosphorAmber),
+      TierKind.faint => (paper(.07), caption),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -212,8 +222,8 @@ const tabNames = {
   MonitorTab.learn: 'Learn',
 };
 
-/// Try it and Learn come in a later stage (015 stage 3): shown, greyed, not clickable.
-const laterTabs = {MonitorTab.tryIt, MonitorTab.learn};
+/// Tabs shown greyed and not clickable, for a stage still to come; none since 015 stage 3b.
+const laterTabs = <MonitorTab>{};
 
 /// A row of round-ended choices in a soft track: the tabs, and the Overview | Signals switch.
 class Segments<T> extends StatelessWidget {
@@ -270,10 +280,12 @@ class Segments<T> extends StatelessWidget {
 
 /// The 64 px bar: logo, tabs in the middle, status on the right.
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, required this.tab, required this.onTab, this.trailing = const []});
+  const TopBar({super.key, required this.tab, required this.onTab, this.trailing = const [], this.tabs = true, this.onSettings});
   final MonitorTab tab;
   final ValueChanged<MonitorTab> onTab;
   final List<Widget> trailing;
+  final bool tabs; // first run shows the bar without them
+  final VoidCallback? onSettings; // the gear, after the status
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -291,13 +303,14 @@ class TopBar extends StatelessWidget {
                 ]),
               ),
             ),
-            Segments<MonitorTab>(
-              values: MonitorTab.values,
-              label: (t) => tabNames[t]!,
-              selected: tab,
-              onSelect: onTab,
-              disabled: laterTabs,
-            ),
+            if (tabs)
+              Segments<MonitorTab>(
+                values: MonitorTab.values,
+                label: (t) => tabNames[t]!,
+                selected: tab,
+                onSelect: onTab,
+                disabled: laterTabs,
+              ),
             Expanded(
               child: Align(
                 alignment: Alignment.centerRight,
@@ -305,6 +318,15 @@ class TopBar extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     for (final (i, w) in trailing.indexed) ...[if (i > 0) const SizedBox(width: 10), w],
+                    if (onSettings != null) ...[
+                      const SizedBox(width: 6),
+                      IconButton(
+                        key: const Key('settings'),
+                        onPressed: onSettings,
+                        tooltip: 'Settings',
+                        icon: const Icon(Icons.settings_outlined, size: 19, color: inkSoft),
+                      ),
+                    ],
                   ]),
                 ),
               ),
@@ -413,6 +435,54 @@ class AtLeast extends StatelessWidget {
         return SingleChildScrollView(child: SizedBox(height: math.max(minHeight, box.maxHeight), child: child));
       });
 }
+
+/// A round-ended choice that stays lit once picked: a prediction, an answer.
+class Choice extends StatelessWidget {
+  const Choice(this.label, {super.key, required this.selected, this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: selected ? alphaColour.withValues(alpha: .12) : paper(.04),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: selected ? alphaColour.withValues(alpha: .55) : paper(.12)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (selected) ...[const GlyphMark(Glyph.tick, colour: alphaColour, size: 9), const SizedBox(width: 8)],
+              Text(label, style: TextStyle(fontSize: 13.5, color: selected ? ink : inkSoft)),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// A thin rounded bar filled to `value` (0 to 1): a download under way.
+class ThinBar extends StatelessWidget {
+  const ThinBar(this.value, {super.key});
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 6,
+        decoration: BoxDecoration(color: paper(.08), borderRadius: BorderRadius.circular(3)),
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: value.clamp(0.0, 1.0),
+          child: Container(decoration: BoxDecoration(color: alphaColour, borderRadius: BorderRadius.circular(3))),
+        ),
+      );
+}
+
+/// Reading text on a card: the body of a note, an experiment's explanation.
+const bodyText = TextStyle(fontSize: 13.5, height: 1.6, color: inkBody);
 
 /// The share of a rhythm as a whole percent.
 String percent(double? share) => share == null ? '–' : '${(share * 100).round()}%';

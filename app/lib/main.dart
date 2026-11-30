@@ -7,19 +7,24 @@
 // Windows the strip then takes the height of its content (src/window_fit.dart), and the monitor
 // window, 1280 x 830 and resizable, does not.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import 'src/controller.dart';
+import 'src/engine_launcher.dart';
 import 'src/monitor_controller.dart';
 import 'src/monitor_view.dart';
 import 'src/strip_view.dart';
 import 'src/window_fit.dart';
 
 void main(List<String> args) {
+  // The installed app starts its bundled engine when none is running (015 decision 31).
+  unawaited(EngineLauncher().ensure());
   if (args.contains('--monitor')) {
-    final monitor = MonitorController();
+    // After Delete everything the engine has stopped and removed it all: the window closes too.
+    final monitor = MonitorController(onForgotten: () => exit(0));
     monitor.run();
     runApp(MonitorApp(controller: monitor));
     return;
@@ -66,6 +71,7 @@ class StripApp extends StatelessWidget {
               onChat: controller.toggleChat,
               onAsk: controller.ask,
               onCloud: controller.setCloud,
+              onTone: controller.setTone,
               onMonitor: onMonitor,
             ),
           ),

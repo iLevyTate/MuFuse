@@ -7,6 +7,8 @@
 
 import 'dart:math' as math;
 
+import 'notes.dart';
+
 const forehead = ['AF7', 'AF8'];
 const ears = ['TP9', 'TP10'];
 const rawSpan = 8.0; // seconds of raw signal kept
@@ -261,6 +263,100 @@ class Lookback {
   List<MarkSeen> get mismatches => [for (final m in marks) if (m.label == mismatch) m];
 }
 
+/// One pattern of the weeks-long view (`patterns` reply; journal/patterns.py): from random
+/// check-ins only, with its n and effect in points, and always a hypothesis (015 decision 30).
+class Pattern {
+  const Pattern({required this.when, required this.answer, required this.hits, required this.n, required this.effectPts});
+
+  final String when; // "after blink rate higher", "in meetings"
+  final String answer;
+  final int hits;
+  final int n;
+  final double effectPts; // share minus the share over all random check-ins, in points
+
+  String get sentence {
+    final pts = effectPts.round();
+    return 'When you answered “$answer” $when (n = $n): $hits of $n times, '
+        '${pts >= 0 ? '+' : ''}$pts points against all your random check-ins.';
+  }
+}
+
+class Patterns {
+  const Patterns({this.rows = const [], this.answered = 0});
+
+  factory Patterns.of(Map<String, dynamic> reply) => Patterns(
+        rows: [
+          for (final p in (reply['patterns'] is List ? reply['patterns'] as List : const []))
+            if (p is Map)
+              Pattern(
+                when: '${p['when'] ?? ''}',
+                answer: '${p['answer'] ?? ''}',
+                hits: (p['hits'] as num?)?.toInt() ?? 0,
+                n: (p['n'] as num?)?.toInt() ?? 0,
+                effectPts: _num(p['effect_pts']) ?? 0,
+              ),
+        ],
+        answered: (reply['random_answered'] as num?)?.toInt() ?? 0,
+      );
+
+  final List<Pattern> rows;
+  final int answered; // random check-ins answered in the period
+
+  String get empty => 'Patterns appear after a few weeks of random check-ins ($answered answered so far).';
+}
+
+/// The chat model (`model` reply): what is installed, what is offered, and a download under way.
+class ModelStatus {
+  const ModelStatus({
+    this.installed,
+    this.offerName = '',
+    this.offerMb = 0,
+    this.licence = '',
+    this.own = const [],
+    this.fetching = false,
+    this.file,
+    this.doneMb = 0,
+    this.totalMb = 0,
+    this.error,
+  });
+
+  factory ModelStatus.of(Map<String, dynamic> m) {
+    final offer = (m['offer'] as Map?) ?? const {};
+    final moving = m['progress'] as Map?;
+    return ModelStatus(
+      installed: m['installed'] as String?,
+      offerName: '${offer['name'] ?? ''}',
+      offerMb: (offer['mb'] as num?)?.toInt() ?? 0,
+      licence: '${offer['licence'] ?? ''}',
+      own: [for (final o in (m['own'] as List? ?? const [])) '$o'],
+      fetching: m['fetching'] == true,
+      file: moving?['file'] as String?,
+      doneMb: (moving?['done_mb'] as num?)?.toInt() ?? 0,
+      totalMb: (moving?['total_mb'] as num?)?.toInt() ?? 0,
+      error: m['error'] as String?,
+    );
+  }
+
+  final String? installed;
+  final String offerName;
+  final int offerMb;
+  final String licence;
+  final List<String> own; // every .gguf in the models folder
+  final bool fetching;
+  final String? file; // the file coming down, while one is
+  final int doneMb;
+  final int totalMb;
+  final String? error;
+
+  /// "2.5": the offered model's size in GB, for "about 2.5 GB".
+  String get offerGb => (offerMb / 1000).toStringAsFixed(1);
+
+  /// How far the download has come, 0 to 1; null when nothing is coming down.
+  double? get progress => file == null || totalMb <= 0 ? null : (doneMb / totalMb).clamp(0.0, 1.0);
+
+  String get progressText => '$doneMb of $totalMb MB';
+}
+
 /// The headline over Live: a lead, the words that carry the comparison, and the rest.
 class Headline {
   const Headline(this.lead, this.emphasis, this.tail, this.more);
@@ -295,6 +391,11 @@ class MonitorState {
     this.current,
     this.shown,
     this.sessions = const [],
+    this.notes = const [],
+    this.patterns,
+    this.model,
+    this.tone = true,
+    this.forgetting = false,
   });
 
   final bool connected;
@@ -317,6 +418,11 @@ class MonitorState {
   final Lookback? current; // this session, for the timeline on Live
   final Lookback? shown; // the session Look back shows
   final List<SessionRow> sessions;
+  final List<Note> notes; // the knowledge base, once fetched
+  final Patterns? patterns; // the last 60 days, once Look back asked
+  final ModelStatus? model; // the chat model, while first run or settings watch it
+  final bool tone; // the soft tone with a change prompt (setting `prompt_tone`)
+  final bool forgetting; // Delete everything is under way: the engine stops and removes it all
 
   static const kept = 500;
 
@@ -436,6 +542,11 @@ class MonitorState {
     Lookback? Function()? current,
     Lookback? Function()? shown,
     List<SessionRow>? sessions,
+    List<Note>? notes,
+    Patterns? Function()? patterns,
+    ModelStatus? Function()? model,
+    bool? tone,
+    bool? forgetting,
   }) =>
       MonitorState(
         connected: connected ?? this.connected,
@@ -458,6 +569,11 @@ class MonitorState {
         current: current != null ? current() : this.current,
         shown: shown != null ? shown() : this.shown,
         sessions: sessions ?? this.sessions,
+        notes: notes ?? this.notes,
+        patterns: patterns != null ? patterns() : this.patterns,
+        model: model != null ? model() : this.model,
+        tone: tone ?? this.tone,
+        forgetting: forgetting ?? this.forgetting,
       );
 
   static List<T> _capped<T>(List<T> all) => all.length > kept ? all.sublist(all.length - kept) : all;
@@ -470,7 +586,14 @@ MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
   if (m['v'] != 1) return s;
   switch (m['type']) {
     case 'hello':
-      return s.copyWith(connected: true, ended: false, recording: m['recording'] != null);
+      return s.copyWith(
+        connected: true,
+        ended: false,
+        recording: m['recording'] != null,
+        tone: m['tone'] is bool ? m['tone'] as bool : s.tone,
+      );
+    case 'forgetting':
+      return s.copyWith(forgetting: true);
     case 'status':
       final t = _num(m['t']);
       final elapsed = _num(m['elapsed']);

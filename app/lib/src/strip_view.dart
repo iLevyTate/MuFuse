@@ -27,6 +27,7 @@ class StripView extends StatelessWidget {
     this.onChat,
     this.onAsk,
     this.onCloud,
+    this.onTone,
     this.onMonitor,
   });
 
@@ -41,6 +42,7 @@ class StripView extends StatelessWidget {
   final VoidCallback? onChat;
   final void Function(String text)? onAsk;
   final void Function(bool on)? onCloud;
+  final void Function(bool on)? onTone;
   final VoidCallback? onMonitor;
 
   @override
@@ -64,7 +66,8 @@ class StripView extends StatelessWidget {
             onMonitor: onMonitor,
           ),
           // The horizon along the bar's bottom edge is the rule between the bar and a panel.
-          if (engineRunning && checkin != null) CheckinPanel(checkin: checkin, onAnswer: onAnswer),
+          if (engineRunning && checkin != null)
+            CheckinPanel(checkin: checkin, onAnswer: onAnswer, tone: state.tone, onTone: onTone),
           if (engineRunning && chatOpen && checkin == null) ...[
             Flexible(
               // takes what the window has left, up to its own height; the lines shrink, not the ask field

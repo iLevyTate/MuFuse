@@ -156,4 +156,17 @@ void main() {
     expect(line.text, example('insight')['text']); // as sent
     expect(line.tag, 'Attention drift · speculative');
   });
+
+  test('a shift check-in carries its change prompt; others carry none', () {
+    const prompt = "Alpha has been higher than your last half hour for the last 15 seconds. What's going on?";
+    var s = reduce(const StripState(), {...example('checkin'), 'source': 'shift', 'prompt': prompt});
+    expect(s.checkin!.prompt, prompt);
+    s = reduce(const StripState(), example('checkin'));
+    expect(s.checkin!.prompt, isNull);
+  });
+
+  test('hello says whether the prompt tone is on', () {
+    expect(reduce(const StripState(), example('hello')).tone, isTrue);
+    expect(reduce(const StripState(), {...example('hello'), 'tone': false}).tone, isFalse);
+  });
 }

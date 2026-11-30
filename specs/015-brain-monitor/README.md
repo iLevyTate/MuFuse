@@ -259,10 +259,22 @@ map; built in stages.
   naming artefacts where they happen ("blink · your eyes, not your brain") needs a per-second
   artefact flag from the engine; Look back's reasons for left-out time ("70% movement") need the
   engine to keep them; no hover callout on the timeline; check-ins sit on one line (answers
-  carry no pleasant/unpleasant scale yet). Try it and Learn are shown greyed (stage 3b). The
+  carry no pleasant/unpleasant scale yet). Try it and Learn were shown greyed until stage 3b. The
   by-hand gate (screens on the simulator beside the mockups) is the owner's.
 - [x] stage 3a: the knowledge base (`learn/notes/*.md`, `learn/notes.py`, the `notes` command)
-- [ ] stage 3b: Learn and Try it in the window
+- [x] stage 3b: Learn and Try it in the window. Learn lists every note (title, tier chip, the
+  measures it explains) and shows its text, "What else moves it" and sources; Live › Signals'
+  "What you're seeing" shows the note of the measure that moved last (from `observation`), else
+  alpha's. Try it: the step bar Predict → Do → See → What else?, no points or streaks; "Eyes
+  closed vs open" (3 rounds of 20 s open + 20 s closed, ring timer, the new `chime` command at
+  the end of each block, per-block alpha means from `monitor_second`, "no reading" under 10
+  values), "Eyes, jaw and movement" (3 × 10 s with the live AF7/AF8 trace, seconds left out per
+  prompt, then the `not-your-brain` note), "Count your heartbeat" (30 s, the person's count
+  against mean heart rate × 0.5, the gap, then the `heartbeat-counting` note); slow breathing,
+  blood oxygen blocks and before and after are listed as "Coming in a later update". Timed runs
+  go by the engine clock (`try_it_logic.dart`). Not done: the soft tone that follows alpha share
+  while the eyes are closed (the chime marks block ends instead); a run is not kept when the
+  tab changes; results are not saved to the session. The owner's run on the headband is the gate.
 - [x] stage 4 (engine): `chat/llm_files.py` (llama.cpp b12438 and five candidate models, pinned by
   sha256; resumable checked downloads; your own `.gguf`), `chat/llama.py` (`llama-server` on
   127.0.0.1, CUDA then Vulkan then CPU, 160-token cap, thinking off), notes in the prompt, the
@@ -272,5 +284,20 @@ map; built in stages.
   for small machines; the filter now blocks medical reassurance
 - [x] stage 5 (engine): the change prompt (`prompt` on shift check-ins, the `tone` command, tone on
   by default), the `patterns` command; the strip and Look back show them in the window stage
-- [ ] stage 6: installer and first run
+- [x] stage 5 (window): the strip shows a shift check-in's `prompt` above the question, with a
+  tone switch (first state from `hello.tone`); Look back's Patterns card asks `patterns` for the
+  last 60 days: "When you answered “…” … (n = …)", the effect in points and "Hypothesis", or
+  "Patterns appear after a few weeks of random check-ins (k answered so far)". Before/after
+  context tags (decision 30) are not shown yet.
+- [x] stage 6 (app parts): `engine_launcher.dart` (a bundled `engine/mufuse-engine.exe` started
+  detached with `serve` when serve.json names no live process; once per app start, not again
+  within a minute of the other window's start; nothing in development), first run in the
+  monitor window (welcome and "not an official Muse application" → privacy → the chat model,
+  downloaded with progress from `model` polled each second, error and retry → find the headband
+  → Fit; `first_run_done` beside serve.json, also written on skip; again from Settings), Settings
+  from the gear (chat model with own models and "Use", the tone, `export` into
+  `Documents/MuFuse export YYYY-MM-DD HH-MM`, Delete everything with one confirm naming what goes,
+  then the window closes once the engine has gone). Not done: stopping the engine on exit
+  (decision 31), the PyInstaller folder and the Inno Setup installer.
+- [ ] stage 6: the engine folder and the installer
 - [ ] the owner's clean-account install (gate)

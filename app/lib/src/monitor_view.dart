@@ -1,18 +1,25 @@
-// The monitor window (015 stage 2b): tabs Live (Overview | Signals), Fit and Look back; Try it and
-// Learn come in stage 3 and are shown greyed. Plain widgets: state in, callbacks out; the
-// controller (monitor_controller.dart) holds the connection and the lease.
+// The monitor window (015 stages 2b, 3b, 6): tabs Live (Overview | Signals), Fit, Try it, Look back
+// and Learn; Settings from the gear; first run until it has been finished once. Plain widgets:
+// state in, callbacks out; the controller (monitor_controller.dart) holds the connection and the
+// lease.
 
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'first_run.dart';
 import 'monitor_controller.dart';
 import 'monitor_fit.dart';
+import 'monitor_learn.dart';
 import 'monitor_live.dart';
 import 'monitor_lookback.dart';
 import 'monitor_parts.dart';
+import 'monitor_settings.dart';
 import 'monitor_state.dart';
+import 'monitor_try.dart';
 import 'theme.dart';
+
+export 'monitor_settings.dart' show MonitorActions;
 
 enum LiveView { overview, signals }
 
@@ -29,8 +36,12 @@ class MonitorView extends StatefulWidget {
     this.hasNext = false,
     this.tab = MonitorTab.live,
     this.live = LiveView.overview,
+    this.actions = const MonitorActions(),
+    this.firstRun = false,
   });
 
+  final MonitorActions actions;
+  final bool firstRun; // show first run instead of the tabs (015 decision 33)
   final MonitorState state;
   final bool engineRunning;
   final Future<String?> Function(String label) onMark;
@@ -50,12 +61,23 @@ class _MonitorViewState extends State<MonitorView> {
   late MonitorTab _tab = widget.tab;
   late LiveView _live = widget.live;
   double? _fitSince; // the engine clock when Fit was opened
+  bool _settings = false;
 
   @override
   void initState() {
     super.initState();
     if (_tab == MonitorTab.fit) _fitSince = widget.state.now;
     if (_tab == MonitorTab.lookBack) widget.onOpenLookback?.call();
+  }
+
+  @override
+  void didUpdateWidget(MonitorView old) {
+    super.didUpdateWidget(old);
+    if (old.firstRun && !widget.firstRun) {
+      // First run ends on Fit (decision 33).
+      _tab = MonitorTab.fit;
+      _fitSince = widget.state.now;
+    }
   }
 
   void _open(MonitorTab tab) {
@@ -84,17 +106,60 @@ class _MonitorViewState extends State<MonitorView> {
             stops: [0, .48, 1],
           ),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TopBar(tab: _tab, onTab: _open, trailing: _status(s)),
+        child: Stack(children: [
+          Positioned.fill(child: _window(s)),
+          if (_settings && !widget.firstRun) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => _settings = false),
+                child: const ColoredBox(color: Color(0x8C0E0C0A)),
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 16,
+              bottom: 16,
+              width: 460,
+              child: SettingsSheet(
+                state: s,
+                actions: widget.actions,
+                connected: widget.engineRunning,
+                onClose: () => setState(() => _settings = false),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _window(MonitorState s) {
+    final Widget page;
+    if (s.forgetting) {
+      page = const Center(child: Text(deletingText, key: Key('deleting'), style: TextStyle(fontSize: 16, color: inkSoft)));
+    } else if (widget.firstRun) {
+      page = FirstRunPage(state: s, actions: widget.actions, connected: widget.engineRunning);
+    } else {
+      page = _page(s);
+    }
+    final tabs = !widget.firstRun && !s.forgetting;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TopBar(
+            tab: _tab,
+            onTab: _open,
+            trailing: tabs ? _status(s) : const [],
+            tabs: tabs,
+            onSettings: tabs ? () => setState(() => _settings = true) : null,
+          ),
           Expanded(
             child: Stack(children: [
               Positioned.fill(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
-                  child: AtLeast(minHeight: 600, child: _page(s)),
+                  child: AtLeast(minHeight: 600, child: page),
                 ),
               ),
-              if (_tab == MonitorTab.live)
+              if (tabs && _tab == MonitorTab.live)
                 Positioned(
                   top: 2,
                   left: 0,
@@ -111,14 +176,14 @@ class _MonitorViewState extends State<MonitorView> {
                 ),
             ]),
           ),
-        ]),
-      ),
-    );
+        ]);
   }
 
   Widget _page(MonitorState s) => switch (_tab) {
         MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), showContinue: _showContinue),
-        MonitorTab.lookBack => LookbackPage(lookback: s.shown, connected: widget.engineRunning),
+        MonitorTab.lookBack => LookbackPage(lookback: s.shown, connected: widget.engineRunning, patterns: s.patterns),
+        MonitorTab.tryIt => TryItPage(state: s, connected: widget.engineRunning, onChime: widget.actions.chime),
+        MonitorTab.learn => LearnPage(notes: s.notes, connected: widget.engineRunning),
         _ => _live == LiveView.overview
             ? LiveOverview(state: s, onMark: widget.onMark)
             : LiveSignals(state: s, onMark: widget.onMark),
@@ -205,6 +270,18 @@ class _MonitorAppState extends State<MonitorApp> {
           onNext: () => c.nextSession(),
           hasPrevious: c.hasPrevious,
           hasNext: c.hasNext,
+          firstRun: c.firstRun,
+          actions: MonitorActions(
+            chime: c.chime,
+            setTone: c.setTone,
+            watchModel: c.watchModel,
+            fetchModel: c.fetchModel,
+            useModel: c.useModel,
+            export: c.export,
+            forget: c.forget,
+            finishFirstRun: c.finishFirstRun,
+            showFirstRun: c.showFirstRun,
+          ),
         ),
       ),
     );

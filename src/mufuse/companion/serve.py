@@ -19,6 +19,7 @@ import threading
 from collections import deque
 from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from platformdirs import user_state_path
 
+from mufuse import paths
 from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import StreamSupervisor
@@ -61,6 +63,7 @@ from mufuse.observe.observations import ObservationDetector, ObservationEvent
 from mufuse.quality.answer import FOREHEAD, QualityAnswer
 from mufuse.recording.format import Marker, MarkerSource
 from mufuse.recording.writer import SessionWriter
+from mufuse.security.export import export_all
 from mufuse.security.vault import Vault
 from mufuse.sound import tone
 
@@ -81,6 +84,20 @@ Message = dict[str, Any]
 def serve_file() -> Path:
     """Where the app finds the port and token of the running engine."""
     return user_state_path("mufuse", appauthor=False) / "serve.json"
+
+
+def export_folder(t: float) -> Path:
+    """A new folder for Settings' Export: "MuFuse export YYYY-MM-DD HH-MM" in Documents (else the
+    home folder), with " (2)" and on when that minute's folder is already there."""
+    documents = Path.home() / "Documents"
+    base = documents if documents.is_dir() else Path.home()
+    name = f"MuFuse export {datetime.fromtimestamp(t).strftime('%Y-%m-%d %H-%M')}"
+    folder, n = base / name, 1
+    while folder.exists():
+        n += 1
+        folder = base / f"{name} ({n})"
+    folder.mkdir(parents=True)
+    return folder
 
 
 # Fan-out to every connected app --------------------------------------------------------------
@@ -336,6 +353,7 @@ class Engine:
             question=QUESTION,
             answers=list(self.store.answers()),
             cloud=self.store.setting("cloud") == "on",  # so the app's toggle starts right
+            tone=self.store.setting("prompt_tone") != "off",  # the strip's tone switch, likewise
         )
 
     # One step ----------------------------------------------------------------------------------
@@ -637,6 +655,13 @@ class Engine:
                 on = bool(body.get("on"))
                 self.store.set_setting("prompt_tone", "on" if on else "off")
                 return self._message("ok", t=now, tone=on)
+            if kind == "chime":  # Try it marks each change of block with the tone (015 dec. 22)
+                tone()
+                return self._message("ok", t=now)
+            if kind == "export":  # Settings: everything in plain form (015 decision 6)
+                folder = export_folder(now)
+                written = export_all(folder, self.store, paths.recordings_home())
+                return self._message("ok", t=now, folder=str(folder), files=len(written))
             if kind == "patterns":  # weeks of random check-ins, for Look back (015 dec. 30)
                 since = float(body.get("since") or 0.0)
                 found = patterns.find(self.store, since=since)

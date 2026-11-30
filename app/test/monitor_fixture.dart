@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import 'package:mufuse_strip/src/monitor_state.dart';
+import 'package:mufuse_strip/src/notes.dart';
 
 import 'examples.dart';
 
@@ -164,11 +165,26 @@ Map<String, dynamic> lookbackOf({double start = sessionStart, double? ended, boo
   };
 }
 
+/// One more second of a sitting at engine time `t`: the status, then the `monitor_second`, with
+/// the alpha share and heart rate of our choosing (null: none that second).
+MonitorState tick(MonitorState s, double t, {double? alpha = .3, double? bpm = 64, Map<String, String>? contact}) {
+  final sensors = contact ?? const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
+  s = reduceMonitor(s, {...example('status'), 't': t, 'elapsed': t - sessionStart, 'sensors': sensors});
+  final m = example('monitor_second');
+  return reduceMonitor(s, {
+    ...m,
+    't': t,
+    'shares': {...(m['shares'] as Map), 'alpha': alpha},
+    'heart': {...(m['heart'] as Map), 'bpm': bpm},
+    'contact': sensors,
+  });
+}
+
 /// The window's state after the replay, with this session's look back for the timeline.
 MonitorState replayedState({bool usual = true, int sessions = 7, Map<String, String>? contact, bool gap = true}) {
   var s = const MonitorState();
   for (final m in replay(usual: usual, sessions: sessions, gap: gap, contact: contact ?? const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'})) {
     s = reduceMonitor(s, m);
   }
-  return s.copyWith(current: () => Lookback.of(lookbackOf(usual: usual)));
+  return s.copyWith(current: () => Lookback.of(lookbackOf(usual: usual)), notes: notesOf(example('notes')));
 }

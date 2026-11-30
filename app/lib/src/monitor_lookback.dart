@@ -71,9 +71,10 @@ String describeMoment(Lookback l, double t) {
 }
 
 class LookbackPage extends StatelessWidget {
-  const LookbackPage({super.key, required this.lookback, this.connected = true});
+  const LookbackPage({super.key, required this.lookback, this.connected = true, this.patterns});
   final Lookback? lookback;
   final bool connected;
+  final Patterns? patterns;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +107,7 @@ class LookbackPage extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(flex: 392, child: ComparedCard(lookback: l)),
           const SizedBox(width: 16),
-          const Expanded(flex: 400, child: PatternsCard()),
+          Expanded(flex: 400, child: PatternsCard(patterns: patterns)),
           const SizedBox(width: 16),
           Expanded(flex: 392, child: MismatchCard(lookback: l)),
         ]),
@@ -201,24 +202,49 @@ class ComparedBar extends CustomPainter {
   bool shouldRepaint(ComparedBar old) => old.below != below || old.within != within || old.above != above;
 }
 
-/// "Patterns · random check-ins only": filled in a later stage (015 decision 30).
+/// "Patterns · random check-ins only" over the last 60 days (015 decision 30): each with its n and
+/// effect in points, and each a hypothesis.
 class PatternsCard extends StatelessWidget {
-  const PatternsCard({super.key});
+  const PatternsCard({super.key, this.patterns});
+  final Patterns? patterns; // null until the engine has answered
 
   @override
-  Widget build(BuildContext context) => const MCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Cap('Patterns · random check-ins only'),
-          SizedBox(height: 10),
-          Text('Patterns appear after a few weeks of random check-ins.', style: TextStyle(fontSize: 13.5, height: 1.5)),
-          SizedBox(height: 8),
-          Row(children: [
-            Tier('Hypothesis'),
-            SizedBox(width: 8),
-            Expanded(child: Text('Each one is a pattern to test, not a cause.', style: smallCaption)),
-          ]),
+  Widget build(BuildContext context) {
+    final p = patterns;
+    return MCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Cap('Patterns · random check-ins only'),
+        const SizedBox(height: 10),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (p == null || p.rows.isEmpty)
+                Text(
+                  p == null ? 'Patterns appear after a few weeks of random check-ins.' : p.empty,
+                  key: const Key('patterns-empty'),
+                  style: const TextStyle(fontSize: 13.5, height: 1.5),
+                ),
+              for (final row in p?.rows ?? const <Pattern>[])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: Text(row.sentence, style: const TextStyle(fontSize: 12.5, height: 1.5))),
+                    const SizedBox(width: 8),
+                    const Padding(padding: EdgeInsets.only(top: 2), child: Tier('Hypothesis')),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Row(children: [
+          Tier('Hypothesis'),
+          SizedBox(width: 8),
+          Expanded(child: Text('Each one is a pattern to test, not a cause.', style: smallCaption)),
         ]),
-      );
+      ]),
+    );
+  }
 }
 
 /// "Didn't match how you felt": the moments marked so, with what the signal showed then.
