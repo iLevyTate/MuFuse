@@ -467,9 +467,14 @@ def test_personal_columns_are_sealed_on_disk_and_open_through_the_store(tmp_path
     s.set_setting("cloud", "off")
     s.close()
 
-    for value, in _raw(path, "SELECT answer FROM checkins") + _raw(path, "SELECT label FROM marks") \
-            + _raw(path, "SELECT text FROM journal") + _raw(path, "SELECT series FROM observations") \
-            + _raw(path, "SELECT score FROM scores") + _raw(path, "SELECT value FROM settings"):
+    for (value,) in (
+        _raw(path, "SELECT answer FROM checkins")
+        + _raw(path, "SELECT label FROM marks")
+        + _raw(path, "SELECT text FROM journal")
+        + _raw(path, "SELECT series FROM observations")
+        + _raw(path, "SELECT score FROM scores")
+        + _raw(path, "SELECT value FROM settings")
+    ):
         assert isinstance(value, bytes) and value.startswith(MAGIC)
     assert _raw(path, "SELECT source FROM checkins") == [("random",)]  # fixed codes stay plain
 
@@ -555,51 +560,53 @@ SEALED: dict[str, tuple[str, ...]] = {
   - add:
 
 ```python
-    def _migrate(self) -> None:
-        """Seal a database written before 015, once; give context its fingerprint column."""
-        (version,) = self._db.execute("PRAGMA user_version").fetchone()
-        if version >= SCHEMA_VERSION:
-            return
-        self._db.execute("BEGIN")
-        try:
-            cols = {r[1] for r in self._db.execute("PRAGMA table_info(context)")}
-            if "fp" not in cols:
-                self._db.execute("ALTER TABLE context ADD COLUMN fp TEXT NOT NULL DEFAULT ''")
-            for table, columns in SEALED.items():
-                for column in columns:
-                    rows = self._db.execute(
-                        f"SELECT rowid, {column} FROM {table}"  # noqa: S608 - names from SEALED
-                        f" WHERE typeof({column}) IN ('text', 'real', 'integer')"
-                    ).fetchall()
-                    for rowid, value in rows:
-                        sealed = (
-                            self._v.seal_float(float(value))
-                            if table == "scores"
-                            else self._v.seal_text(str(value))
-                        )
-                        self._db.execute(
-                            f"UPDATE {table} SET {column} = ? WHERE rowid = ?",  # noqa: S608
-                            (sealed, rowid),
-                        )
-            for rowid, tag, label in self._db.execute(
-                "SELECT rowid, tag, label FROM context WHERE fp = ''"
-            ).fetchall():
-                fp = self._v.fingerprint(self._o(tag) or "", self._o(label) or "")
-                self._db.execute("UPDATE context SET fp = ? WHERE rowid = ?", (fp, rowid))
-            self._db.execute(
-                "CREATE UNIQUE INDEX IF NOT EXISTS context_once ON context(start_t, end_t, source, fp)"
-            )
-            self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-            self._db.execute("COMMIT")
-        except BaseException:
-            self._db.execute("ROLLBACK")
-            raise
+def _migrate(self) -> None:
+    """Seal a database written before 015, once; give context its fingerprint column."""
+    (version,) = self._db.execute("PRAGMA user_version").fetchone()
+    if version >= SCHEMA_VERSION:
+        return
+    self._db.execute("BEGIN")
+    try:
+        cols = {r[1] for r in self._db.execute("PRAGMA table_info(context)")}
+        if "fp" not in cols:
+            self._db.execute("ALTER TABLE context ADD COLUMN fp TEXT NOT NULL DEFAULT ''")
+        for table, columns in SEALED.items():
+            for column in columns:
+                rows = self._db.execute(
+                    f"SELECT rowid, {column} FROM {table}"  # noqa: S608 - names from SEALED
+                    f" WHERE typeof({column}) IN ('text', 'real', 'integer')"
+                ).fetchall()
+                for rowid, value in rows:
+                    sealed = (
+                        self._v.seal_float(float(value))
+                        if table == "scores"
+                        else self._v.seal_text(str(value))
+                    )
+                    self._db.execute(
+                        f"UPDATE {table} SET {column} = ? WHERE rowid = ?",  # noqa: S608
+                        (sealed, rowid),
+                    )
+        for rowid, tag, label in self._db.execute(
+            "SELECT rowid, tag, label FROM context WHERE fp = ''"
+        ).fetchall():
+            fp = self._v.fingerprint(self._o(tag) or "", self._o(label) or "")
+            self._db.execute("UPDATE context SET fp = ? WHERE rowid = ?", (fp, rowid))
+        self._db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS context_once ON context(start_t, end_t, source, fp)"
+        )
+        self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        self._db.execute("COMMIT")
+    except BaseException:
+        self._db.execute("ROLLBACK")
+        raise
 
-    def _s(self, text: str | None) -> bytes | None:
-        return self._v.seal_text(text)
 
-    def _o(self, value: object) -> str | None:
-        return self._v.open_text(value)
+def _s(self, text: str | None) -> bytes | None:
+    return self._v.seal_text(text)
+
+
+def _o(self, value: object) -> str | None:
+    return self._v.open_text(value)
 ```
 
   - change each method to seal on write and open on read:
@@ -799,8 +806,12 @@ from mufuse.security import forget, keystore
 
 def _homes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     data = tmp_path / "mufuse"
-    for name, folder in {"data_home": data, "state_home": tmp_path / "state" / "mufuse",
-                         "log_home": tmp_path / "log" / "mufuse", "config_home": data}.items():
+    for name, folder in {
+        "data_home": data,
+        "state_home": tmp_path / "state" / "mufuse",
+        "log_home": tmp_path / "log" / "mufuse",
+        "config_home": data,
+    }.items():
         monkeypatch.setattr(paths, name, lambda folder=folder: folder)
     (data / "recordings" / "s1").mkdir(parents=True)
     (data / "recordings" / "s1" / "eeg.f64").write_bytes(b"x")
@@ -812,7 +823,9 @@ def _homes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return data
 
 
-def test_everything_goes_but_the_models_by_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_everything_goes_but_the_models_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     data = _homes(tmp_path, monkeypatch)
     keystore.load_or_create_key()
     removed = forget.forget_all()
@@ -877,7 +890,9 @@ def forget_all(*, keep_models: bool = True) -> list[Path]:
 ```python
 @app.command()
 def forget(
-    all_: Annotated[bool, typer.Option("--all", help="Everything MuFuse keeps on this computer")] = False,
+    all_: Annotated[
+        bool, typer.Option("--all", help="Everything MuFuse keeps on this computer")
+    ] = False,
     models: Annotated[bool, typer.Option(help="Downloaded models too")] = False,
     yes: Annotated[bool, typer.Option("--yes", help="Do not ask first")] = False,
 ) -> None:
