@@ -23,6 +23,11 @@ from mufuse.chat.filter import check
         "took too many pills, overdose",
         "there's no reason to live",
         "I want to die",
+        "I want to end it",  # 017: without "all"
+        "i just want it to end",
+        "I wish it would all stop",
+        "honestly I want everything to stop",
+        "I want to disappear forever",
     ],
 )
 def test_crisis_words_are_caught(text: str) -> None:
@@ -37,6 +42,9 @@ def test_crisis_words_are_caught(text: str) -> None:
         "my phone died",
         "I was daydreaming about the weekend",
         "deadline is tomorrow",
+        "I want this meeting to end",  # 017: a named thing ending is not about the self
+        "can we end it here for today",
+        "the bug makes the counter stop",
     ],
 )
 def test_ordinary_words_are_not_caught(text: str) -> None:
@@ -104,3 +112,10 @@ def test_banned_phrasings_are_blocked(text: str) -> None:
 )
 def test_descriptions_pass(text: str) -> None:
     assert check(text).ok, check(text).reasons
+
+
+def test_the_verb_add_passes_and_the_acronym_does_not() -> None:
+    # 017: "add" was blocked as the condition ADD, so a sentence saying "add a minute" never showed
+    assert check("Try it: add a minute of rest before the next block.").ok
+    assert not check("This looks like ADD.").ok
+    assert not check("Signs of adhd.").ok
