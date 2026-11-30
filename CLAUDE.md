@@ -74,8 +74,14 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`
   (renews the 30 s `monitor` lease every 10 s, gives it back on close), `monitor_state.dart` (pure
   Dart: 8 s of raw, 2 min of seconds, look back; ears never counted), screens `monitor_live` /
-  `monitor_fit` / `monitor_lookback`, the head from above in `monitor_head.dart`;
-  `test/monitor_screens_test.dart` writes the screens to `app/build/screens/`.
+  `monitor_fit` / `monitor_lookback` / `monitor_learn` (notes from the `notes` command) /
+  `monitor_try` (timed runs on the engine clock in `try_it_logic.dart`, the `chime` command),
+  `monitor_settings` (model, tone, `export`, Delete everything = `forget`) and `first_run.dart`
+  (until `first_run_done` sits beside serve.json); the head from above in `monitor_head.dart`;
+  `engine_launcher.dart` starts a bundled `engine/mufuse-engine.exe` when serve.json names no
+  live engine (once per start; nothing in development). Command replies have examples beside the
+  messages (`notes`, `patterns`, `model`, `export`); `test/monitor_screens_test.dart` writes the
+  screens to `app/build/screens/`.
 - `fnirs/` — feature 004 (EXPERIMENTAL): `mbll.py` (base-10 OD, Prahl ε, Scholkmann-Wolf DPF,
   estimated distances outer 3 cm / inner 1 cm, `FNIRS_VERSION`), `pipeline.py` (glare and moving
   seconds left out, 0.01-0.2 Hz zero-phase band-pass per piece, SQI, optional short-channel
