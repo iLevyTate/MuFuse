@@ -22,15 +22,14 @@ class MonitorController extends ChangeNotifier {
     FindEngine? find,
     Connect? connect,
     Every? every,
-    FirstRunMarker? marker,
+    this._marker,
     this.onForgotten,
     this.retry = const Duration(seconds: 3),
     this.renew = const Duration(seconds: 10),
     this.refresh = const Duration(minutes: 1),
   })  : _find = find ?? readServeFile,
         _connect = connect ?? ServeClientLink.new,
-        _every = every ?? _periodic,
-        _marker = marker;
+        _every = every ?? _periodic;
 
   final FindEngine _find;
   final Connect _connect;
