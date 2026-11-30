@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_controller.dart';
 import 'package:mufuse_strip/src/monitor_head.dart';
+import 'package:mufuse_strip/src/monitor_live.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
 import 'package:mufuse_strip/src/monitor_view.dart';
@@ -151,10 +152,11 @@ void main() {
     expect(find.byKey(const Key('two-minutes')), findsNothing);
   });
 
-  testWidgets('Signals: heart rate, blood oxygen collapsed and Experimental, what alpha share is', (tester) async {
+  testWidgets('Signals: heart rate, blood oxygen live and Experimental, what alpha share is', (tester) async {
     await pumpMonitor(tester, replayedState(), live: LiveView.signals);
     expect(tester.widget<Text>(find.byKey(const Key('bpm'))).data, isNotEmpty);
-    expect(find.text('Live blood oxygen comes in a later update.'), findsOneWidget);
+    expect(find.byKey(const Key('oxygen-trace')), findsOneWidget);
+    expect(find.text(BloodOxygenCard.caveat), findsOneWidget); // how far to trust it, beside it
     expect(find.text('Experimental'), findsWidgets);
     expect(find.text("WHAT YOU'RE SEEING · ALPHA SHARE"), findsOneWidget);
     expect(find.textContaining('Alpha is the part of the forehead signal', findRichText: true), findsOneWidget); // the alpha note

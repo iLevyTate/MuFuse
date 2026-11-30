@@ -139,3 +139,24 @@ def test_the_window_can_read_the_knowledge_base(tmp_path: Path) -> None:
     notes = engine.command({"type": "notes"})["notes"]
     assert {"alpha", "heart-rate", "blood-oxygen"} <= {n["id"] for n in notes}
     engine.stop()
+
+
+def test_blood_oxygen_settles_for_its_baseline_then_reaches_the_window(tmp_path: Path) -> None:
+    # 016 stage d2: the live estimate, fed from the start so the window rarely waits for it
+    engine, clock, caught = _engine(tmp_path, record=False)
+    engine.command({"type": "monitor", "on": True})
+    _run(engine, clock, 10.0)
+    early = caught.of("monitor_second")[-1]["oxygen"]
+    assert early["state"] in ("settling", "off")
+    if early["state"] == "off":  # a simulator without the 16-channel optics preset
+        engine.stop()
+        return
+    assert early["settle_left_s"] > 0
+    for _ in range(4):  # keep the lease while 30 s of light are gathered
+        engine.command({"type": "monitor", "on": True})
+        _run(engine, clock, 10.0)
+    late = caught.of("monitor_second")[-1]["oxygen"]
+    assert late["state"] == "reading"
+    assert late["unit"] == "relative"
+    assert isinstance(late["outer"]["hbo"], float)
+    engine.stop()

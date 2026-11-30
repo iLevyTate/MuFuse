@@ -92,6 +92,28 @@ class Trace {
 
 enum SecondQuality { reading, partial, none }
 
+/// The live blood-oxygen second (016 stage d2): Experimental, relative units, changes not levels.
+class Oxygen {
+  const Oxygen({this.state = 'off', this.settleLeft, this.outer, this.inner});
+
+  factory Oxygen.of(Object? raw) {
+    final m = (raw as Map?) ?? const {};
+    double? hbo(Object? side) => _num(((side as Map?) ?? const {})['hbo']);
+    final state = '${m['state'] ?? 'off'}';
+    return Oxygen(
+      state: const {'off', 'settling', 'reading'}.contains(state) ? state : 'off',
+      settleLeft: _num(m['settle_left_s']),
+      outer: hbo(m['outer']),
+      inner: hbo(m['inner']),
+    );
+  }
+
+  final String state; // off, settling or reading
+  final double? settleLeft; // seconds of light still to gather for the baseline
+  final double? outer; // far detectors' ΔHbO, µM relative
+  final double? inner; // near detectors' ΔHbO (mostly scalp)
+}
+
 /// One `monitor_second`: the second that ends at `t`.
 class Second {
   const Second({
@@ -105,6 +127,7 @@ class Second {
     this.blinkRate,
     this.blinkTimes = const [],
     this.words = const {},
+    this.oxygen = const Oxygen(),
   });
 
   factory Second.of(Map<String, dynamic> m) {
@@ -131,6 +154,7 @@ class Second {
           if (b is num && b > t - 10 && b <= t) b.toDouble(),
       ],
       words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
+      oxygen: Oxygen.of(m['oxygen']),
     );
   }
 
@@ -144,6 +168,7 @@ class Second {
   final double? blinkRate; // per minute
   final List<double> blinkTimes; // when the forehead blinks of the last 10 s began (Fit, ux pass Fi2)
   final Map<String, String> words; // the engine's word against the usual range, per series
+  final Oxygen oxygen;
 
   /// Reading: shares were made and every counted sensor is good. The ears never decide it.
   SecondQuality get quality {

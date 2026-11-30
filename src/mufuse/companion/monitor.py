@@ -54,10 +54,12 @@ def second_message(
     usual: Mapping[str, tuple[float, float]] | None,
     sessions: int,
     blinks: Sequence[float] = (),
+    oxygen: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The body of `monitor_second`: shares, contact, heart, and the usual range when ready.
 
     `blinks` are when the blinks on the forehead of the last 10 s began, for Fit's "blink twice".
+    `oxygen` is the live blood-oxygen second (`fnirs/live.py`, Experimental); "off" without it.
     """
     v = frame.values
     contact = (
@@ -87,6 +89,7 @@ def second_message(
         else {k: [round(lo, 4), round(hi, 4)] for k, (lo, hi) in usual.items()},
         "words": words,
         "progress": {"sessions": sessions, "needed": NEEDED},
+        "oxygen": dict(oxygen) if oxygen is not None else {"state": "off"},
     }
 
 

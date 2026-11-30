@@ -380,7 +380,9 @@ class LiveSignals extends StatelessWidget {
   final ValueChanged<String>? onLearn; // opens a note in Learn
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  Widget build(BuildContext context) {
+    final short = MediaQuery.sizeOf(context).height < 800;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // the marks sit at the header's right, as on Overview (ux pass G2)
         PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark)),
         Expanded(
@@ -397,10 +399,11 @@ class LiveSignals extends StatelessWidget {
             SizedBox(
               width: (MediaQuery.sizeOf(context).width * .3).clamp(320.0, 380.0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(height: 176, child: HeartCard(state: state)),
-                const SizedBox(height: 12),
-                const BloodOxygenCard(),
-                const SizedBox(height: 12),
+                // a little tighter on short windows, so blood oxygen and "What you're seeing" fit
+                SizedBox(height: short ? 150 : 176, child: HeartCard(state: state)),
+                SizedBox(height: short ? 10 : 12),
+                BloodOxygenCard(state: state, traceHeight: short ? 32 : 40),
+                SizedBox(height: short ? 10 : 12),
                 Expanded(
                   child: SeeingCard(note: seeingNote(state.notes, state.observations), connected: state.connected, onLearn: onLearn),
                 ),
@@ -411,6 +414,7 @@ class LiveSignals extends StatelessWidget {
         const SizedBox(height: 14),
         SizedBox(height: 112, child: SessionCard(state: state)),
       ]);
+  }
 }
 
 /// "Forehead signal · last 8 s": AF7 and AF8 raw, a quality tick per second, gaps hatched.
@@ -562,25 +566,53 @@ class HeartCard extends StatelessWidget {
   }
 }
 
-/// Blood oxygen stays off and collapsed in this stage (015 decision 12): no number.
+/// Blood oxygen, live (015 decision 12, 016 stage d2): Experimental, relative units, the far
+/// detectors beside the near ones, and how far to trust it said next to it.
 class BloodOxygenCard extends StatelessWidget {
-  const BloodOxygenCard({super.key});
+  const BloodOxygenCard({super.key, required this.state, this.traceHeight = 40});
+  final MonitorState state;
+  final double traceHeight;
+
+  static const caveat = "Changes, not levels. On research data it rose at a task's start no more "
+      'often than chance.';
 
   @override
-  Widget build(BuildContext context) => const MCard(
-        padding: EdgeInsets.fromLTRB(18, 12, 18, 12),
-        child: Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Cap('Blood oxygen · forehead'),
-              SizedBox(height: 4),
-              Text('Live blood oxygen comes in a later update.', style: muted),
-            ]),
+  Widget build(BuildContext context) {
+    final now = state.seconds.isEmpty ? const Oxygen() : state.seconds.last.oxygen;
+    final Widget body = switch (now.state) {
+      'reading' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: traceHeight,
+            child: CustomPaint(key: const Key('oxygen-trace'), size: Size.infinite, painter: OxygenPainter(state.seconds)),
           ),
+          const SizedBox(height: 4),
+          const Text(caveat, key: Key('oxygen-caveat'), style: smallCaption),
+        ]),
+      'settling' => Text(
+          'Gathering 30 s of light for its baseline'
+          '${now.settleLeft == null ? '' : ' · ${now.settleLeft!.ceil()} s left'}.',
+          key: const Key('oxygen-settling'),
+          style: muted,
+        ),
+      _ => const Text(
+          'Off: the headband is not sending its light channels.',
+          key: Key('oxygen-off'),
+          style: muted,
+        ),
+    };
+    return MCard(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        const Row(children: [
+          Expanded(child: Cap('Blood oxygen · relative')),
           SizedBox(width: 8),
           Tier('Experimental', kind: TierKind.experimental),
         ]),
-      );
+        const SizedBox(height: 6),
+        body,
+      ]),
+    );
+  }
 }
 
 /// "What you're seeing": the note for the measure that moved most recently, else alpha share's,
