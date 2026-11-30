@@ -267,7 +267,9 @@ map; built in stages.
   sha256; resumable checked downloads; your own `.gguf`), `chat/llama.py` (`llama-server` on
   127.0.0.1, CUDA then Vulkan then CPU, 160-token cap, thinking off), notes in the prompt, the
   `model`, `model_fetch`, `model_use` commands, `mufuse model fetch/list/use`,
-  `scripts/bench_chat.py`; the bench report pins the recommended model
+  `scripts/bench_chat.py`
+- [x] the bench (`docs/research/2026-11-30-chat-model-bench.md`): Qwen3.5-4B recommended, Qwen3.5-2B
+  for small machines; the filter now blocks medical reassurance
 - [x] stage 5 (engine): the change prompt (`prompt` on shift check-ins, the `tone` command, tone on
   by default), the `patterns` command; the strip and Look back show them in the window stage
 - [ ] stage 6: installer and first run
