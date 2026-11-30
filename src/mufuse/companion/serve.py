@@ -54,9 +54,8 @@ from mufuse.companion.monitor import EEG_COLUMNS, Decimator, lookback, second_me
 from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, Scheduler
 from mufuse.companion.store import Store
 from mufuse.exercises.breathe import DEFAULT_RATE, phase_measure
-from mufuse.features.engine import FeatureEngine, FeatureFrame
+from mufuse.features.engine import EARS, FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
-from mufuse.fnirs.live import LiveOxygen
 from mufuse.journal import patterns
 from mufuse.learn.notes import find, load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
@@ -165,8 +164,6 @@ class Engine:
         self._lock = threading.RLock()  # steps run on the main thread, commands on server threads
         self._sup = StreamSupervisor(self.factory, clock=self.clock)
         self._features = FeatureEngine()
-        # fed always, so its 30 s baseline is ready when the window opens
-        self._oxygen = LiveOxygen()
         # Try it's slow breathing (017): the last minutes of light and of seconds judged moving
         self._light: deque[tuple[np.ndarray, np.ndarray]] = deque()
         self._moving: deque[Span] = deque()
@@ -377,7 +374,6 @@ class Engine:
                 self._monitor_raw(chunks, now)
             for chunk in chunks:
                 if chunk.kind is StreamKind.OPTICS and chunk.n_samples:
-                    self._oxygen.feed(chunk.timestamps, chunk.data)
                     self._light.append((chunk.timestamps, chunk.data))
                     while (
                         self._light and self._light[0][0][-1] < chunk.timestamps[-1] - LIGHT_KEEP_S
@@ -461,7 +457,7 @@ class Engine:
             self._moving.append(Span("movement", self._answer.start, self._answer.end))
             while self._moving and self._moving[0].end < frame.t - LIGHT_KEEP_S:
                 self._moving.popleft()
-        oxygen = self._oxygen.second(frame.t, moving=moving).message()  # also drops old samples
+        oxygen = self._features.latest_oxygen.message()  # 018: a series of the frames now
         if self.monitoring():
             blinks = self._features.blinks(frame.t)
             body = second_message(frame, self._answer, self._usual, self._progress, blinks, oxygen)
@@ -549,6 +545,7 @@ class Engine:
             now = self.clock()
             answer = self._answer
             good = 0 if answer is None else sum(answer.state(s).state == "good" for s in FOREHEAD)
+            ears = 0 if answer is None else sum(answer.state(s).state == "good" for s in EARS)
             z = {} if self._frame is None else dict(self._frame.z)
             fix = self._fix()
             rows = [r for r in self.store.checkins(self.session) if r.answer is not None]
@@ -560,6 +557,7 @@ class Engine:
                     (e.text, (now - e.since) / 60.0) for e in self._observer.active.values()
                 ),
                 last_answer=rows[-1].answer if rows else None,
+                ears_good=ears,
             )
 
     def conditions(self) -> Conditions:

@@ -54,7 +54,10 @@ H1/H2, H3, H4, H5, H6, H7 and F1. P0 and H8 have each passed once (above).
 ### How to work until it is fixed
 
 - Recordings still hold all four EEG channels. Keep recording; nothing needs to be thrown away.
-- Draw no conclusion from TP9 or TP10. Use AF7, AF8, the optics and the motion sensors.
+- Since 018 (2026-11-30) an ear sensor counts only in the seconds its contact grades `good`
+  (the grade includes the mains-hum check that kept TP9 out), and only as measures of its own
+  (`ears_*`, `tp9_*`, `tp10_*`), never mixed into the forehead's. A second with poor ear contact
+  gives no ear number; the forehead measures do not change either way.
 - Feature 002 (signal quality) marks each channel as usable or not for every stretch of a
   recording, and later features must use only the usable channels. They must still work when
   only the two forehead sensors are usable.

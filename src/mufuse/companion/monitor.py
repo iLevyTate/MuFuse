@@ -19,7 +19,8 @@ from mufuse.features.usual import GOOD_MINUTE_S, NEEDED, USUAL_SERIES, word
 from mufuse.quality.answer import QualityAnswer
 
 EEG_COLUMNS = ("TP9", "AF7", "AF8", "TP10")  # the first four EEG columns, in this order
-COUNTED = ["AF7", "AF8"]  # the ear sensors are shown raw, never counted (issue #12)
+COUNTED = ["AF7", "AF8"]  # always counted; the ears too in the seconds they read clean (018)
+EARS = ["TP9", "TP10"]
 BANDS = ("delta", "theta", "alpha", "beta", "gamma")
 COMPARED = ("hr_bpm", "alpha_share", "blinks_per_min")  # Look back's "time compared with usual"
 _signal: Any = _scipy_signal  # scipy ships no type stubs; its results are typed where used
@@ -62,6 +63,7 @@ def second_message(
     `oxygen` is the live blood-oxygen second (`fnirs/live.py`, Experimental); "off" without it.
     """
     v = frame.values
+    counted = [*COUNTED, *(s for s in EARS if v.get(f"{s.lower()}_alpha_share") is not None)]
     contact = (
         {} if answer is None or answer.no_data else {c.sensor: c.state for c in answer.contact}
     )
@@ -76,10 +78,11 @@ def second_message(
         "shares": {b: _round(v.get(f"{b}_share")) for b in BANDS},
         "sensors": {
             s: {b: _round(v.get(f"{s.lower()}_{b}_share")) for b in ("theta", "alpha", "beta")}
-            for s in COUNTED
+            for s in counted
         },
+        "ears": {b: _round(v.get(f"ears_{b}_share")) for b in ("theta", "alpha", "beta")},
         "contact": contact,
-        "counted": COUNTED,
+        "counted": counted,
         "heart": {"bpm": _round(v.get("hr_bpm"), 1), "rmssd_ms": _round(v.get("rmssd_ms"), 1)},
         "blinks_per_min": _round(v.get("blinks_per_min"), 1),
         "blinks": [round(float(b), 2) for b in blinks],

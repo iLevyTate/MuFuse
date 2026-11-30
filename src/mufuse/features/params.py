@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-FEATURES_VERSION = "2"  # 2: delta and gamma shares, per-sensor shares (015)
+FEATURES_VERSION = (
+    "3"  # 2: delta and gamma shares, per-sensor shares (015); 3: the ears and blood oxygen (018)
+)
 
 
 @dataclass(frozen=True)

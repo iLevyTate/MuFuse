@@ -19,7 +19,7 @@ Closing the eyes raises alpha most at the back of the head. A forehead sensor se
 of that, so for many people the forehead share barely moves when the eyes close: in two public
 sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few.
 A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the
-rise better, once they are counted.
+rise better; MuFuse shows them as their own measure in the seconds they read clean.
 
 What a rise means also differs from person to person, so MuFuse only ever compares alpha with your
 own usual range.

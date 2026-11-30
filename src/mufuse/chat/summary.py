@@ -20,6 +20,7 @@ class Summary:
     line: str  # describe.baseline_line: words for the signal against the baseline
     observations: Sequence[tuple[str, float]] = field(default_factory=tuple[tuple[str, float]])
     last_answer: str | None = None  # the newest check-in answer, if any
+    ears_good: int = 0  # 0-2 ear sensors reading clean (018: counted as measures of their own)
 
     def as_text(self) -> str:
         """The summary as plain lines, for a model."""
@@ -32,7 +33,10 @@ class Summary:
             lines.append(f"Observation: {text} for about {_minutes(minutes)}")
         if self.last_answer:
             lines.append(f"Last check-in answer: {self.last_answer}")
-        lines.append("Ear sensors are not read (known hardware issue).")
+        lines.append(
+            f"Ear sensors: {self.ears_good} of 2 reading clean; their numbers are their own"
+            " measures, counted only while they read clean."
+        )
         return "\n".join(lines)
 
 

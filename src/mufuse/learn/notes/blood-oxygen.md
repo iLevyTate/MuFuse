@@ -2,7 +2,7 @@
 id: blood-oxygen
 title: Blood oxygen (light)
 tier: Experimental
-series: hbo, hbr
+series: hbo_far, hbo_near, hbo, hbr
 keywords: blood, oxygen, fnirs, light, hemoglobin, haemoglobin, infrared, detectors, scalp, slow
 moves_it: the scalp's own blood flow, posture, breathing, heart rate and bright room light all move it, often more than the brain does.
 sources:

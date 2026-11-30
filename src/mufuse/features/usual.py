@@ -24,6 +24,9 @@ USUAL_SERIES = (
     "hr_bpm",
     "blinks_per_min",
     "rmssd_ms",
+    "ears_theta_share",  # 018: from the seconds the ears read clean
+    "ears_alpha_share",
+    "ears_beta_share",
 )
 GOOD_MINUTE_S = 30  # a minute adds to the usual range with at least this many clean seconds
 QUALIFY_S = 600  # a session counts once it has 10 minutes of clean forehead signal
