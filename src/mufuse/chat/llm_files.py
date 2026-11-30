@@ -102,7 +102,7 @@ MODELS = {
         "Apache-2.0 (Qwen3.5)",
     ),
 }
-RECOMMENDED = MODELS["qwen3-4b-instruct"]  # the bench winner (scripts/bench_chat.py)
+RECOMMENDED = MODELS["qwen3.5-4b"]  # docs/research/2026-11-30-chat-model-bench.md
 SMALL = MODELS["qwen3.5-2b"]  # for machines with under 8 GB of memory
 SMALL_RAM = 8 * 2**30
 
