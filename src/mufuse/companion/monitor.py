@@ -8,6 +8,7 @@ carry numbers only; the window draws them and says the fixed words.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import datetime, timedelta
 from typing import Any
 
 import numpy as np
@@ -134,4 +135,58 @@ def lookback(
         else {k: [round(lo, 4), round(hi, 4)] for k, (lo, hi) in usual.items()},
         "compared": compared,
         "progress": {"sessions": sessions, "needed": NEEDED},
+    }
+
+
+def _local_day(date: str) -> tuple[float, float]:
+    """The start and end (s) of a local calendar day "YYYY-MM-DD"; ValueError if not a date."""
+    first = datetime.strptime(date, "%Y-%m-%d")
+    return first.timestamp(), (first + timedelta(days=1)).timestamp()
+
+
+def date_of(t: float) -> str:
+    return datetime.fromtimestamp(t).strftime("%Y-%m-%d")
+
+
+def day(store: Store, date: str, usual: Mapping[str, tuple[float, float]] | None) -> dict[str, Any]:
+    """One local day across its sessions (019): the minutes, notes, check-ins, marks and
+    observations on one timeline, and the nearest days before and after that hold any."""
+    start, end = _local_day(date)
+    rows = store.sessions_full()
+    inside = [r for r in rows if r[1] < end and (r[2] if r[2] is not None else r[1]) >= start - 1]
+    minutes = [m for sid, *_ in inside for m in store.minutes(sid) if start <= m.t < end]
+    minutes.sort(key=lambda m: m.t)
+    ids = {sid for sid, *_ in inside}
+    notes = store.notes(since=start, until=end - 1e-6)
+    days = {date_of(r[1]) for r in rows} | {date_of(n.t) for n in store.notes()}
+    return {
+        "date": date,
+        "start": start,
+        "end": end,
+        "sessions": [
+            {"id": sid, "started": started, "ended": ended} for sid, started, ended, _ in inside
+        ],
+        "minutes": [{"t": m.t, "n_good": m.n_good, "values": dict(m.values)} for m in minutes],
+        "notes": [{"t": n.t, "text": n.text, "tags": list(n.tags)} for n in notes],
+        "checkins": [
+            {"t": c.asked_t, "source": c.source, "answer": c.answer, "text": c.text}
+            for c in store.checkins()
+            if c.answer is not None and start <= c.asked_t < end
+        ],
+        "marks": [
+            {"t": m.t, "label": m.label}
+            for sid in sorted(ids)
+            for m in store.marks(sid)
+            if start <= m.t < end
+        ],
+        "observations": [
+            {"series": o.series, "direction": o.direction, "start": o.start, "end": o.end}
+            for o in store.observations(since=start)
+            if o.start < end
+        ],
+        "usual": None
+        if usual is None
+        else {k: [round(lo, 4), round(hi, 4)] for k, (lo, hi) in usual.items()},
+        "previous": max((d for d in days if d < date), default=None),
+        "next": min((d for d in days if d > date), default=None),
     }

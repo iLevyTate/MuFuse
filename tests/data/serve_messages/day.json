@@ -1,0 +1,78 @@
+{
+ "v": 1,
+ "type": "day",
+ "date": "2023-11-14",
+ "start": 1699938000.0,
+ "end": 1700024400.0,
+ "sessions": [
+  {
+   "id": 1,
+   "started": 1700000000.0,
+   "ended": null
+  }
+ ],
+ "minutes": [
+  {
+   "t": 1699999980.0,
+   "n_good": 32,
+   "values": {
+    "theta_share": 0.2234,
+    "alpha_share": 0.2485,
+    "beta_share": 0.1411,
+    "ears_theta_share": 0.2256,
+    "ears_alpha_share": 0.2486,
+    "ears_beta_share": 0.1424,
+    "exponent": 1.4885,
+    "hr_bpm": 71.9327,
+    "rmssd_ms": 48.2472,
+    "hbo_far": 0.3532,
+    "hbo_near": -0.0584
+   }
+  },
+  {
+   "t": 1700000040.0,
+   "n_good": 60,
+   "values": {
+    "theta_share": 0.2255,
+    "alpha_share": 0.2422,
+    "beta_share": 0.1421,
+    "hr_bpm": 71.9407,
+    "rmssd_ms": 41.3014,
+    "ears_theta_share": 0.2234,
+    "ears_alpha_share": 0.2432,
+    "ears_beta_share": 0.1394,
+    "exponent": 1.495,
+    "hbo_far": -0.0747,
+    "hbo_near": 0.0135,
+    "blinks_per_min": 0.0
+   }
+  }
+ ],
+ "notes": [
+  {
+   "t": 1700000020.0,
+   "text": "Coffee, then the planning call.",
+   "tags": [
+    "work"
+   ]
+  }
+ ],
+ "checkins": [
+  {
+   "t": 1700000020.0,
+   "source": "self",
+   "answer": "daydreaming",
+   "text": null
+  }
+ ],
+ "marks": [
+  {
+   "t": 1700000020.0,
+   "label": "moment"
+  }
+ ],
+ "observations": [],
+ "usual": null,
+ "previous": null,
+ "next": null
+}
