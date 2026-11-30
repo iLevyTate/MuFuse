@@ -44,7 +44,7 @@ curious (Live, Try it, Learn, chat) → Look back afterwards.
    screen says "coming later".
 4. **Release.** v0.1.0 is published as a public GitHub Release with the Windows installer. It is
    unsigned, so Windows shows "More info → Run anyway"; the release notes say so.
-5. **One sitting for the owner.** `scripts/hw_acceptance.py --finish` runs these back to back:
+5. **One sitting for the owner.** `scripts/finish_sitting.py` (`mufuse/finish.py`) runs these back to back:
    - the ear-sensor retest (#12, P0 and H8);
    - the 10-minute labelled gate sitting (002);
    - the first fNIRS protocol sitting (004).
@@ -76,7 +76,7 @@ IX: blood oxygen stays Experimental.
   minute with a growing and shrinking circle on the engine clock, a minute as usual; then
   `breathe_measure` and the swing per part as three bars with one sentence about the pulse,
   Experimental; blood-oxygen blocks and before/after no longer listed)
-- [ ] d one sitting for the owner (`hw_acceptance.py --finish`)
-- [ ] e docs: README, roadmap, 015, CLAUDE.md
+- [x] d one sitting for the owner (`scripts/finish_sitting.py`; rehearsed on the simulator)
+- [x] e docs: README (two front doors), roadmap (Phase 2 renumbered 018-021), 015, CLAUDE.md
 - [ ] f v0.1.0 release with the installer
 - [ ] owner: install on a clean account, the finish sitting, four more fNIRS days, weeks of check-ins

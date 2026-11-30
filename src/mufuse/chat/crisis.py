@@ -21,6 +21,11 @@ _PATTERNS = (
     r"\b(?:hurt|hurting|cut|cutting)\s+my\s*self\b",
     r"\boverdos\w*",
     r"\btoo\s+many\s+pills\b",
+    # 017: the same wish without "all"; a named thing ending ("this meeting") stays ordinary
+    r"\b(?:want|wanna|need)\s+(?:to\s+)?end\s+it\b",
+    r"\b(?:want|wish|need)\s+(?:it|this|everything)\s+(?:all\s+)?(?:to|would)\s+(?:all\s+)?"
+    r"(?:end|stop)\b",
+    r"\bdisappear\s+forever\b",
 )
 _CRISIS = re.compile("|".join(_PATTERNS), re.IGNORECASE)
 

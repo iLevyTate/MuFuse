@@ -16,6 +16,7 @@ uv run pytest -m hardware -s              # needs headband on, Muse app closed
 uv run mufuse stream --source sim         # live view without hardware
 uv run python scripts/hw_acceptance.py             # every hardware check in one sitting
 uv run python scripts/hw_acceptance.py --rehearse  # the same on the simulator, no headband
+uv run python scripts/finish_sitting.py            # 017: ear retest + gate session + first fNIRS sitting
 uv run mufuse quality label --source sim           # the 002 labelled session, simulated (9.5 min)
 uv run python scripts/make_quality_reference.py    # after a meant rules change; raise RULES_VERSION
 uv run python scripts/make_features_reference.py   # after a meant features change; raise FEATURES_VERSION
@@ -63,7 +64,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   feedback). Scores of every check-in are kept (shadow mode); insights only when promoted or opted in.
 - `chat/` — feature 007: `crisis.py` (fixed reply, US 988 first), `filter.py` (blocks statements about
   the person, conditions, diagnosis, treatment, accuracy claims, mind reading), `summary.py` (numbers
-  from code, template answer), `models.py` (Ollama default; Claude opt-in via the `cloud` extra,
+  from code, template answer), `models.py` (the local llama.cpp model through the engine, see stage 4 below; Ollama only as
+  a fallback; Claude opt-in via the `cloud` extra,
   `claude-opus-5-5`, fallbacks on), `session.py`, `client.py`. Never let a model bypass filter or crisis.
 - `voice/` — 007b (`voice` extra): `models.py` (pinned sherpa-onnx models + sha256, `mufuse voice fetch`
   is the only network step), `listen.py` (Silero VAD + Moonshine), `speak.py` (Pocket TTS; numbers to
