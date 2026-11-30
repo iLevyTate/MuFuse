@@ -91,30 +91,86 @@ class LiveOverview extends StatelessWidget {
       ]);
 }
 
-/// "Where it comes from": the head from above and a row per sensor with its raw trace.
-class SourceCard extends StatelessWidget {
+/// "Where it comes from": the head from above and a row per sensor with its raw trace; or, with
+/// Map, the brain map (022): one rhythm's share at each sensor point against your usual.
+class SourceCard extends StatefulWidget {
   const SourceCard({super.key, required this.state});
   final MonitorState state;
 
   @override
+  State<SourceCard> createState() => _SourceCardState();
+}
+
+const mapNote = 'Map of 4 sensor points, against your usual · not a brain image';
+
+/// Each sensor's share of `band` over the last 10 s and its word against your usual: the forehead
+/// against the forehead's usual, an ear against the ears' (018). No number without clean seconds.
+Map<String, ActivityMark> activityOf(MonitorState state, String band) {
+  final recent = [for (final s in state.seconds) if (state.seconds.isNotEmpty && s.t > state.seconds.last.t - 10) s];
+  final usual = state.usual;
+  return {
+    for (final sensor in const ['AF7', 'AF8', 'TP9', 'TP10'])
+      sensor: () {
+        final values = [for (final s in recent) ?s.perSensor[sensor]?[band]];
+        if (values.isEmpty) {
+          return ActivityMark(why: isForehead(sensor) ? 'no clean reading' : 'not clean right now');
+        }
+        final share = values.reduce((a, b) => a + b) / values.length;
+        final range = usual?[isForehead(sensor) ? '${band}_share' : 'ears_${band}_share'];
+        return ActivityMark(share: share, word: usualWord(share, range));
+      }(),
+  };
+}
+
+class _SourceCardState extends State<SourceCard> {
+  bool _map = false;
+  String _band = 'alpha';
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final pulse = state.last?.bpm != null;
     final waiting = state.connected ? (state.eeg.isEmpty ? noSignalText : null) : noEngineText;
     return MCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const CardHead('Where it comes from'),
+        CardHead(
+          'Where it comes from',
+          trailing: Segments<bool>(
+            key: const Key('map-switch'),
+            values: const [false, true],
+            label: (m) => m ? 'Map' : 'Contact',
+            selected: _map,
+            onSelect: (m) => setState(() => _map = m),
+            small: true,
+          ),
+        ),
         Expanded(
           // the owner's render from above, each sensor's live mark drawn where it sits (020)
           child: HeadRender(
             view: HeadView.top,
             paintKey: const Key('head'),
             marks: SensorMark.all(state.contact, counts: state.counts),
-            hearing: true,
+            hearing: !_map,
             lit: pulse,
-            note: headNote,
+            note: _map ? mapNote : headNote,
+            activity: _map ? activityOf(state, _band) : null,
+            activityColour: bandColours[_band]!,
           ),
         ),
-        const Text(headNote, textAlign: TextAlign.center, style: smallCaption),
+        if (_map) ...[
+          Center(
+            child: Segments<String>(
+              key: const Key('map-band'),
+              values: const ['theta', 'alpha', 'beta'],
+              label: (b) => '${b[0].toUpperCase()}${b.substring(1)}',
+              selected: _band,
+              onSelect: (b) => setState(() => _band = b),
+              small: true,
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
+        Text(_map ? mapNote : headNote, key: const Key('head-note'), textAlign: TextAlign.center, style: smallCaption),
         if (waiting != null) ...[const SizedBox(height: 4), WaitLine(waiting)],
         const SizedBox(height: 6),
         for (final (sensor, place) in const [

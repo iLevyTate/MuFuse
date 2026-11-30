@@ -71,6 +71,8 @@ class HeadRender extends StatelessWidget {
     this.hearing = false,
     this.lit = false,
     this.note = '',
+    this.activity,
+    this.activityColour = ink,
     this.paintKey,
   });
 
@@ -81,6 +83,10 @@ class HeadRender extends StatelessWidget {
   final bool labels;
   final bool hearing; // faint circles: roughly what each sensor hears (Live, from above)
   final bool lit; // the pulse is visible: the light pod's mark shows it
+  // The brain map (022, constitution 1.3.0 II): one rhythm's share at each sensor's place, against
+  // the person's own usual, drawn only at the sensor points; null shows contact instead.
+  final Map<String, ActivityMark>? activity;
+  final Color activityColour; // the rhythm's own colour, never a status colour
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +107,16 @@ class HeadRender extends StatelessWidget {
             Positioned.fill(
               child: CustomPaint(
                 key: paintKey,
-                painter: RenderMarksPainter(spec: spec, marks: marks, labels: labels, hearing: hearing, lit: lit, note: note),
+                painter: RenderMarksPainter(
+                  spec: spec,
+                  marks: marks,
+                  labels: labels,
+                  hearing: hearing,
+                  lit: lit,
+                  note: note,
+                  activity: activity,
+                  activityColour: activityColour,
+                ),
               ),
             ),
           ]),
@@ -112,7 +127,19 @@ class HeadRender extends StatelessWidget {
 }
 
 class RenderMarksPainter extends CustomPainter {
-  RenderMarksPainter({required this.spec, required this.marks, required this.labels, required this.hearing, required this.lit, this.note = ''});
+  RenderMarksPainter({
+    required this.spec,
+    required this.marks,
+    required this.labels,
+    required this.hearing,
+    required this.lit,
+    this.note = '',
+    this.activity,
+    this.activityColour = ink,
+  });
+
+  final Map<String, ActivityMark>? activity;
+  final Color activityColour;
 
   final RenderSpec spec;
   final List<SensorMark> marks;
@@ -133,6 +160,11 @@ class RenderMarksPainter extends CustomPainter {
     if (light != null) {
       final c = at(light);
       canvas.drawPath(diamondPath(c, dot * .9), fill(lit ? scopeGreen : paper(.55)));
+    }
+    final map = activity;
+    if (map != null) {
+      _map(canvas, map, at, side, dot);
+      return;
     }
     for (final m in marks) {
       final f = spec.sensors[m.name];
@@ -158,8 +190,49 @@ class RenderMarksPainter extends CustomPainter {
     }
   }
 
+  /// The brain map: at each sensor point a glow whose size follows the rhythm's share there, the
+  /// share and the word against the person's usual beside it. Nothing between the points.
+  void _map(Canvas canvas, Map<String, ActivityMark> map, Offset Function(Offset) at, double side, double dot) {
+    for (final MapEntry(key: name, value: f) in spec.sensors.entries) {
+      final c = at(f);
+      final a = map[name];
+      final value = a?.share;
+      if (value != null) {
+        final r = side * (.045 + .16 * (value / .5).clamp(0.0, 1.0));
+        canvas.drawCircle(
+          c,
+          r,
+          Paint()
+            ..shader = RadialGradient(colors: [activityColour.withValues(alpha: .62), activityColour.withValues(alpha: 0)])
+                .createShader(Rect.fromCircle(center: c, radius: r)),
+        );
+        canvas.drawCircle(c, dot * .9, fill(activityColour));
+      } else {
+        dashedCircle(canvas, c, dot * 1.6, stroke(paper(.35), 1.1));
+      }
+      if (!labels) continue;
+      final left = f.dx < .5;
+      final reach = side * (spec.reach[name] ?? .085);
+      final end = Offset(c.dx + (left ? -reach : reach), c.dy);
+      final x = end.dx + (left ? -6 : 6);
+      final anchor = left ? Anchor.end : Anchor.start;
+      drawText(canvas, name, Offset(x, c.dy - 2), const TextStyle(fontFamily: mono, fontSize: 12.5, fontWeight: FontWeight.w500, color: ink), anchor: anchor);
+      final words = value == null ? (a?.why ?? 'no reading') : '${(value * 100).round()}%${a?.word == null ? '' : ' · ${a!.word} usual'}';
+      drawText(canvas, words, Offset(x, c.dy + 14), TextStyle(fontFamily: sans, fontSize: 11.5, color: value == null ? caption : activityColour), anchor: anchor);
+    }
+  }
+
   @override
   bool shouldRepaint(RenderMarksPainter old) => true;
+}
+
+/// One sensor on the brain map: its share of one rhythm (null without a clean reading), the word
+/// against the person's usual ("above", "within", "below"), and why there is no number.
+class ActivityMark {
+  const ActivityMark({this.share, this.word, this.why});
+  final double? share;
+  final String? word;
+  final String? why;
 }
 
 /// The view switch under the picture: Above, Front, Left, Back, Right.
