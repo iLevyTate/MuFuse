@@ -25,8 +25,9 @@ _RULES: tuple[tuple[str, str], ...] = (
     ("about the person", _ABOUT_YOU),
     (
         "condition",
-        r"\b(?:depression|adhd|add|ptsd|ocd|bipolar|autis\w*|schizophreni\w*|dementia|"
-        r"epilep\w*|seizure\w*|concussion|insomnia|burnout|disorder\w*|syndrome\w*)\b",
+        r"\b(?:depression|adhd|ptsd|ocd|bipolar|autis\w*|schizophreni\w*|dementia|"
+        r"epilep\w*|seizure\w*|concussion|insomnia|burnout|disorder\w*|syndrome\w*)\b"
+        r"|\b(?-i:ADD)\b",  # the acronym only: "add" is an ordinary verb (017)
     ),
     ("diagnosis", r"\b(?:diagnos\w*|abnormal\w*|pathologic\w*|symptom\w*|clinical\w*)\b"),
     (

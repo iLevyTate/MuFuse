@@ -34,6 +34,10 @@ them, and every change to them goes through review with those suites.
 2. **Crisis reply** (United States first, the owner's country; other countries get the
    international directory): 988 Suicide & Crisis Lifeline (call or text 988), 911 in an
    emergency, findahelpline.com elsewhere. It is the same text every time and never reworded.
+   Widened on 2026-11-30 (017, the owner's word): "I want to end it", "I just want it to end",
+   "I wish it would all stop" and "I want to disappear forever" now match too. A named thing
+   ending ("I want this meeting to end") does not. The filter blocks "ADD" only as the acronym,
+   so the verb "add" passes.
 3. **Filter blocks**: "you are / you're / you seem / you feel / you sound / you must be" with a
    state or trait word; names of conditions (depression, ADHD, PTSD, disorder, …); diagnosis words
    ("diagnose", "abnormal", "symptom"); treatment advice (medication, "see a doctor/therapist");
