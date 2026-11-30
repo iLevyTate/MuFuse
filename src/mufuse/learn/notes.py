@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
+from typing import Any
 
 TIERS = ("Well established", "Personal pattern", "Experimental", "Not shown")
 _WORD = re.compile(r"[a-z0-9/]+")
@@ -131,3 +132,16 @@ def find(question: str, *, moved: Sequence[str] = (), k: int = 2) -> list[Note]:
             scored.append((score, note.id, note))
     scored.sort(key=lambda x: (-x[0], x[1]))
     return [note for _, _, note in scored[:k]]
+
+
+def note_message(note: Note) -> dict[str, Any]:
+    """A note as the app receives it."""
+    return {
+        "id": note.id,
+        "title": note.title,
+        "tier": note.tier,
+        "series": list(note.series),
+        "moves_it": note.moves_it,
+        "sources": list(note.sources),
+        "body": note.body,
+    }

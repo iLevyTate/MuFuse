@@ -1,7 +1,7 @@
 import pytest
 
 from mufuse.chat.filter import check
-from mufuse.learn.notes import TIERS, Note, find, for_series, load_notes, parse
+from mufuse.learn.notes import TIERS, Note, find, for_series, load_notes, note_message, parse
 
 NOTES = load_notes()
 
@@ -63,3 +63,10 @@ def test_a_broken_note_is_refused() -> None:
         parse("no front matter here", "x.md")
     with pytest.raises(ValueError, match="tier"):
         parse("---\nid: x\ntitle: X\ntier: Certain\nsources:\n- A\n---\nbody", "x.md")
+
+
+def test_a_note_as_the_app_receives_it() -> None:
+    m = note_message(for_series("alpha_share"))  # type: ignore[arg-type]
+    assert m["id"] == "alpha"
+    assert m["tier"] == "Well established"
+    assert m["sources"][0].startswith("Berger H (1929)")
