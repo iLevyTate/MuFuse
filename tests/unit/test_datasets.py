@@ -82,6 +82,7 @@ def _ravi_file(path: Path, seconds: float = 4.0) -> None:
     ]
     n = int(seconds * 256)
     t0 = 1_789_417_344_518
+    noise = np.random.default_rng(1).normal(0.0, 4.0, size=(n, 4))  # a real head is never silent
     for i in range(n):
         seg = "eyes_closed_rest" if i < n / 2 else "eyes_open_rest"
         alpha = 20 * np.sin(2 * np.pi * 10 * i / 256) if seg == "eyes_closed_rest" else 0.0
@@ -92,10 +93,10 @@ def _ravi_file(path: Path, seconds: float = 4.0) -> None:
                     "kind": "eeg",
                     "mono_ts_ms": stamp,
                     "segment": seg,
-                    "tp9": 800.0,
-                    "af7": 800.0 + alpha,
-                    "af8": 800.0 + alpha,
-                    "tp10": 800.0,
+                    "tp9": 800.0 + noise[i, 0],
+                    "af7": 800.0 + alpha + noise[i, 1],
+                    "af8": 800.0 + alpha + noise[i, 2],
+                    "tp10": 800.0 + noise[i, 3],
                 }
             )
         )
