@@ -152,7 +152,9 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
     skipping is fine.
 26. **Own models.** Any `*.gguf` in `Models/llm/` is listed in settings as "your own model"; same
     prompt, same cap, same filter and crisis path.
-27. **Short and fast.** At most 160 output tokens, streamed, temperature 0.3, thinking off. Input:
+27. **Short and fast.** At most 160 output tokens, temperature 0.3, thinking off. The reply is
+    shown whole, after the filter has read all of it (constitution II), so it is never streamed
+    to the window token by token; the cap keeps it quick. Input:
     the summary facts (`chat/summary.py`, numbers from code) and the two best notes, with their
     tiers. The system prompt keeps 007's rules (only these facts, at most four sentences, no
     states).
