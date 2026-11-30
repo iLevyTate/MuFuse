@@ -79,4 +79,8 @@ IX: blood oxygen stays Experimental.
 - [x] d one sitting for the owner (`scripts/finish_sitting.py`; rehearsed on the simulator)
 - [x] e docs: README (two front doors), roadmap (Phase 2 renumbered 018-021), 015, CLAUDE.md
 - [x] f v0.1.0 released (https://github.com/iLevyTate/MuFuse/releases/tag/v0.1.0); the published installer passed the silent install, run and uninstall check
-- [ ] owner: install on a clean account, the finish sitting, four more fNIRS days, weeks of check-ins
+- [ ] owner: install on a clean account, weeks of check-ins; optionally five fNIRS sittings
+- 2026-11-30: the finish sitting was dropped. The owner pointed out that existing data answers it:
+  the ear contact shows in every recording (and 018 counts the ears only in clean seconds), and the
+  labelled sitting of 2026-11-27 scores rules v2 held out (`docs/KNOWN-ISSUES.md`).
+  `scripts/finish_sitting.py` and `mufuse/finish.py` are removed.

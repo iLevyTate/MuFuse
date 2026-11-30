@@ -16,7 +16,6 @@ uv run pytest -m hardware -s              # needs headband on, Muse app closed
 uv run mufuse stream --source sim         # live view without hardware
 uv run python scripts/hw_acceptance.py             # every hardware check in one sitting
 uv run python scripts/hw_acceptance.py --rehearse  # the same on the simulator, no headband
-uv run python scripts/finish_sitting.py            # 017: ear retest + gate session + first fNIRS sitting
 uv run mufuse quality label --source sim           # the 002 labelled session, simulated (9.5 min)
 uv run python scripts/make_quality_reference.py    # after a meant rules change; raise RULES_VERSION
 uv run python scripts/make_features_reference.py   # after a meant features change; raise FEATURES_VERSION

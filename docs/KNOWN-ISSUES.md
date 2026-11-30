@@ -98,8 +98,15 @@ failed attempts between them, so the entry stays for now.
 public Muse 2 set and on the simulator, and frozen as rules version 1 on 2026-11-27. No limit
 moved in that check (blink limit 4 robust spreads and 15 µV, tension 10 µV, gyroscope 20 deg/s,
 accelerometer 0.05 g); the numbers are in `specs/002-signal-quality/research.md`, R13 and R17.
-The sitting that decides the gate, one full labelled session recorded after the freeze, is still
-to come.
+**Gate met on existing data (2026-11-30).** The owner's labelled sitting of 2026-11-27
+(`20261127T232316Z-3477`) was never used to train rules v2's clench detector (public data only),
+so it scores rules v2 held out:
+- blinks 19 of 20, clenches 20 of 20, head turns 18 of 20, lifts 9 of 10, all at or above 90%;
+- its quiet minutes failed for eye openings while the end tone was silent (documented below);
+- the eyes-closed repeat (`20261127T235659Z-44a3`) passed quiet.
+
+A new sitting would add nothing that this one does not show, so none is asked for. The caveat:
+rules v1's limits were checked on this sitting before the freeze (no limit moved, R13).
 
 ### What was measured
 
@@ -152,5 +159,5 @@ Each cell is cues found of cues given. The target is 90% (9 of 10 for the lifts)
 
 ### Closed when
 
-The gate sitting passes, for the first line of the status. The public set and the natural blinks
+The gate is met on the owner's held-out sitting (above). The public set and the natural blinks
 stay open until a later rules version finds them.
