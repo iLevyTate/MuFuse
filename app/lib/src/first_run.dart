@@ -140,7 +140,7 @@ class _FirstRunPageState extends State<FirstRunPage> {
                             width: 18,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: s.index <= _step.index ? alphaColour : paper(.12),
+                              color: s.index <= _step.index ? accent : paper(.12),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -367,7 +367,7 @@ class DrawingPainter extends CustomPainter {
         for (final th in const [-112.0, -42.0, 42.0, 112.0]) {
           final t = th * math.pi / 180;
           final p = Offset(c.dx + 31 * math.sin(t), c.dy + 4 - 38 * math.cos(t));
-          canvas.drawCircle(p, 4, fill(th.abs() < 90 ? alphaColour : paper(.5)));
+          canvas.drawCircle(p, 4, fill(th.abs() < 90 ? accent : paper(.5)));
         }
       case Drawing.lock: // a lock: the shackle, the body, the keyhole
         final body = RRect.fromRectAndRadius(Rect.fromCenter(center: c + const Offset(0, 14), width: 64, height: 50), const Radius.circular(9));
@@ -381,8 +381,8 @@ class DrawingPainter extends CustomPainter {
         );
         canvas.drawRRect(body, fill(paper(.05)));
         canvas.drawRRect(body, line);
-        canvas.drawCircle(c + const Offset(0, 9), 5, fill(alphaColour));
-        canvas.drawLine(c + const Offset(0, 12), c + const Offset(0, 23), stroke(alphaColour, 3));
+        canvas.drawCircle(c + const Offset(0, 9), 5, fill(accent));
+        canvas.drawLine(c + const Offset(0, 12), c + const Offset(0, 23), stroke(accent, 3));
       case Drawing.band: // a head from the front with the band across the forehead
         final face = Rect.fromCenter(center: c + const Offset(0, 6), width: 66, height: 84);
         canvas.drawOval(face, fill(paper(.03)));
@@ -393,9 +393,9 @@ class DrawingPainter extends CustomPainter {
         final band = Path()
           ..moveTo(face.left - 3, c.dy - 2)
           ..quadraticBezierTo(c.dx, c.dy - 22, face.right + 3, c.dy - 2);
-        canvas.drawPath(band, stroke(alphaColour.withValues(alpha: .85), 7));
+        canvas.drawPath(band, stroke(accent.withValues(alpha: .85), 7));
         for (final dx in const [-16.0, 16.0]) {
-          canvas.drawCircle(Offset(c.dx + dx, c.dy - 10), 3, fill(const Color(0xFF1B1814)));
+          canvas.drawCircle(Offset(c.dx + dx, c.dy - 10), 3, fill(canvasDeep));
         }
     }
   }

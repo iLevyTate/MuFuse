@@ -100,7 +100,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF221F1A),
+        backgroundColor: sheet,
         title: const Text('Delete everything?', style: TextStyle(fontSize: 20, color: ink)),
         content: const SizedBox(width: 420, child: Text(deleteWhat, key: Key('delete-what'), style: bodyText)),
         actions: [
@@ -118,7 +118,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final s = widget.state;
     return Material(
       key: const Key('settings-sheet'),
-      color: const Color(0xFF1F1C18),
+      color: sheetRaised,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: hairline)),
       elevation: 2,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

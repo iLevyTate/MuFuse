@@ -44,7 +44,7 @@ void main() {
     await pumpCard(tester, state);
     Color colourOf(String series) =>
         (tester.widget<Container>(find.byKey(Key('pt:$series'))).decoration! as BoxDecoration).color!;
-    expect(colourOf('blinks_per_min'), phosphorAmber);
+    expect(colourOf('blinks_per_min'), accent);
     expect(colourOf('hr_bpm'), ink);
   });
 

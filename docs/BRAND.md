@@ -13,7 +13,7 @@ Modernism**, read as a lab instrument rather than a wellness app.
 
 ## Logo: Concept 7J-3, single-line impulse-to-μ trace
 
-One continuous trace: a horizontal lead-in, a small pre-bump, then a sharp Phosphor Amber impulse
+One continuous trace: a horizontal lead-in, a small pre-bump, then a sharp Signal Cobalt impulse
 (the "something shifted" moment) that hands off to a Bench Paper lowercase `μ` (mu rhythm, µV)
 and settles into a flat resting baseline.
 
@@ -25,7 +25,7 @@ and settles into a flat resting baseline.
 | `src/mufuse/banner.py` | Terminal version as a plain-ASCII line trace (slashes, underscores, pipes), 5 lines × 80 columns |
 
 Construction rules:
-- The colour change happens at the μ's left stem. Amber is never used to the right of it.
+- The colour change happens at the μ's left stem. Cobalt is never used to the right of it.
 - The μ stroke is heavier than the trace (8 vs 5 in the banner) so the letter reads at small sizes.
 - Round caps and joins throughout. No gradients, glows or drop shadows.
 - Leave clear space of at least the μ's height around the mark.
@@ -38,20 +38,26 @@ Construction rules:
 | `bench-paper` | `#F3F1EC` | Primary light canvas; the resting trace and μ on dark |
 | `carbon` | `#181A1C` | Ink on light |
 | `graticule` | `#2A2F36` | 1 px borders, plot gridlines |
-| `phosphor-amber` | `#F59E0B` | Active shift cue, impulse spike, primary accent |
+| `signal-cobalt` | `#5B8DEF` | Active shift cue, impulse spike, primary accent (2026-11-30, replacing phosphor amber `#F59E0B`) |
 | `scope-green` | `#22C55E` | Good electrode contact, stream lock, passing checks |
 | `clip-red` | `#EF4444` | Dropped packets, poor contact, motion artifact |
 | `fair-amber` | `#EAB308` | Touching but noisy, or settling: contact that is not good yet |
 
-`fair-amber` is a yellow kept apart from `phosphor-amber`, which stays reserved for the shift cue.
+`fair-amber` is the only amber left: it grades contact. The accent is cobalt, so no warm accent is
+mistaken for a contact grade.
 
 Status colours describe **signal quality only** (contact, packets, artifacts). Never use them to
 grade a person's state: there is no "red = bad mood".
 
-The light banner's tagline uses a darker amber (`#B45309`) so the text stays readable on white.
-The mark itself always uses `phosphor-amber`. The one exception is the CLI banner, which draws the
-impulse in orange (`#F97316`) and the μ and baseline in white (`#FFFFFF`) so the ASCII trace reads
-clearly in a terminal.
+The light banner's tagline uses a darker cobalt (`#2F5BB7`) so the text stays readable on white.
+The mark itself always uses `signal-cobalt`. The one exception is the CLI banner, which draws the
+impulse in a brighter cobalt (`#6E9BFF`) and the μ and baseline in white (`#FFFFFF`) so the ASCII
+trace reads clearly in a terminal.
+
+**Why cobalt and graphite (017, 2026-11-30).** The earlier warm canvas, cream ink and amber accent
+read as Claude's dark interface. MuFuse keeps a look of its own: a cool graphite base and a cobalt
+accent, distinct from Anthropic's warm charcoal, cream and clay orange and from Muse's navy and
+teal.
 
 ## Typography (SIL Open Font License)
 
@@ -60,23 +66,24 @@ clearly in a terminal.
 
 SVG text falls back to `ui-monospace, Menlo, Consolas, monospace` where Plex isn't installed.
 
-## Desk app (feature 005d, "quiet horizon")
+## Desk app (features 005d, 015, 017)
 
-The desk strip uses the palette above on a warmer dark canvas, so it is calm to keep on screen all
-day. Tokens live in `app/lib/src/theme.dart`.
+The desk strip and the monitor window share one set of tokens in `app/lib/src/theme.dart`; no
+colour is written anywhere else.
 
 | Token | Value | Role |
 |---|---|---|
-| `canvas` | `#181613` | The strip's background, and the Windows title bar |
-| `surface` / `surfaceRaised` | Bench Paper at 5% / 9% | Cards, chips, buttons |
-| `ink` / `inkSoft` / `caption` | `#F6F2E9` / `#A39C90` / `#979083` | Text, in three strengths |
-| `inkFaint` | `#6E685E` | Lines and decoration only |
+| `canvas` | `#111315` (lab slate) | The background, and the Windows title bar |
+| `surface` / `surfaceRaised` | `#EEF2F6` at 5% / 9% | Cards, chips, buttons |
+| `ink` / `inkBody` / `inkSoft` / `caption` | `#F1F3F6` / `#C9CED6` / `#9AA3AE` / `#8E97A3` | Text, in four strengths |
+| `inkFaint` | `#5D6570` | Lines and decoration only |
+| `accent` | `signal-cobalt` | The shift cue, a mark, "Experimental", the one filled button |
 
-- Phosphor Amber stays the shift cue (the horizon's rises, a shifting measure's dot) and the one
-  filled button ("check in").
+- Cobalt is the shift cue (the horizon's rises, a shifting measure's dot) and the one filled
+  button ("check in").
 - Status colours still grade signal quality only.
 - Type is IBM Plex, bundled with the app. Plex has no ✓ glyph, so ticks are drawn.
-- Small text and captions use `caption` (`#979083`, 4.8:1 on cards); `#6E685E` is too faint to
+- Small text and captions use `caption` (`#8E97A3`, 5.4:1 on cards); `inkFaint` is too faint to
   read small and stays for lines and decoration only (015 decision 19).
 - The horizon along the strip's bottom edge echoes the logo's resting baseline. It shows the
   session's events (shifts, marks, check-ins), never a score.

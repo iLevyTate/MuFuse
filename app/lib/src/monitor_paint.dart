@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 import 'theme.dart';
 
 /// Bench Paper at `a` opacity: the mockups' ink(a).
-Color paper(double a) => benchPaper.withValues(alpha: a);
+Color paper(double a) => paperBase.withValues(alpha: a);
 
 /// An open curve through `pts` (the mockups' `smooth`: Catmull-Rom as cubic Béziers).
 Path smoothPath(List<Offset> pts) {

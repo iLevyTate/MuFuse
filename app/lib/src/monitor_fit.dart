@@ -354,7 +354,7 @@ class _ProgressPainter extends CustomPainter {
     for (var i = 0; i < n; i++) {
       final done = i < progress.sessions;
       final now = !progress.ready && i == progress.sessions;
-      final colour = done ? alphaColour : (now ? alphaColour.withValues(alpha: .4) : paper(.1));
+      final colour = done ? accent : (now ? accent.withValues(alpha: .4) : paper(.1));
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(i * (w + gap), 0, w, size.height), const Radius.circular(4)), fill(colour));
     }
   }

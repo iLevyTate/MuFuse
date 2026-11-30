@@ -7,12 +7,12 @@ from importlib.metadata import PackageNotFoundError, version
 from rich.console import Console
 from rich.text import Text
 
-# CLI only: a punchier orange and pure white than the SVG mark's amber and paper (docs/BRAND.md).
-CLI_ORANGE = "#F97316"
+# CLI only: a brighter cobalt and pure white than the SVG mark's cobalt and paper (docs/BRAND.md).
+CLI_COBALT = "#6E9BFF"
 CLI_WHITE = "#FFFFFF"
 
 # Lead-in, pre-bump, impulse and dip, then the mu settling into its resting baseline. Plain ASCII
-# so every terminal font draws it. Columns before MU_COLUMN (the mu's left stem) are orange.
+# so every terminal font draws it. Columns before MU_COLUMN (the mu's left stem) are cobalt.
 _TRACE = (
     r"            /\                            ",
     r"           /  \       |   |               ",
@@ -39,7 +39,7 @@ def render_banner(status: str = "") -> Text:
     room = MAX_WIDTH - len(_TRACE[0]) - len(_GAP)
     out = Text()
     for line, row in enumerate(_TRACE):
-        out.append(row[:MU_COLUMN], style=CLI_ORANGE)
+        out.append(row[:MU_COLUMN], style=CLI_COBALT)
         out.append(row[MU_COLUMN:], style=CLI_WHITE)
         label = info[line - 1] if 0 < line <= len(info) else ""
         if label:

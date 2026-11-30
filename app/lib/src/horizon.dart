@@ -65,7 +65,7 @@ class _HorizonPainter extends CustomPainter {
       canvas.drawPath(
         rise,
         Paint()
-          ..color = phosphorAmber.withValues(alpha: open ? 0.9 : 0.5)
+          ..color = accent.withValues(alpha: open ? 0.9 : 0.5)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5
           ..strokeCap = StrokeCap.round,

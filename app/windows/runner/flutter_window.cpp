@@ -49,7 +49,7 @@ bool FlutterWindow::OnCreate() {
       });
 
   // The title bar in the strip's own colours (Windows 11; older versions ignore these).
-  const COLORREF caption = RGB(0x18, 0x16, 0x13);  // canvas, app/lib/src/theme.dart
+  const COLORREF caption = RGB(0x11, 0x13, 0x15);  // canvas, app/lib/src/theme.dart
   const COLORREF text = RGB(0xA3, 0x9C, 0x90);     // inkSoft
   DwmSetWindowAttribute(GetHandle(), 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
   DwmSetWindowAttribute(GetHandle(), 34 /* DWMWA_BORDER_COLOR */, &caption, sizeof(caption));

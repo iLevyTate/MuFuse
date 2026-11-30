@@ -135,7 +135,7 @@ class TracePainter extends CustomPainter {
         final pts = [
           for (final (t, v) in piece) Offset(x(t), (y0 - (v - centre) * k).clamp(top + rowH * row, top + rowH * (row + 1))),
         ];
-        glowLine(canvas, linePath(pts), stroke(benchPaper, 1.15)..shader = shader, blur: 2);
+        glowLine(canvas, linePath(pts), stroke(paperBase, 1.15)..shader = shader, blur: 2);
       }
       drawText(canvas, name, Offset(0, y0 - rowH * .42), chartMono(10.5));
       if (all.isNotEmpty && all.last.$2.isFinite && !blank(all.last.$1)) {
@@ -184,7 +184,7 @@ class MiniTracePainter extends CustomPainter {
 
     final shader = fadeShader(Offset.zero & size);
     for (final piece in pieces(xs, step: normalise ? .2 : _gapStep)) {
-      final p = stroke(benchPaper.withValues(alpha: dim ? .6 : 1), width)..shader = shader;
+      final p = stroke(paperBase.withValues(alpha: dim ? .6 : 1), width)..shader = shader;
       canvas.drawPath(linePath([for (final (t, v) in piece) Offset(x(t), y(v))]), p);
     }
     // a gap inside the window: hatched, nothing drawn over it
@@ -220,7 +220,7 @@ class PulsePainter extends CustomPainter {
     double y(double v) => size.height * .1 + (hi > lo ? (v - lo) / (hi - lo) : .5) * size.height * .8;
     final shader = fadeShader(Offset.zero & size);
     for (final piece in pieces(xs, step: .2)) {
-      glowLine(canvas, smoothPath([for (final (t, v) in piece) Offset(x(t), y(v))]), stroke(benchPaper, 1.6)..shader = shader, blur: 3);
+      glowLine(canvas, smoothPath([for (final (t, v) in piece) Offset(x(t), y(v))]), stroke(paperBase, 1.6)..shader = shader, blur: 3);
     }
   }
 
@@ -329,7 +329,7 @@ class TwoMinutePainter extends CustomPainter {
       hatch(canvas, r);
       if (r.width >= 60) {
         final pill = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(r.center.dx, ht / 2 - 1), width: 72, height: 20), const Radius.circular(10));
-        canvas.drawRRect(pill, fill(const Color(0xFF211D18)));
+        canvas.drawRRect(pill, fill(chipFill));
         canvas.drawRRect(pill, stroke(paper(.12), 1));
         drawText(canvas, 'no reading', Offset(r.center.dx, ht / 2 + 3), chartSans(11), anchor: Anchor.middle);
       }
@@ -609,16 +609,16 @@ void _events(Canvas canvas, TimelineData d, double x0, double x1, double y, doub
     final a = x(o.start), b = x(o.end ?? end);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Rect.fromLTRB(a, y - 4.5, math.max(b, a + 8), y + 4.5), const Radius.circular(4.5)),
-      fill(phosphorAmber.withValues(alpha: .6)),
+      fill(accent.withValues(alpha: .6)),
     );
   }
   for (final m in d.marks) {
     final c = Offset(x(m.t), y);
     if (m.label == mismatch) {
-      canvas.drawPath(diamondPath(c, 6), fill(const Color(0xFF1B1814)));
-      canvas.drawPath(diamondPath(c, 6), stroke(phosphorAmber, 1.4));
+      canvas.drawPath(diamondPath(c, 6), fill(canvasDeep));
+      canvas.drawPath(diamondPath(c, 6), stroke(accent, 1.4));
     } else {
-      canvas.drawPath(diamondPath(c, 6), fill(phosphorAmber));
+      canvas.drawPath(diamondPath(c, 6), fill(accent));
     }
   }
 }
