@@ -119,7 +119,7 @@ class TracePainter extends CustomPainter {
         if (q != SecondQuality.none) continue;
         final r = Rect.fromLTRB(x(a), top, x(b), size.height);
         hatch(canvas, r, radius: 0, alpha: .13, ground: .02);
-        if (r.width >= 56) drawText(canvas, 'no reading', Offset(r.center.dx, 20), chartMono(10, inkSoft), anchor: Anchor.middle);
+        if (r.width >= 60) drawText(canvas, 'no reading', Offset(r.center.dx, 20), chartMono(10.5, inkSoft), anchor: Anchor.middle);
       }
     }
     bool blank(double t) => spans.any((s) => s.$3 == SecondQuality.none && t >= s.$1 && t < s.$2);
@@ -137,7 +137,7 @@ class TracePainter extends CustomPainter {
         ];
         glowLine(canvas, linePath(pts), stroke(benchPaper, 1.15)..shader = shader, blur: 2);
       }
-      drawText(canvas, name, Offset(0, y0 - rowH * .42), chartMono(10));
+      drawText(canvas, name, Offset(0, y0 - rowH * .42), chartMono(10.5));
       if (all.isNotEmpty && all.last.$2.isFinite && !blank(all.last.$1)) {
         final yEnd = (y0 - (all.last.$2 - centre) * k).clamp(top + rowH * row, top + rowH * (row + 1));
         canvas.drawCircle(Offset(w, yEnd), 3, Paint()..color = ink..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1));
@@ -267,6 +267,26 @@ List<(double, double)> noReading(List<Second> seconds) {
   return out;
 }
 
+/// The least room between two end labels' baselines (ux pass O2).
+const labelGap = 13.0;
+
+/// Baselines for labels wanted at `ys`, in the same order: each at least `gap` from its
+/// neighbours and, where there is room, inside [top, bottom]. Labels keep their order.
+List<double> spreadLabels(List<double> ys, {double gap = labelGap, double top = double.negativeInfinity, double bottom = double.infinity}) {
+  final order = [for (var i = 0; i < ys.length; i++) i]..sort((a, b) => ys[a].compareTo(ys[b]));
+  final out = List<double>.filled(ys.length, 0);
+  var previous = double.negativeInfinity;
+  for (final i in order) {
+    previous = out[i] = math.max(math.max(ys[i], top), previous + gap);
+  }
+  var limit = bottom; // pushed past the bottom: the run moves back up, gaps kept
+  for (final i in order.reversed) {
+    if (out[i] > limit) out[i] = limit;
+    limit = out[i] - gap;
+  }
+  return out;
+}
+
 /// Live › Overview's "Last 2 minutes": one line per rhythm, the usual alpha shaded, gaps hatched.
 class TwoMinutePainter extends CustomPainter {
   TwoMinutePainter({required this.seconds, required this.shown, this.usual});
@@ -294,12 +314,12 @@ class TwoMinutePainter extends CustomPainter {
 
     for (var g = 0.0; g <= ymax + 1e-9; g += .1) {
       canvas.drawLine(Offset(x0, y(g)), Offset(x0 + w, y(g)), stroke(paper(g == 0 ? .12 : .06), 1, round: false));
-      drawText(canvas, '${(g * 100).round()}%', Offset(x0 - 8, y(g) + 3), chartMono(9.5), anchor: Anchor.end);
+      drawText(canvas, '${(g * 100).round()}%', Offset(x0 - 8, y(g) + 3), chartMono(10.5), anchor: Anchor.end);
     }
     final alpha = usual?['alpha_share'];
     if (alpha != null) {
       canvas.drawRect(Rect.fromLTRB(x0, y(alpha.$2), x0 + w, y(alpha.$1)), fill(alphaColour.withValues(alpha: .07)));
-      drawText(canvas, 'your usual alpha', Offset(x0 + 6, y(alpha.$2) - 5), chartSans(9.5));
+      drawText(canvas, 'your usual alpha', Offset(x0 + 6, y(alpha.$2) - 5), chartSans(11));
     }
     if (seconds.isEmpty) {
       drawText(canvas, 'no reading yet', Offset(x0 + w / 2, ht / 2), chartSans(11, caption), anchor: Anchor.middle);
@@ -308,10 +328,10 @@ class TwoMinutePainter extends CustomPainter {
       final r = Rect.fromLTRB(math.max(x0, x(a)), 0, math.min(x0 + w, x(b)), ht);
       hatch(canvas, r);
       if (r.width >= 60) {
-        final pill = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(r.center.dx, ht / 2 - 1), width: 64, height: 18), const Radius.circular(9));
+        final pill = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(r.center.dx, ht / 2 - 1), width: 72, height: 20), const Radius.circular(10));
         canvas.drawRRect(pill, fill(const Color(0xFF211D18)));
         canvas.drawRRect(pill, stroke(paper(.12), 1));
-        drawText(canvas, 'no reading', Offset(r.center.dx, ht / 2 + 2), chartSans(9.5), anchor: Anchor.middle);
+        drawText(canvas, 'no reading', Offset(r.center.dx, ht / 2 + 3), chartSans(11), anchor: Anchor.middle);
       }
     }
 
@@ -339,18 +359,15 @@ class TwoMinutePainter extends CustomPainter {
         ends.add((band, Offset(x(t), y(v))));
       }
     }
-    // names at the line ends, pushed apart so they never overlap
-    ends.sort((a, b) => a.$2.dy.compareTo(b.$2.dy));
-    var last = double.negativeInfinity;
-    for (final (band, p) in ends) {
+    // names at the line ends, nudged apart so they never overlap; the dots stay where they are
+    final labelAt = spreadLabels([for (final (_, p) in ends) p.dy + 4], top: 11, bottom: ht);
+    for (final (i, (band, p)) in ends.indexed) {
       final colour = bandColours[band]!;
       canvas.drawCircle(p, 3.5, fill(colour));
-      final ty = math.max(p.dy + 4, last + 12);
-      last = ty;
-      drawText(canvas, band, Offset(p.dx + 9, ty), chartSans(10.5, colour));
+      drawText(canvas, band, Offset(p.dx + 9, labelAt[i]), chartSans(11, colour));
     }
     for (final (u, t) in const [(0.0, '−2:00'), (.25, '−1:30'), (.5, '−1:00'), (.75, '−0:30'), (1.0, 'now')]) {
-      drawText(canvas, t, Offset(x0 + u * w, ht + 18), chartMono(9.5),
+      drawText(canvas, t, Offset(x0 + u * w, ht + 18), chartMono(10.5),
           anchor: u == 0 ? Anchor.start : (u == 1 ? Anchor.end : Anchor.middle));
     }
   }
@@ -396,8 +413,8 @@ class SparkPainter extends CustomPainter {
     for (final (a, b) in noReading(seconds)) {
       hatch(canvas, Rect.fromLTRB(math.max(0, x(a)), bandTop - 4, math.min(w, x(b)), bandTop + bandH + 4));
     }
-    drawText(canvas, '2 min ago', Offset(0, size.height), chartMono(9));
-    drawText(canvas, 'now', Offset(w, size.height), chartMono(9), anchor: Anchor.end);
+    drawText(canvas, '2 min ago', Offset(0, size.height), chartMono(10.5));
+    drawText(canvas, 'now', Offset(w, size.height), chartMono(10.5), anchor: Anchor.end);
   }
 
   @override
@@ -481,26 +498,57 @@ class TimelineData {
   final Map<String, (double, double)>? usual;
 }
 
-/// The person's check-ins: every dot, then each answer in the room before the next dot.
-void _checkins(
-  Canvas canvas,
-  List<CheckinSeen> checkins,
-  double Function(double t) x,
-  double right,
-  void Function(Offset c) dot,
-  double y,
-  void Function(String text, Offset at, double room) label,
-) {
+/// A check-in's answer on a timeline (ux pass S2): where it starts, in which lane (0 beside its
+/// dot, 1 under it), how wide it may be drawn, and whether it was cut short.
+class LaneLabel {
+  const LaneLabel(this.text, this.dot, this.x, this.lane, this.width, {this.cut = false});
+  final String text;
+  final double dot; // the dot's x
+  final double x;
+  final int lane;
+  final double width;
+  final bool cut; // shown shortened: the whole answer shows on hover
+}
+
+/// Each answer beside its dot while it fits before the next dot; else under its dot while that
+/// lane is free; else beside it, cut short (its whole text on hover). Never one over another.
+List<LaneLabel> laneLabels(List<CheckinSeen> checkins, double Function(double t) x, double right, TextStyle style, {double pad = 9}) {
   final sorted = [...checkins]..sort((a, b) => a.t.compareTo(b.t));
-  for (final c in sorted) {
-    dot(Offset(x(c.t), y));
-  }
+  final out = <LaneLabel>[];
+  var under = double.negativeInfinity; // where lane 1's last label ends
   for (final (i, c) in sorted.indexed) {
+    final text = c.answer ?? 'check-in';
+    final at = x(c.t);
+    final width = textWidth(text, style);
     final next = i + 1 < sorted.length ? x(sorted[i + 1].t) - 8 : right;
-    final room = next - x(c.t);
-    if (room > 36) label(c.answer ?? 'check-in', Offset(x(c.t), y), room);
+    if (at + pad + width <= next) {
+      out.add(LaneLabel(text, at, at + pad, 0, width));
+    } else if (at - 3 >= under + 10 && at - 3 + width <= right) {
+      out.add(LaneLabel(text, at, at - 3, 1, width));
+      under = at - 3 + width;
+    } else {
+      out.add(LaneLabel(text, at, at + pad, 0, math.max(0.0, next - at - pad), cut: true));
+    }
+  }
+  return out;
+}
+
+/// The person's check-ins: every dot, then each answer in its lane.
+void _checkins(Canvas canvas, List<LaneLabel> labels, double y, double laneGap, double r, TextStyle style) {
+  for (final l in labels) {
+    canvas.drawCircle(Offset(l.dot, y), r, fill(ink));
+  }
+  for (final l in labels) {
+    if (l.width < 18) continue; // no room even for a word: the dot's hover says it
+    drawText(canvas, l.text, Offset(l.x, y + l.lane * laneGap + 4), style, maxWidth: l.width);
   }
 }
+
+/// Where hovering shows a cut answer in full: the label's room and its dot.
+List<(Rect, String)> _hovers(List<LaneLabel> labels, double y, double r) => [
+      for (final l in labels)
+        if (l.cut) (Rect.fromLTRB(l.dot - r - 2, y - 9, math.max(l.dot + r + 2, l.x + l.width), y + 9), l.text),
+    ];
 
 void _qualityCell(Canvas canvas, Rect r, double ratio) {
   if (r.width <= 0) return;
@@ -538,30 +586,41 @@ class SessionPainter extends CustomPainter {
   SessionPainter(this.data);
   final TimelineData data;
 
-  static const x0 = 60.0;
+  static const x0 = 64.0;
+  static const laneGap = 14.0;
+  static final labelStyle = chartSans(11);
+
+  double Function(double t) _x(double w) {
+    final span = math.max(1.0, data.end - data.start);
+    return (t) => x0 + ((t - data.start) / span).clamp(0.0, 1.0) * (w - x0 - 8);
+  }
+
+  static double _you(double h) => h * .13;
+
+  List<LaneLabel> labels(Size size) => laneLabels(data.checkins, _x(size.width), size.width, labelStyle);
+
+  /// Where a cut answer shows in full on hover.
+  List<(Rect, String)> hovers(Size size) => _hovers(labels(size), _you(size.height), 4.5);
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    final span = math.max(1.0, data.end - data.start);
-    double x(double t) => x0 + ((t - data.start) / span).clamp(0.0, 1.0) * (w - x0 - 8);
+    final x = _x(w);
     final now = x(data.end);
     final h = size.height;
-    final you = h * .1, signal = h * .44, events = h * .72, ticks = h;
+    final you = _you(h), signal = h * .53, events = h * .76, ticks = h;
 
-    drawText(canvas, 'YOU', Offset(0, you + 3), chartMono(9.5));
-    _checkins(canvas, data.checkins, x, w, (c) => canvas.drawCircle(c, 4.5, fill(ink)), you, (text, at, room) {
-      drawText(canvas, text, at + const Offset(9, 3.5), chartSans(10.5), maxWidth: room - 9);
-    });
-    drawText(canvas, 'SIGNAL', Offset(0, signal + 3), chartMono(9.5));
+    drawText(canvas, 'YOU', Offset(0, you + 4), chartMono(10.5));
+    _checkins(canvas, labels(size), you, laneGap, 4.5, labelStyle);
+    drawText(canvas, 'SIGNAL', Offset(0, signal + 4), chartMono(10.5));
     for (final (a, b, ratio) in data.cells) {
       _qualityCell(canvas, Rect.fromLTRB(x(a) + .75, signal - 4, x(b) - .75, signal + 4), ratio);
     }
-    drawText(canvas, 'EVENTS', Offset(0, events + 3), chartMono(9.5));
+    drawText(canvas, 'EVENTS', Offset(0, events + 4), chartMono(10.5));
     _events(canvas, data, x0, now, events, x, end: data.end);
     canvas.drawCircle(Offset(now, events), 5, Paint()..color = ink..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5));
-    drawText(canvas, clockOf(data.start), Offset(x0, ticks), chartMono(9.5));
-    drawText(canvas, 'now · ${clockOf(data.end)}', Offset(now, ticks), chartMono(9.5), anchor: Anchor.end);
+    drawText(canvas, clockOf(data.start), Offset(x0, ticks), chartMono(10.5));
+    drawText(canvas, 'now · ${clockOf(data.end)}', Offset(now, ticks), chartMono(10.5), anchor: Anchor.end);
   }
 
   @override
@@ -574,24 +633,36 @@ class LookbackPainter extends CustomPainter {
   final TimelineData data;
 
   static const x0 = 96.0;
+  static const scale = 84.0; // room on the right for each row's range ("58–72 bpm")
+  static final labelStyle = chartSans(12, inkBody);
+
+  double Function(double t) _x(double w) {
+    final span = math.max(1.0, data.end - data.start);
+    return (t) => x0 + ((t - data.start) / span).clamp(0.0, 1.0) * (w - x0 - scale);
+  }
+
+  static double _you(double h) => 30 * h / 330;
+
+  List<LaneLabel> labels(Size size) => laneLabels(data.checkins, _x(size.width), size.width - scale, labelStyle, pad: 12);
+
+  /// Where a cut answer shows in full on hover.
+  List<(Rect, String)> hovers(Size size) => _hovers(labels(size), _you(size.height), 6);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
+    final w = size.width - scale; // the timeline's right edge
     final k = size.height / 330; // the mockup's rows, spread over the height there is
     final rows = {'YOU': 30 * k, 'SIGNAL': 84 * k, 'HEART': 140 * k, 'ALPHA': 214 * k, 'EVENTS': 288 * k};
     for (final e in rows.entries) {
-      drawText(canvas, e.key, Offset(0, e.value + 4), chartMono(10));
+      drawText(canvas, e.key, Offset(0, e.value + 4), chartMono(10.5));
     }
     final span = math.max(1.0, data.end - data.start);
-    double x(double t) => x0 + ((t - data.start) / span).clamp(0.0, 1.0) * (w - x0);
+    final x = _x(size.width);
 
     // the person's check-ins, first
     final you = rows['YOU']!;
     canvas.drawLine(Offset(x0, you), Offset(w, you), stroke(paper(.08), 1, round: false));
-    _checkins(canvas, data.checkins, x, w, (c) => canvas.drawCircle(c, 6, fill(ink)), you, (text, at, room) {
-      drawText(canvas, text, at + const Offset(12, 4), chartSans(12, inkBody), maxWidth: room - 12);
-    });
+    _checkins(canvas, labels(size), you, 18 * k, 6, labelStyle);
     if (data.checkins.isEmpty) drawText(canvas, 'no check-ins this session', Offset(x0 + 8, you + 4), chartSans(11, caption));
 
     // the signal, minute by minute
@@ -600,7 +671,7 @@ class LookbackPainter extends CustomPainter {
       _qualityCell(canvas, Rect.fromLTRB(x(a) + .6, signal - 4, x(b) - .6, signal + 4), ratio);
     }
 
-    // heart and alpha: minute medians inside the usual range (shaded)
+    // heart and alpha: minute medians inside the usual range (shaded), the band's span on the right
     for (final (row, series, colour) in [('HEART', 'hr_bpm', ink), ('ALPHA', 'alpha_share', alphaColour)]) {
       final y0 = rows[row]!;
       final usual = data.usual?[series];
@@ -612,6 +683,7 @@ class LookbackPainter extends CustomPainter {
       if (counted.isEmpty) continue;
       final values = [for (final m in counted) m.values[series]!];
       final range = usual ?? (values.reduce(math.min) - 1e-3, values.reduce(math.max) + 1e-3);
+      drawText(canvas, rowRange(series, range), Offset(size.width, y0 + 4), chartMono(10.5), anchor: Anchor.end);
       final r = range.$2 - range.$1;
       double y(double v) => (y0 + 14 - (r > 0 ? (v - range.$1) / r : .5) * 28).clamp(y0 - 30 * k, y0 + 30 * k);
       final runs = <List<Offset>>[];
@@ -640,11 +712,36 @@ class LookbackPainter extends CustomPainter {
 
     final ticks = size.height - 2;
     for (final u in const [0.0, .25, .5, .75, 1.0]) {
-      drawText(canvas, clockOf(data.start + u * span), Offset(x0 + u * (w - x0), ticks), chartMono(9.5),
+      drawText(canvas, clockOf(data.start + u * span), Offset(x0 + u * (w - x0), ticks), chartMono(10.5),
           anchor: u == 0 ? Anchor.start : (u == 1 ? Anchor.end : Anchor.middle));
     }
   }
 
   @override
   bool shouldRepaint(LookbackPainter old) => true;
+}
+
+/// A Look back row's scale (ux pass B2): what its band spans, "58–72 bpm" or "15–31%".
+String rowRange(String series, (double, double) range) => series == 'hr_bpm'
+    ? '${range.$1.round()}–${range.$2.round()} bpm'
+    : '${(range.$1 * 100).round()}–${(range.$2 * 100).round()}%';
+
+/// A timeline drawn by `painter`, with each cut answer's full text on hover (ux pass S2).
+class TimelineView extends StatelessWidget {
+  const TimelineView({super.key, required this.painter, required this.hovers});
+  final CustomPainter painter;
+  final List<(Rect, String)> Function(Size size) hovers;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final size = box.biggest;
+        return Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: painter)),
+          for (final (i, (rect, text)) in hovers(size).indexed)
+            Positioned.fromRect(
+              rect: rect,
+              child: Tooltip(key: Key('hover-$i'), message: text, child: const SizedBox.expand()),
+            ),
+        ]);
+      });
 }

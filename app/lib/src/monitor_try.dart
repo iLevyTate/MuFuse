@@ -32,16 +32,21 @@ class ExperimentInfo {
   final String tier;
 }
 
-const later = 'Coming in a later update';
+const later = 'coming in a later update';
 
+// each with how long it takes (ux pass T3)
 const experiments = {
   Experiment.tour: ExperimentInfo('Eyes, jaw and movement', '1 min · what is not your brain'),
-  Experiment.eyes: ExperimentInfo('Eyes closed vs open', '2 min · the rhythm everyone has'),
+  Experiment.eyes: ExperimentInfo('Eyes closed vs open', '2 min · the best-known rhythm'),
   Experiment.heart: ExperimentInfo('Count your heartbeat', '1 min · guess, then see'),
-  Experiment.breathing: ExperimentInfo('Slow breathing', later, ready: false),
-  Experiment.oxygen: ExperimentInfo('Blood oxygen blocks', later, ready: false, experimental: true),
-  Experiment.beforeAfter: ExperimentInfo('Before and after', later, ready: false),
+  Experiment.breathing: ExperimentInfo('Slow breathing', '5 min · $later', ready: false),
+  Experiment.oxygen: ExperimentInfo('Blood oxygen blocks', '6 min · $later', ready: false, experimental: true),
+  Experiment.beforeAfter: ExperimentInfo('Before and after', '2 × 2 min · $later', ready: false),
 };
+
+/// Said before the guess: at the forehead the eyes-closed rise is often small or absent (016's
+/// rhythm check on public Muse data: about 1.1 times, rising in 18 of 63 sessions).
+const eyesSmall = 'At the forehead this change is often small, or none; both are common answers.';
 
 const _eyesGuesses = {'rise': 'it will rise', 'fall': 'it will fall', 'same': 'no change'};
 const _tourGuesses = {'blink': 'blinking', 'clench': 'clenching the jaw', 'turn': 'turning the head'};
@@ -59,11 +64,21 @@ const _tourSaw = {
 };
 
 class TryItPage extends StatefulWidget {
-  const TryItPage({super.key, required this.state, this.connected = true, this.onChime, this.initial = Experiment.eyes});
+  const TryItPage({
+    super.key,
+    required this.state,
+    this.connected = true,
+    this.onChime,
+    this.initial = Experiment.eyes,
+    this.done = const {},
+    this.onDone,
+  });
   final MonitorState state;
   final bool connected;
   final Future<String?> Function()? onChime;
   final Experiment initial;
+  final Set<Experiment> done; // done today, kept by the window across tabs
+  final ValueChanged<Experiment>? onDone;
 
   @override
   State<TryItPage> createState() => _TryItPageState();
@@ -146,10 +161,15 @@ class _TryItPageState extends State<TryItPage> {
     });
   }
 
-  void _finish() => setState(() {
-        _done.add(_shown);
-        _reset();
-      });
+  void _finish() {
+    widget.onDone?.call(_shown);
+    setState(() {
+      _done.add(_shown);
+      _reset();
+    });
+  }
+
+  bool _isDone(Experiment e) => _done.contains(e) || widget.done.contains(e);
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +199,6 @@ class _TryItPageState extends State<TryItPage> {
     final info = experiments[e]!;
     final on = e == _shown;
     var meta = info.meta;
-    if (e == Experiment.tour && _done.contains(e)) meta = '$meta · done';
     if (e == Experiment.heart && _lastGap != null) meta = '$meta · last gap: $_lastGap ${_lastGap == 1 ? 'beat' : 'beats'}';
     final body = Container(
       key: Key('experiment-${e.name}'),
@@ -196,11 +215,18 @@ class _TryItPageState extends State<TryItPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
           Text(info.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: info.ready ? ink : caption)),
-          if (_done.contains(e)) const GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
           if (info.experimental) const Tier('Experimental', kind: TierKind.experimental),
         ]),
         const SizedBox(height: 3),
         Text(meta, maxLines: 2, style: const TextStyle(fontSize: 11.5, color: caption, height: 1.35)),
+        if (_isDone(e)) ...[
+          const SizedBox(height: 4),
+          Row(key: Key('done-today-${e.name}'), children: const [
+            GlyphMark(Glyph.tick, colour: scopeGreen, size: 9),
+            SizedBox(width: 6),
+            Text('done today', style: TextStyle(fontSize: 11.5, color: inkSoft)),
+          ]),
+        ],
       ]),
     );
     if (!info.ready) return body;
@@ -327,6 +353,10 @@ class _TryItPageState extends State<TryItPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Cap('Your prediction'),
         const SizedBox(height: 14),
+        if (_shown == Experiment.eyes) ...[
+          const Text(eyesSmall, key: Key('eyes-small'), style: TextStyle(fontSize: 13.5, height: 1.5, color: ink)),
+          const SizedBox(height: 14),
+        ],
         Wrap(spacing: 10, runSpacing: 10, children: [
           for (final e in guesses.entries)
             Choice(e.value, key: Key('guess-${e.key}'), selected: _guess == e.key, onTap: () => setState(() => _guess = e.key)),
@@ -413,6 +443,10 @@ class _TryItPageState extends State<TryItPage> {
           const SizedBox(height: 12),
           Text(eyesSummary(roundsOf(run)), key: const Key('eyes-summary'), style: const TextStyle(fontSize: 15, color: ink)),
           const SizedBox(height: 4),
+          if (eyesCommon(roundsOf(run)) != null) ...[
+            Text(eyesCommon(roundsOf(run))!, key: const Key('eyes-common'), style: const TextStyle(fontSize: 13, height: 1.45, color: inkBody)),
+            const SizedBox(height: 4),
+          ],
           const Text('Each bar is the mean of its block’s seconds; a block with fewer than 10 has no reading.', style: smallCaption),
         ],
       ]),
@@ -583,8 +617,8 @@ class _TryItPageState extends State<TryItPage> {
           'signal shows why some seconds are left out.',
       Experiment.heart => 'Noticing your own body is a skill that can be practised. The headband sees each beat in '
           'the light on your forehead, so you can check your count against it.',
-      _ => 'First seen by Hans Berger in 1929. It is the clearest thing a forehead headband can show, and it '
-          'teaches you what “alpha” on the Live tab means.',
+      _ => 'First seen by Hans Berger in 1929, at the back of the head. The forehead sees only its edge, '
+          'so the change may be small; trying it teaches you what “alpha” on the Live tab means.',
     };
     return SingleChildScrollView(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -601,27 +635,7 @@ class _TryItPageState extends State<TryItPage> {
             const Text('So you can keep your eyes closed.', style: smallCaption),
           ]),
         ),
-        if (_shown == Experiment.eyes) ...[
-          const SizedBox(height: 14),
-          const MCard(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Cap('What else could explain it'),
-              SizedBox(height: 8),
-              Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                    text: 'Feeling drowsy also raises alpha. Opening your eyes makes a spike, which is left out. '
-                        'Some people show only a small rise, and ',
-                  ),
-                  TextSpan(text: 'no difference is a real result too.', style: TextStyle(color: ink)),
-                ]),
-                style: TextStyle(fontSize: 12.5, height: 1.6, color: inkBody),
-              ),
-              SizedBox(height: 8),
-              Text('Shown in step 4.', style: smallCaption),
-            ]),
-          ),
-        ],
+        // "What else could explain it" waits for step 4, where it is the main card (ux pass T2)
         const SizedBox(height: 14),
         MCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -695,32 +709,42 @@ class RingPainter extends CustomPainter {
 }
 
 /// Alpha share in each block, open and closed side by side per round: a bar with its value, a
-/// dashed box while it is to come ("now" while it runs), "no reading" with too few seconds.
+/// dashed box while it is to come ("now" while it runs), "no reading" with too few seconds. The
+/// bars fill the chart's height: the largest share plus a fifth on top (ux pass T1).
 class RoundsPainter extends CustomPainter {
   RoundsPainter({required this.run, required this.now, this.running = true});
   final TimedRun run;
   final double now;
   final bool running;
 
-  static const top = .5; // bars run from 0 to 50%
+  /// The share at the chart's top: the largest finished block's plus 20%, at least 10%.
+  double get top {
+    var most = 0.0;
+    for (var i = 0; i < run.blocks.length; i++) {
+      final v = run.mean(i);
+      if (v != null && (!running || now >= run.blocks[i].end)) most = math.max(most, v);
+    }
+    return math.max(.1, most * 1.2);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final rounds = run.blocks.length ~/ 2;
-    final base = size.height - 30;
-    final maxH = math.min(150.0, math.max(10.0, base - 22));
+    final base = size.height - 32;
+    final maxH = math.max(10.0, base - 20); // room for the value over the tallest bar
+    final top = this.top;
     canvas.drawLine(Offset(0, base), Offset(size.width, base), stroke(paper(.1), 1));
     final slot = size.width / rounds;
     final bw = math.min(56.0, slot / 2 - 12);
     final current = running ? run.at(now) : null;
     for (var k = 0; k < rounds; k++) {
       final mid = slot * (k + .5);
-      drawText(canvas, 'round ${k + 1}', Offset(mid, base + 26), chartMono(10), anchor: Anchor.middle);
+      drawText(canvas, 'round ${k + 1}', Offset(mid, base + 29), chartMono(10.5), anchor: Anchor.middle);
       for (var j = 0; j < 2; j++) {
         final i = 2 * k + j;
         final x = mid + (j == 0 ? -bw - 4 : 4);
         final colour = j == 0 ? inkSoft : alphaColour;
-        drawText(canvas, j == 0 ? 'open' : 'closed', Offset(x + bw / 2, base + 12), chartMono(9), anchor: Anchor.middle);
+        drawText(canvas, j == 0 ? 'open' : 'closed', Offset(x + bw / 2, base + 14), chartMono(10.5), anchor: Anchor.middle);
         final value = run.mean(i);
         final finished = !running || now >= run.blocks[i].end;
         if (value != null && finished) {
@@ -729,14 +753,15 @@ class RoundsPainter extends CustomPainter {
           canvas.drawRRect(r, fill(colour.withValues(alpha: j == 0 ? .45 : .9)));
           drawText(canvas, percent(value), Offset(x + bw / 2, base - h - 7), chartMono(11, colour), anchor: Anchor.middle);
         } else {
-          final box = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - maxH * .66, bw, maxH * .66), const Radius.circular(8));
+          final boxH = math.min(maxH * .66, 160.0);
+          final box = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - boxH, bw, boxH), const Radius.circular(8));
           _dashedRRect(canvas, box);
-          final cy = base - maxH * .33;
+          final cy = base - boxH / 2;
           if (finished) {
-            drawText(canvas, 'no', Offset(x + bw / 2, cy - 2), chartMono(9.5), anchor: Anchor.middle);
-            drawText(canvas, 'reading', Offset(x + bw / 2, cy + 10), chartMono(9.5), anchor: Anchor.middle);
+            drawText(canvas, 'no', Offset(x + bw / 2, cy - 2), chartMono(10.5), anchor: Anchor.middle);
+            drawText(canvas, 'reading', Offset(x + bw / 2, cy + 11), chartMono(10.5), anchor: Anchor.middle);
           } else if (i == current) {
-            drawText(canvas, 'now', Offset(x + bw / 2, cy + 3), chartMono(10), anchor: Anchor.middle);
+            drawText(canvas, 'now', Offset(x + bw / 2, cy + 3), chartMono(10.5), anchor: Anchor.middle);
           }
         }
       }

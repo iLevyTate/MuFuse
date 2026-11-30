@@ -16,6 +16,7 @@ class Asked {
   final tones = <bool>[];
   final watching = <bool>[];
   final used = <String>[];
+  final opened = <String>[]; // folders opened in the file manager
 }
 
 class Rig {
@@ -57,6 +58,7 @@ class Rig {
           asked.finished++;
           firstRun.value = false;
         },
+        openFolder: asked.opened.add,
         showFirstRun: () {
           asked.shown++;
           firstRun.value = true;

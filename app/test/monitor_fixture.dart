@@ -28,6 +28,7 @@ List<Map<String, dynamic>> replay({
   final out = <Map<String, dynamic>>[
     {...example('hello')},
   ];
+  const blinks = [now - 2.4, now - 1.7];
   for (var i = 0; i < 120; i++) {
     final t = now - 119 + i;
     final none = gap && ((i >= 62 && i < 68) || i == 115); // seconds without a reading: the person moved
@@ -50,6 +51,7 @@ List<Map<String, dynamic>> replay({
       'contact': none ? {...contact, 'AF7': 'noisy', 'AF8': 'noisy'} : contact,
       'heart': {'bpm': bpm, 'rmssd_ms': 41.0},
       'blinks_per_min': 6.0,
+      'blinks': [for (final b in blinks) if (b > t - 10 && b <= t) b], // the two in the raw trace
       'usual': usual ? range : null,
       'words': none
           ? <String, String>{}

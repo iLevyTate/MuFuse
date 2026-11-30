@@ -141,6 +141,17 @@ class StripController extends ChangeNotifier {
   }
 
   Future<String?> snooze() => send({'type': 'snooze'});
+
+  /// "Not now" on a change prompt (ux pass St2): snooze check-ins, then close the panel. The
+  /// engine lets the unanswered check-in run out as it would.
+  Future<String?> notNow() async {
+    final error = await snooze();
+    if (error == null) {
+      state = state.copyWith(checkin: () => null);
+      notifyListeners();
+    }
+    return error;
+  }
   Future<String?> answer(int id, String answer, [String? text]) =>
       send({'type': 'answer', 'id': id, 'answer': answer, 'text': text});
 

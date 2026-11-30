@@ -71,10 +71,12 @@ String describeMoment(Lookback l, double t) {
 }
 
 class LookbackPage extends StatelessWidget {
-  const LookbackPage({super.key, required this.lookback, this.connected = true, this.patterns});
+  const LookbackPage({super.key, required this.lookback, this.connected = true, this.patterns, this.onPrevious, this.onNext});
   final Lookback? lookback;
   final bool connected;
   final Patterns? patterns;
+  final VoidCallback? onPrevious; // null: no older session
+  final VoidCallback? onNext; // null: this is the newest
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +89,18 @@ class LookbackPage extends StatelessWidget {
         ),
       );
     }
+    final painter = LookbackPainter(TimelineData.of(l));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PageHead(cap: sessionDate(l), headline: lookbackHeadline(l)),
+      // the sessions' way back and forth sits by the date, not in the top bar (ux pass B1)
+      PageHead(
+        cap: sessionDate(l),
+        headline: lookbackHeadline(l),
+        beside: Row(mainAxisSize: MainAxisSize.min, children: [
+          MButton('‹ previous', key: const Key('previous'), ghost: true, small: true, onPressed: onPrevious),
+          const SizedBox(width: 6),
+          MButton('next ›', key: const Key('next'), ghost: true, small: true, onPressed: onNext),
+        ]),
+      ),
       Expanded(
         child: MCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -97,7 +109,7 @@ class LookbackPage extends StatelessWidget {
               child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: TimelineLegend(usual: true))),
             ),
             const SizedBox(height: 6),
-            Expanded(child: CustomPaint(key: const Key('lookback'), size: Size.infinite, painter: LookbackPainter(TimelineData.of(l)))),
+            Expanded(child: TimelineView(key: const Key('lookback'), painter: painter, hovers: painter.hovers)),
           ]),
         ),
       ),
@@ -136,6 +148,8 @@ class ComparedCard extends StatelessWidget {
         ] else
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.start, children: [
+              const ComparedKey(),
+              const SizedBox(height: 4),
               for (final (series, name) in const [
                 ('hr_bpm', 'Heart rate'),
                 ('alpha_share', 'Alpha share'),
@@ -167,12 +181,31 @@ class ComparedCard extends StatelessWidget {
               child: CustomPaint(size: Size.infinite, painter: ComparedBar(below, within, above)),
             ),
             const SizedBox(height: 3),
-            Text(total == 0 ? 'no counted minutes' : words, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: caption)),
+            Text(total == 0 ? 'no counted minutes' : words, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: minSans, color: caption)),
           ]),
         ),
       ]),
     );
   }
+}
+
+/// The colours of the time-compared bars, in their order.
+final comparedColours = [paper(.18), paper(.55), alphaColour];
+
+/// "below · within · above" with a swatch each (ux pass B3).
+class ComparedKey extends StatelessWidget {
+  const ComparedKey({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(key: const Key('compared-key'), children: [
+        const SizedBox(width: 100),
+        for (final (i, word) in const ['below', 'within', 'above'].indexed) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Container(width: 10, height: 6, decoration: BoxDecoration(color: comparedColours[i], borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 5),
+          Text(word, style: const TextStyle(fontSize: minSans, color: caption)),
+        ],
+      ]);
 }
 
 /// Minutes below, within and above the usual range, end to end in one rounded bar.
@@ -189,7 +222,7 @@ class ComparedBar extends CustomPainter {
     final total = below + within + above;
     if (total > 0) {
       var x = 0.0;
-      for (final (n, colour) in [(below, paper(.18)), (within, paper(.55)), (above, alphaColour)]) {
+      for (final (n, colour) in [(below, comparedColours[0]), (within, comparedColours[1]), (above, comparedColours[2])]) {
         final w = size.width * n / total;
         canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), fill(colour));
         x += w;
@@ -237,11 +270,8 @@ class PatternsCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Row(children: [
-          Tier('Hypothesis'),
-          SizedBox(width: 8),
-          Expanded(child: Text('Each one is a pattern to test, not a cause.', style: smallCaption)),
-        ]),
+        // the chip is on each pattern; the footnote keeps only its sentence (ux pass B4)
+        const Text('Each one is a pattern to test, not a cause.', style: smallCaption),
       ]),
     );
   }

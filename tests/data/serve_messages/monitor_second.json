@@ -36,6 +36,10 @@
   "rmssd_ms": 43.5
  },
  "blinks_per_min": null,
+ "blinks": [
+  1700000019.42,
+  1700000020.31
+ ],
  "exponent": 1.502,
  "usual": {
   "theta_share": [

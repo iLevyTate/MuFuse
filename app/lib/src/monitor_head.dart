@@ -147,7 +147,7 @@ class HeadPainter extends CustomPainter {
         canvas.drawPath(smoothPath([for (final (x, y) in groove) q(x, y, side)]), stroke(paper(.26), 1.2));
       }
     }
-    final lobe = TextStyle(fontFamily: mono, fontSize: 8.5, letterSpacing: 1.8, color: paper(.35), height: 1);
+    final lobe = TextStyle(fontFamily: mono, fontSize: 10.5, letterSpacing: 1.6, color: paper(.35), height: 1);
     for (final (x, y, t) in const [(50.0, -92.0, 'FRONT'), (50.0, 40.0, 'TOP'), (32.0, 112.0, 'BACK')]) {
       drawText(canvas, t, Offset(cx + x * k / .78, cy + y * k / .78), lobe, anchor: Anchor.middle);
     }
@@ -191,7 +191,7 @@ class HeadPainter extends CustomPainter {
         final a = side < 0 ? Anchor.end : Anchor.start;
         final tx = c.dx + side * 20;
         drawText(canvas, m.name, Offset(tx, c.dy - 2), chartSans(11.5, ink, FontWeight.w500), anchor: a);
-        drawText(canvas, m.word, Offset(tx, c.dy + 13), chartSans(10.5, wordColour), anchor: a);
+        drawText(canvas, m.word, Offset(tx, c.dy + 13), chartSans(11, wordColour), anchor: a);
       } else {
         final lx = cx + side * leader;
         canvas.drawLine(Offset(c.dx + side * 14, c.dy), Offset(lx - side * 8, c.dy), stroke(paper(.22), 1, round: false));
@@ -206,7 +206,7 @@ class HeadPainter extends CustomPainter {
 
   /// The caption, centred, with "◆" and "▢" drawn as the shapes they stand for.
   void _note(Canvas canvas, Offset at) {
-    final style = chartSans(_beside ? 10 : 10.5, caption);
+    final style = chartSans(11, caption);
     final parts = note.split(RegExp('(?=[◆▢])|(?<=[◆▢])'));
     double w(String p) => p == '◆' || p == '▢' ? 9 : textWidth(p, style);
     var x = at.dx - parts.fold<double>(0, (a, p) => a + w(p)) / 2;

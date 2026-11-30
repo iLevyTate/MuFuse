@@ -4,11 +4,18 @@ the session list and Look back, all on the simulator with an injected clock."""
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from mufuse.companion.monitor import EEG_COLUMNS
 from mufuse.features.usual import Minute
-from tests.integration.test_companion_serve import EXAMPLES, _engine, _run, _same_shape
+from tests.integration.test_companion_serve import (
+    EXAMPLES,
+    RESTING,
+    _engine,
+    _run,
+    _same_shape,
+)
 
 
 def test_nothing_is_streamed_until_the_window_asks(tmp_path: Path) -> None:
@@ -36,6 +43,30 @@ def test_the_window_gets_four_raw_batches_a_second_and_one_frame_message(tmp_pat
     assert set(last["shares"]) == {"delta", "theta", "alpha", "beta", "gamma"}
     assert last["counted"] == ["AF7", "AF8"]
     assert last["usual"] is None
+    engine.stop()
+
+
+def test_blinks_on_the_forehead_reach_the_window_with_their_times(tmp_path: Path) -> None:
+    # Fit's "blink twice" (015 ux pass Fi2): the seconds' blink times, the last 10 s of them.
+    engine, clock, caught = _engine(
+        tmp_path, wearer=replace(RESTING, blinks=((6.0, 9.0),)), record=False
+    )
+    engine.command({"type": "monitor", "on": True})
+    _run(engine, clock, 14.0)
+    seconds = caught.of("monitor_second")
+    assert all(isinstance(m["blinks"], list) for m in seconds)
+    seen = max(seconds, key=lambda m: len(m["blinks"]))
+    assert len(seen["blinks"]) >= 2  # blinking once a second for 3 s
+    assert all(seen["t"] - 10.0 < b <= seen["t"] for b in seen["blinks"])
+    assert seen["blinks"] == sorted(seen["blinks"])
+    engine.stop()
+
+
+def test_no_blinks_means_an_empty_list(tmp_path: Path) -> None:
+    engine, clock, caught = _engine(tmp_path, record=False)
+    engine.command({"type": "monitor", "on": True})
+    _run(engine, clock, 8.0)
+    assert all(m["blinks"] == [] for m in caught.of("monitor_second"))
     engine.stop()
 
 

@@ -15,6 +15,64 @@ const capStyle = TextStyle(fontFamily: mono, fontSize: 10.5, letterSpacing: 1.5,
 const smallCaption = TextStyle(fontSize: 11.5, color: caption, height: 1.35);
 const muted = TextStyle(fontSize: 12.5, color: inkSoft, height: 1.5);
 
+/// The smallest captions may be (ux pass G3): mono and sans.
+const minMono = 10.5;
+const minSans = 11.0;
+
+/// What a card says while it has nothing to show (ux pass G5): one faint line, never a blank card.
+const noEngineText = 'Needs the engine running.';
+const noSignalText = 'Waiting for a reading from the headband.';
+
+/// The line for a card that needs the engine and the headband's seconds: null once it has them.
+String? waitingText(MonitorState s) {
+  if (!s.connected) return noEngineText;
+  if (s.seconds.isEmpty) return noSignalText;
+  return null;
+}
+
+/// One faint line in place of a card's content while it waits.
+class WaitLine extends StatelessWidget {
+  const WaitLine(this.text, {super.key, this.centre = true});
+  final String text;
+  final bool centre;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Text(
+      text,
+      key: const Key('waiting'),
+      maxLines: 2,
+      textAlign: centre ? TextAlign.center : TextAlign.start,
+      style: const TextStyle(fontSize: 12.5, color: caption, height: 1.4),
+    );
+    return centre ? Center(child: line) : line;
+  }
+}
+
+/// A quiet link to another page: "Read more in Learn ›", "See it live ›".
+class LinkText extends StatelessWidget {
+  const LinkText(this.label, {super.key, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(fontSize: 12.5, color: ink, decoration: TextDecoration.underline, decorationColor: paper(.35)),
+            ),
+          ),
+        ),
+      );
+}
+
 /// A card: paper fading down, a hairline edge, 18 px corners.
 class MCard extends StatelessWidget {
   const MCard({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16)});
@@ -88,37 +146,58 @@ class Tier extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), border: Border.all(color: edge)),
-      child: Text(text, maxLines: 1, style: TextStyle(fontSize: 10.5, color: fg, height: 1.3)),
+      child: Text(text, maxLines: 1, style: TextStyle(fontSize: minSans, color: fg, height: 1.3)),
     );
   }
 }
 
 /// A small text caption on the right of a card head.
-Widget note(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: caption));
+Widget note(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: minSans, color: caption));
 
-/// A round-ended button: amber and filled for the one main action, an outline otherwise.
+/// A round-ended button: amber and filled for the one main action of a page, an outline
+/// otherwise; `strong` draws the outline in ink (a destructive action: easy to find, not to hit);
+/// `small` fits beside a caption.
 class MButton extends StatelessWidget {
-  const MButton(this.label, {super.key, this.onPressed, this.filled = false, this.ghost = false, this.leading});
+  const MButton(
+    this.label, {
+    super.key,
+    this.onPressed,
+    this.filled = false,
+    this.ghost = false,
+    this.strong = false,
+    this.small = false,
+    this.autofocus = false,
+    this.leading,
+  });
   final String label;
   final VoidCallback? onPressed;
   final bool filled;
   final bool ghost;
+  final bool strong;
+  final bool small;
+  final bool autofocus;
   final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final fg = filled ? const Color(0xFF1B1814) : (ghost ? inkSoft : ink);
+    final edge = filled && enabled ? phosphorAmber : (strong && enabled ? ink.withValues(alpha: .7) : paper(.14));
     return TextButton(
       onPressed: onPressed,
+      autofocus: autofocus,
       style: TextButton.styleFrom(
         foregroundColor: fg,
         disabledForegroundColor: caption,
         backgroundColor: filled ? (enabled ? phosphorAmber : surfaceRaised) : Colors.transparent,
-        shape: StadiumBorder(side: BorderSide(color: filled && enabled ? phosphorAmber : paper(.14))),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        minimumSize: const Size(0, 34),
-        textStyle: TextStyle(fontFamily: sans, fontSize: 12.5, fontWeight: filled ? FontWeight.w500 : FontWeight.w400),
+        shape: StadiumBorder(side: BorderSide(color: edge)),
+        padding: small ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2) : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minimumSize: Size(0, small ? 24 : 34),
+        tapTargetSize: small ? MaterialTapTargetSize.shrinkWrap : null,
+        textStyle: TextStyle(fontFamily: sans, fontSize: small ? 11.5 : 12.5, fontWeight: filled ? FontWeight.w500 : FontWeight.w400),
+      ).copyWith(
+        // keyboard focus shows as a brighter edge, so the focused choice is plain to see
+        side: WidgetStateProperty.resolveWith((s) => BorderSide(color: s.contains(WidgetState.focused) ? ink : edge)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (leading != null) ...[leading!, const SizedBox(width: 8)],
@@ -338,10 +417,11 @@ class TopBar extends StatelessWidget {
 
 /// The caption, headline and line under it at the top of a page.
 class PageHead extends StatelessWidget {
-  const PageHead({super.key, required this.cap, required this.headline, this.trailing});
+  const PageHead({super.key, required this.cap, required this.headline, this.trailing, this.beside});
   final String cap;
   final Headline headline;
   final Widget? trailing;
+  final Widget? beside; // small controls right after the caption (Look back's previous / next)
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -349,7 +429,13 @@ class PageHead extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Cap(cap),
+              if (beside == null)
+                Cap(cap)
+              else
+                SizedBox(
+                  height: 24,
+                  child: Row(children: [Flexible(child: Cap(cap)), const SizedBox(width: 14), beside!]),
+                ),
               const SizedBox(height: 8),
               FittedBox(
                 fit: BoxFit.scaleDown,

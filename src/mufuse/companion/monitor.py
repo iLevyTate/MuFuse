@@ -7,7 +7,7 @@ carry numbers only; the window draws them and says the fixed words.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -53,8 +53,12 @@ def second_message(
     answer: QualityAnswer | None,
     usual: Mapping[str, tuple[float, float]] | None,
     sessions: int,
+    blinks: Sequence[float] = (),
 ) -> dict[str, Any]:
-    """The body of `monitor_second`: shares, contact, heart, and the usual range when ready."""
+    """The body of `monitor_second`: shares, contact, heart, and the usual range when ready.
+
+    `blinks` are when the blinks on the forehead of the last 10 s began, for Fit's "blink twice".
+    """
     v = frame.values
     contact = (
         {} if answer is None or answer.no_data else {c.sensor: c.state for c in answer.contact}
@@ -76,6 +80,7 @@ def second_message(
         "counted": COUNTED,
         "heart": {"bpm": _round(v.get("hr_bpm"), 1), "rmssd_ms": _round(v.get("rmssd_ms"), 1)},
         "blinks_per_min": _round(v.get("blinks_per_min"), 1),
+        "blinks": [round(float(b), 2) for b in blinks],
         "exponent": _round(v.get("exponent"), 3),
         "usual": None
         if usual is None

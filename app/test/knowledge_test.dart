@@ -65,7 +65,9 @@ void main() {
     expect(m.offerGb, '2.7');
     expect(m.fetching, isTrue);
     expect(m.progress, closeTo(1043 / 2741, 1e-9));
-    expect(m.progressText, '1043 of 2741 MB');
+    expect(m.progressText, '1.0 of 2.7 GB');
+    expect(m.offerTitle, 'Qwen3.5 4B'); // ux pass G4: the friendly name
+    expect(m.folder, isNotNull);
     expect(m.error, isNull);
     final done = ModelStatus.of({...example('model'), 'installed': 'a.gguf', 'fetching': false, 'progress': null, 'own': ['a.gguf', 'mine.gguf']});
     expect(done.installed, 'a.gguf');

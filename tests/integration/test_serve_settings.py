@@ -107,3 +107,11 @@ def test_the_pattern_and_model_examples_carry_a_row_and_progress() -> None:
     progress = _example("model")["progress"]
     assert set(progress) == {"file", "done_mb", "total_mb"}  # type: ignore[arg-type]
     assert serve.VERSION == 1
+
+
+def test_the_model_reply_names_the_models_folder(tmp_path: Path) -> None:
+    # Settings' "Open the models folder" (015 ux pass Se1) opens the folder the engine reads.
+    engine, _, _ = _engine(tmp_path, record=False)
+    reply = engine.command({"type": "model"})
+    assert reply["folder"] == str(serve.llm_dir())
+    engine.stop()

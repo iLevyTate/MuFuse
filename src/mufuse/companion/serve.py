@@ -272,6 +272,7 @@ class Engine:
             "installed": None if model is None else model.name,
             "offer": {"name": offer.name, "mb": offer.mb, "licence": offer.licence},
             "own": [p.name for p in own_models(llm_dir())],
+            "folder": str(llm_dir()),  # Settings opens it (015 ux pass Se1)
             "backend": self.store.setting("llm_backend"),
             "fetching": fetching,
             "progress": moving,
@@ -411,7 +412,8 @@ class Engine:
         for minute in self._minutes.add(frame):
             self.store.add_minute(self.session, minute)
         if self.monitoring():
-            body = second_message(frame, self._answer, self._usual, self._progress)
+            blinks = self._features.blinks(frame.t)
+            body = second_message(frame, self._answer, self._usual, self._progress, blinks)
             self.hub.publish(self._message("monitor_second", **body))
         self._frame = frame
         self._recent.append(frame)
