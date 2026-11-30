@@ -162,7 +162,7 @@ class StripBar extends StatelessWidget {
             textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: inkFaint, fontSize: 12.5),
+            style: TextStyle(color: caption, fontSize: 12.5),
           ),
         ),
         SizedBox(width: 8),
