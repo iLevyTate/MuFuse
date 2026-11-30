@@ -101,3 +101,10 @@ def test_monitor_messages_have_the_shape_of_their_examples(tmp_path: Path) -> No
     example = json.loads((EXAMPLES / "lookback.json").read_text(encoding="utf-8"))
     _same_shape({"v": reply["v"], "type": "lookback", **reply["lookback"]}, example)
     engine.stop()
+
+
+def test_the_window_can_read_the_knowledge_base(tmp_path: Path) -> None:
+    engine, _, _ = _engine(tmp_path, record=False)
+    notes = engine.command({"type": "notes"})["notes"]
+    assert {"alpha", "heart-rate", "blood-oxygen"} <= {n["id"] for n in notes}
+    engine.stop()

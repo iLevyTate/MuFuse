@@ -40,6 +40,7 @@ from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, 
 from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
+from mufuse.learn.notes import load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
 from mufuse.observe.ledger import counts, review
 from mufuse.observe.observations import ObservationDetector, ObservationEvent
@@ -541,6 +542,8 @@ class Engine:
                     self._raw, self._ppg, self._last_raw = [], [], -np.inf
                 self._monitor_until = now + MONITOR_LEASE_S if on else -np.inf
                 return self._message("ok", t=now, monitor=on)
+            if kind == "notes":  # the knowledge base for Learn and "What you're seeing" (015)
+                return self._message("ok", t=now, notes=[note_message(n) for n in load_notes()])
             if kind == "sessions":
                 rows = [
                     {"id": i, "started": a, "ended": b} for i, a, b, _ in self.store.sessions_full()

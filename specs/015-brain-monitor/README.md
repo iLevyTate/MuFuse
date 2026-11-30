@@ -249,7 +249,8 @@ map; built in stages.
 - [x] stage 2a: the engine side (features v2, minutes and the usual range, `monitor_raw`,
   `monitor_second`, `sessions`, `lookback`)
 - [ ] stage 2b: the monitor window (Live, Fit, Look back)
-- [ ] stage 3: knowledge base, Learn, Try it
+- [x] stage 3a: the knowledge base (`learn/notes/*.md`, `learn/notes.py`, the `notes` command)
+- [ ] stage 3b: Learn and Try it in the window
 - [ ] stage 4: local chat and model bench
 - [ ] stage 5: change prompt and patterns
 - [ ] stage 6: installer and first run

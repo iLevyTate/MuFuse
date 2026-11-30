@@ -90,6 +90,10 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `minutes` table) and "your usual range" is the 10th-90th percentile of minute medians from the
   last 14 sessions with 10 clean minutes, ready after 7 (separate from the half-hour z baseline).
   Features v2 adds delta (2-4 Hz) and gamma (30-40 Hz) shares and per-sensor shares.
+- `learn/` — 015 stage 3a: the knowledge base. `notes/*.md` (front matter: id, title, evidence tier,
+  series, keywords, moves_it, sources; plain body that must pass `chat/filter.py`), `notes.py`
+  (`load_notes`, `for_series`, `find` by keyword overlap, no embeddings). Feeds Learn, the window's
+  "What you're seeing" card (`notes` command) and, in stage 4, the chat.
 - `cli.py` — `devices / stream / record / inspect / features / serve / chat / timeline / journal /
   calendar / review / interpreters / breathe / exercise / quality / fnirs`; `banner.py` — header
   shown only on a TTY.
