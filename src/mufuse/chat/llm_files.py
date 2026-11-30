@@ -197,8 +197,20 @@ def installed_model(folder: Path, chosen: str | None) -> Path | None:
 SERVER_EXE = "llama-server.exe" if sys.platform == "win32" else "llama-server"
 
 
+def bundled_runtime_dir(backend: str) -> Path | None:
+    """The build the installer put beside the frozen engine (`<install>/runtime/<backend>`)."""
+    if not getattr(sys, "frozen", False):
+        return None
+    return Path(sys.executable).resolve().parent.parent / "runtime" / backend
+
+
 def server_binary(backend: str) -> Path:
-    return runtime_dir(backend) / SERVER_EXE
+    """A downloaded build first (it may be newer), else the one the installer shipped."""
+    downloaded = runtime_dir(backend) / SERVER_EXE
+    bundled = bundled_runtime_dir(backend)
+    if not downloaded.exists() and bundled is not None and (bundled / SERVER_EXE).exists():
+        return bundled / SERVER_EXE
+    return downloaded
 
 
 def available_backends(

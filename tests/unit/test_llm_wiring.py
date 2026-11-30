@@ -102,3 +102,28 @@ def test_the_engine_asks_the_local_model_first(home: Path, tmp_path: Path) -> No
     engine.store.set_setting("cloud", "on")
     assert [m.name.split(":")[0] for m in engine._chat_models()] == ["claude", "local", "ollama"]  # pyright: ignore[reportPrivateUsage]
     engine.stop()
+
+
+def test_the_installers_build_is_used_when_none_was_downloaded(
+    home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install = tmp_path / "install"
+    exe = install / "engine" / "mufuse-engine.exe"
+    exe.parent.mkdir(parents=True)
+    bundled = install / "runtime" / "vulkan" / llm_files.SERVER_EXE
+    bundled.parent.mkdir(parents=True)
+    bundled.write_bytes(b"exe")
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    monkeypatch.setattr("sys.executable", str(exe))
+    assert llm_files.server_binary("vulkan") == bundled.resolve()
+    assert llm_files.available_backends(None) == ["vulkan"]
+    downloaded = llm_files.runtime_dir("vulkan") / llm_files.SERVER_EXE
+    downloaded.parent.mkdir(parents=True)
+    downloaded.write_bytes(b"exe")  # a downloaded build wins
+    assert (
+        llm_files.server_binary("vulkan") == llm_files.runtime_dir("vulkan") / llm_files.SERVER_EXE
+    )
+
+
+def test_outside_the_installer_there_is_no_bundled_build() -> None:
+    assert llm_files.bundled_runtime_dir("cpu") is None
