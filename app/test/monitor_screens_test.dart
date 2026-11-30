@@ -37,6 +37,7 @@ class FakeLink implements EngineLink {
 
 /// Writes what `boundary` shows now to build/screens/`name`.png.
 Future<void> capture(WidgetTester tester, GlobalKey boundary, String name) async {
+  await tester.pump(const Duration(milliseconds: 400)); // buttons that changed finish their colour change
   expect(tester.takeException(), isNull);
   await tester.runAsync(() async {
     final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -47,7 +48,15 @@ Future<void> capture(WidgetTester tester, GlobalKey boundary, String name) async
   });
 }
 
-Future<void> shoot(WidgetTester tester, String name, MonitorState state, MonitorTab tab, {LiveView live = LiveView.overview, Size size = const Size(1280, 830)}) async {
+Future<void> shoot(
+  WidgetTester tester,
+  String name,
+  MonitorState state,
+  MonitorTab tab, {
+  LiveView live = LiveView.overview,
+  Size size = const Size(1280, 830),
+  bool engineRunning = true,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -56,7 +65,7 @@ Future<void> shoot(WidgetTester tester, String name, MonitorState state, Monitor
     theme: stripTheme(),
     home: RepaintBoundary(
       key: boundary,
-      child: MonitorView(state: state, engineRunning: true, tab: tab, live: live, onMark: (_) async => null),
+      child: MonitorView(state: state, engineRunning: engineRunning, tab: tab, live: live, onMark: (_) async => null),
     ),
   ));
   await tester.pump();
@@ -71,8 +80,17 @@ void main() {
     patterns: () => Patterns.of(example('patterns')),
   );
   final fitting = replayedState(sessions: 2, usual: false, contact: const {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good', 'TP10': 'settling'});
+  final ready = replayedState(sessions: 2, usual: false, gap: false); // both forehead sensors clean for 10 s
+  // the engine there but nothing from the headband yet, and no engine at all (ux pass G5)
+  final waiting = reduceMonitor(const MonitorState(), example('hello'));
 
   testWidgets('live overview', (t) => shoot(t, 'live-overview', state, MonitorTab.live));
+  testWidgets('fit, ready', (t) => shoot(t, 'fit-ready', ready, MonitorTab.fit));
+  testWidgets('fit at 1024, ready', (t) => shoot(t, 'fit-ready-1024', ready, MonitorTab.fit, size: const Size(1024, 768)));
+  testWidgets('live overview, waiting', (t) => shoot(t, 'live-overview-waiting', waiting, MonitorTab.live));
+  testWidgets('live signals, waiting', (t) => shoot(t, 'live-signals-waiting', waiting, MonitorTab.live, live: LiveView.signals));
+  testWidgets('fit, waiting', (t) => shoot(t, 'fit-waiting', waiting, MonitorTab.fit));
+  testWidgets('live signals, no engine', (t) => shoot(t, 'live-signals-no-engine', const MonitorState(), MonitorTab.live, live: LiveView.signals, engineRunning: false));
   testWidgets('live signals', (t) => shoot(t, 'live-signals', state, MonitorTab.live, live: LiveView.signals));
   testWidgets('fit', (t) => shoot(t, 'fit', fitting, MonitorTab.fit));
   testWidgets('look back', (t) => shoot(t, 'look-back', state, MonitorTab.lookBack));
@@ -99,9 +117,25 @@ void main() {
       await capture(tester, boundary, 'try-it-eyes-result$suffix');
     });
 
-    testWidgets('first run: the chat model downloading$suffix', (tester) async {
+    testWidgets('try it: eyes closed vs open, the guess and a result with no rise$suffix', (tester) async {
       final boundary = GlobalKey();
-      final rig = Rig(replayedState().copyWith(model: () => ModelStatus.of(example('model'))), firstRun: true);
+      final rig = Rig(replayedState());
+      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
+      await capture(tester, boundary, 'try-it-eyes-predict$suffix');
+      await tester.tap(find.byKey(const Key('guess-rise')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('try-start')));
+      await tester.pump();
+      for (var k = 1; k <= 120; k++) {
+        await rig.second(tester, now + k, alpha: k > 20 && k <= 40 ? .27 : .25); // round 1 only
+      }
+      await capture(tester, boundary, 'try-it-eyes-small-result$suffix');
+    });
+
+    testWidgets('first run: every page, the model before and during its download$suffix', (tester) async {
+      final boundary = GlobalKey();
+      final offer = ModelStatus.of({...example('model'), 'fetching': false, 'progress': null});
+      final rig = Rig(replayedState().copyWith(model: () => offer), firstRun: true);
       await rig.pump(tester, size: size, boundary: boundary);
       await capture(tester, boundary, 'first-run-welcome$suffix');
       await tester.tap(find.byKey(const Key('first-run-next')));
@@ -110,9 +144,25 @@ void main() {
       await tester.tap(find.byKey(const Key('first-run-next')));
       await tester.pump();
       await capture(tester, boundary, 'first-run-model$suffix');
+      rig.state.value = rig.state.value.copyWith(model: () => ModelStatus.of(example('model')));
+      await tester.pump();
+      await capture(tester, boundary, 'first-run-model-downloading$suffix');
       await tester.tap(find.byKey(const Key('first-run-next')));
       await tester.pump();
-      await capture(tester, boundary, 'first-run-headband$suffix');
+      await capture(tester, boundary, 'first-run-headband$suffix'); // found
+    });
+
+    testWidgets('first run: the headband looked for, then not found$suffix', (tester) async {
+      final boundary = GlobalKey();
+      final rig = Rig(replayedState().copyWith(link: 'reconnecting'), firstRun: true);
+      await rig.pump(tester, size: size, boundary: boundary);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byKey(const Key('first-run-next')));
+        await tester.pump();
+      }
+      await capture(tester, boundary, 'first-run-headband-looking$suffix');
+      await tester.pump(const Duration(seconds: 31));
+      await capture(tester, boundary, 'first-run-headband-not-found$suffix');
     });
 
     testWidgets('settings$suffix', (tester) async {
@@ -155,6 +205,7 @@ void main() {
               onSnooze: () {},
               onAnswer: (_, _, _) {},
               onTone: (_) {},
+              onNotNow: () {},
             ),
           ),
         ),

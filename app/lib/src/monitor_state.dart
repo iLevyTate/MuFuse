@@ -102,7 +102,8 @@ class Second {
     this.counted = forehead,
     this.bpm,
     this.rmssd,
-    this.blinks,
+    this.blinkRate,
+    this.blinkTimes = const [],
     this.words = const {},
   });
 
@@ -111,8 +112,9 @@ class Second {
         {for (final e in ((raw as Map?) ?? const {}).entries) '${e.key}': _num(e.value)};
     final sensors = (m['sensors'] as Map?) ?? const {};
     final heart = (m['heart'] as Map?) ?? const {};
+    final t = _num(m['t']) ?? 0;
     return Second(
-      t: _num(m['t']) ?? 0,
+      t: t,
       shares: numbers(m['shares']),
       perSensor: {
         for (final e in sensors.entries)
@@ -122,7 +124,12 @@ class Second {
       counted: [for (final s in (m['counted'] as List? ?? forehead)) if (isCounted('$s')) '$s'],
       bpm: _num(heart['bpm']),
       rmssd: _num(heart['rmssd_ms']),
-      blinks: _num(m['blinks_per_min']),
+      blinkRate: _num(m['blinks_per_min']),
+      // only the last 10 s are the engine's to say, whatever a message holds
+      blinkTimes: [
+        for (final b in (m['blinks'] as List? ?? const []))
+          if (b is num && b > t - 10 && b <= t) b.toDouble(),
+      ],
       words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
     );
   }
@@ -134,7 +141,8 @@ class Second {
   final List<String> counted;
   final double? bpm;
   final double? rmssd;
-  final double? blinks;
+  final double? blinkRate; // per minute
+  final List<double> blinkTimes; // when the forehead blinks of the last 10 s began (Fit, ux pass Fi2)
   final Map<String, String> words; // the engine's word against the usual range, per series
 
   /// Reading: shares were made and every counted sensor is good. The ears never decide it.
@@ -318,6 +326,7 @@ class ModelStatus {
     this.doneMb = 0,
     this.totalMb = 0,
     this.error,
+    this.folder,
   });
 
   factory ModelStatus.of(Map<String, dynamic> m) {
@@ -334,6 +343,7 @@ class ModelStatus {
       doneMb: (moving?['done_mb'] as num?)?.toInt() ?? 0,
       totalMb: (moving?['total_mb'] as num?)?.toInt() ?? 0,
       error: m['error'] as String?,
+      folder: m['folder'] as String?,
     );
   }
 
@@ -347,14 +357,34 @@ class ModelStatus {
   final int doneMb;
   final int totalMb;
   final String? error;
+  final String? folder; // the models folder, for Settings to open
 
   /// "2.5": the offered model's size in GB, for "about 2.5 GB".
-  String get offerGb => (offerMb / 1000).toStringAsFixed(1);
+  String get offerGb => gigabytes(offerMb);
+
+  /// The offered model as a person would name it: "Qwen3.5 4B".
+  String get offerTitle => modelName(offerName);
 
   /// How far the download has come, 0 to 1; null when nothing is coming down.
   double? get progress => file == null || totalMb <= 0 ? null : (doneMb / totalMb).clamp(0.0, 1.0);
 
-  String get progressText => '$doneMb of $totalMb MB';
+  String get progressText => '${gigabytes(doneMb)} of ${gigabytes(totalMb)} GB';
+}
+
+/// Megabytes as gigabytes with one decimal: 2741 → "2.7".
+String gigabytes(int mb) => (mb / 1000).toStringAsFixed(1);
+
+/// A friendly name for a model file (ux pass G4): the quantisation tag and the
+/// extension go, an organisation prefix repeated in the name goes, separators become spaces.
+/// "Qwen3.5-4B-Q4_K_M.gguf" → "Qwen3.5 4B"; "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf" →
+/// "Qwen3 4B Instruct 2507".
+String modelName(String file) {
+  var name = file.replaceFirst(RegExp(r'\.gguf$', caseSensitive: false), '');
+  name = name.replaceFirst(RegExp(r'[-._](I?Q\d[\w]*|F16|F32|BF16)$', caseSensitive: false), '');
+  final org = RegExp(r'^([A-Za-z]+)_(.+)$').firstMatch(name);
+  if (org != null && org.group(2)!.toLowerCase().startsWith(org.group(1)!.toLowerCase())) name = org.group(2)!;
+  name = name.replaceAll(RegExp(r'[-_]+'), ' ').trim();
+  return name.isEmpty ? file : name;
 }
 
 /// The headline over Live: a lead, the words that carry the comparison, and the rest.
@@ -468,12 +498,19 @@ class MonitorState {
   /// Ready to start: both forehead sensors read well for 10 seconds in a row.
   bool get fitted => goodStreak >= 10;
 
+  /// Blinks the engine found on the forehead in the last 10 s (Fit's "blink twice").
+  int get blinksSeen => last?.blinkTimes.length ?? 0;
+
+  /// Clean minutes of this session so far: its forehead seconds with a reading, by the engine's
+  /// minutes. A session counts towards the usual range once it has 10 (features/usual.py).
+  int get cleanMinutes => (current?.minutes.fold<int>(0, (a, m) => a + m.nGood) ?? 0) ~/ 60;
+
   static const _rank = {'none': 0, 'noisy': 1, 'settling': 2, 'good': 3};
 
   /// The headline on Fit: the forehead sensor to fix first, or that the reading is ready.
   Headline get fitHeadline {
     const more = 'Ready when both forehead sensors read well for 10 seconds in a row.';
-    if (fitted) return const Headline('', 'Both forehead sensors are reading', '.', 'Start when you are ready.');
+    if (fitted) return const Headline('', 'Ready', '. Both forehead sensors are reading.', 'Start when you are ready.');
     final worst = forehead.reduce((a, b) => (_rank[contact(a)] ?? -1) <= (_rank[contact(b)] ?? -1) ? a : b);
     return switch (contact(worst)) {
       null => const Headline('', 'Waiting for a reading', '.', more),

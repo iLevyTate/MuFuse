@@ -6,14 +6,23 @@ import 'package:flutter/material.dart';
 
 import 'monitor_paint.dart';
 import 'monitor_parts.dart';
+import 'monitor_try.dart' show Experiment;
 import 'notes.dart';
 import 'theme.dart';
 
+/// The notes whose measure Live › Signals shows: they end in "See it live ›" (ux pass Le3).
+const onLive = {'alpha', 'beta', 'theta', 'delta', 'gamma', 'heart-rate', 'beat-to-beat', 'blood-oxygen'};
+
+/// The notes with an experiment of their own: they end in "Try it ›".
+const triedBy = {'alpha': Experiment.eyes, 'heartbeat-counting': Experiment.heart, 'not-your-brain': Experiment.tour};
+
 class LearnPage extends StatefulWidget {
-  const LearnPage({super.key, required this.notes, this.connected = true, this.initial = 'alpha'});
+  const LearnPage({super.key, required this.notes, this.connected = true, this.initial = 'alpha', this.onSeeLive, this.onTry});
   final List<Note> notes;
   final bool connected;
   final String initial; // the note shown first
+  final VoidCallback? onSeeLive;
+  final ValueChanged<Experiment>? onTry;
 
   @override
   State<LearnPage> createState() => _LearnPageState();
@@ -26,12 +35,7 @@ class _LearnPageState extends State<LearnPage> {
   Widget build(BuildContext context) {
     final notes = widget.notes;
     if (notes.isEmpty) {
-      return Center(
-        child: Text(
-          widget.connected ? 'Reading the notes…' : 'The notes come from the engine. Start it to read them.',
-          style: const TextStyle(fontSize: 15, color: inkSoft),
-        ),
-      );
+      return WaitLine(widget.connected ? 'Reading the notes…' : 'The notes come from the engine. $noEngineText');
     }
     final note = noteById(notes, _shown) ?? notes.first;
     return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -52,13 +56,16 @@ class _LearnPageState extends State<LearnPage> {
         ),
       ),
       const SizedBox(width: 24),
-      Expanded(child: NoteView(note: note)),
+      Expanded(
+        child: NoteView(
+          note: note,
+          onSeeLive: onLive.contains(note.id) ? widget.onSeeLive : null,
+          onTry: triedBy[note.id] == null || widget.onTry == null ? null : () => widget.onTry!(triedBy[note.id]!),
+        ),
+      ),
     ]);
   }
 }
-
-/// The measures a note explains, as the engine names them.
-String seriesLine(Note n) => n.series.join(' · ');
 
 class _NoteTile extends StatelessWidget {
   const _NoteTile({required this.note, required this.selected, required this.onTap});
@@ -82,25 +89,27 @@ class _NoteTile extends StatelessWidget {
               border: Border.all(color: selected ? paper(.12) : Colors.transparent),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(
-                  child: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
-                ),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // two lines for a long title, never cut short (ux pass Le2)
+                Expanded(child: Text(note.title, maxLines: 2, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.3))),
                 const SizedBox(width: 8),
                 Tier(note.tier, kind: tierKind(note.tier)),
               ]),
               const SizedBox(height: 3),
-              Text(seriesLine(note), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: mono, fontSize: 10.5, color: caption)),
+              Text(seriesLine(note), maxLines: 2, style: const TextStyle(fontSize: 11.5, color: caption, height: 1.35)),
             ]),
           ),
         ),
       );
 }
 
-/// One note: its tier, title, text, what else moves the measure, and where it comes from.
+/// One note: its tier, title, text, what else moves the measure, where it comes from, and the
+/// way to see it live or try it.
 class NoteView extends StatelessWidget {
-  const NoteView({super.key, required this.note});
+  const NoteView({super.key, required this.note, this.onSeeLive, this.onTry});
   final Note note;
+  final VoidCallback? onSeeLive;
+  final VoidCallback? onTry;
 
   @override
   Widget build(BuildContext context) => MCard(
@@ -115,7 +124,7 @@ class NoteView extends StatelessWidget {
             const SizedBox(height: 10),
             Text(note.title, key: const Key('note-title'), style: const TextStyle(fontSize: 27, letterSpacing: -.3, height: 1.25)),
             const SizedBox(height: 4),
-            Text('explains ${seriesLine(note)}', style: const TextStyle(fontFamily: mono, fontSize: 11, color: caption)),
+            Text(seriesLine(note), key: const Key('note-from'), style: const TextStyle(fontSize: 12.5, color: caption)),
             const SizedBox(height: 14),
             for (final p in note.paragraphs) ...[
               ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: Text(p, style: bodyText.copyWith(fontSize: 14.5))),
@@ -129,6 +138,13 @@ class NoteView extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 680),
                 child: Text(sentence(note.movesIt), key: const Key('moves-it'), style: const TextStyle(fontSize: 13.5, height: 1.55, color: inkSoft)),
               ),
+            ],
+            if (onSeeLive != null || onTry != null) ...[
+              const SizedBox(height: 16),
+              Wrap(spacing: 10, runSpacing: 8, children: [
+                if (onSeeLive != null) MButton('See it live ›', key: const Key('see-live'), onPressed: onSeeLive),
+                if (onTry != null) MButton('Try it ›', key: const Key('try-it'), onPressed: onTry),
+              ]),
             ],
             if (note.sources.isNotEmpty) ...[
               const SizedBox(height: 18),

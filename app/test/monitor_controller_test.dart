@@ -218,7 +218,7 @@ void moreTests() {
     await settle();
     c.watchModel(true);
     await settle();
-    expect(c.state.model!.progressText, '1043 of 2741 MB');
+    expect(c.state.model!.progressText, '1.0 of 2.7 GB');
     final poll = timers.lastWhere((t) => t.period == const Duration(seconds: 1));
     poll.fire();
     poll.fire();

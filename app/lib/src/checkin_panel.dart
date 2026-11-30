@@ -8,12 +8,13 @@ import 'theme.dart';
 const ownWords = 'own words';
 
 class CheckinPanel extends StatefulWidget {
-  const CheckinPanel({super.key, required this.checkin, required this.onAnswer, this.tone = true, this.onTone});
+  const CheckinPanel({super.key, required this.checkin, required this.onAnswer, this.tone = true, this.onTone, this.onNotNow});
 
   final CheckinView checkin;
   final void Function(int id, String answer, String? text) onAnswer;
   final bool tone; // the soft tone that comes with a change prompt
   final void Function(bool on)? onTone;
+  final VoidCallback? onNotNow; // snooze check-ins and close the prompt (ux pass St2)
 
   @override
   State<CheckinPanel> createState() => _CheckinPanelState();
@@ -55,11 +56,35 @@ class _CheckinPanelState extends State<CheckinPanel> {
               child: Text(c.prompt!, key: const Key('prompt'), style: const TextStyle(color: Color(0xFFCDC5B6), fontSize: 14, height: 1.4)),
             ),
             const SizedBox(width: 12),
-            const Text('tone', style: TextStyle(fontFamily: mono, fontSize: 11, color: caption)),
-            Transform.scale(
-              scale: 0.7,
-              child: Switch(key: const Key('tone-switch'), value: widget.tone, onChanged: widget.onTone),
+            // the tone as a small speaker that says what it does (ux pass St1)
+            IconButton(
+              key: const Key('tone-switch'),
+              onPressed: widget.onTone == null ? null : () => widget.onTone!(!widget.tone),
+              tooltip: 'Sound with change prompts',
+              isSelected: widget.tone,
+              icon: const Icon(Icons.volume_off_outlined, size: 17),
+              selectedIcon: const Icon(Icons.volume_up_outlined, size: 17),
+              style: IconButton.styleFrom(
+                foregroundColor: inkSoft,
+                fixedSize: const Size(30, 30),
+                minimumSize: const Size(30, 30),
+                padding: EdgeInsets.zero,
+              ),
             ),
+            if (widget.onNotNow != null) ...[
+              const SizedBox(width: 4),
+              TextButton(
+                key: const Key('not-now'),
+                onPressed: widget.onNotNow,
+                style: TextButton.styleFrom(
+                  foregroundColor: inkSoft,
+                  textStyle: const TextStyle(fontFamily: sans, fontSize: 13),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(0, 30),
+                ),
+                child: const Text('Not now'),
+              ),
+            ],
           ]),
           const SizedBox(height: 8),
         ],

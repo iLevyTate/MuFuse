@@ -220,7 +220,8 @@ void main() {
     s = reduceMonitor(s, second(112, contact: {'AF7': 'good', 'AF8': 'good'}));
     s = reduceMonitor(s, second(113, contact: {'AF7': 'good', 'AF8': 'good'}));
     expect(s.fitted, isTrue);
-    expect(s.fitHeadline.text, 'Both forehead sensors are reading.');
+    expect(s.fitHeadline.text, 'Ready. Both forehead sensors are reading.'); // ux pass Fi3
+    expect(s.fitHeadline.emphasis, 'Ready');
   });
 
   test('Fit names the forehead sensor that is not reading cleanly yet', () {

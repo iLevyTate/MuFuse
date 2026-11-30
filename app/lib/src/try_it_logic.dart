@@ -99,6 +99,17 @@ String eyesSummary(List<Round> rounds) {
   return 'Alpha share was higher with eyes closed in $higher of $of.';
 }
 
+/// The line under the result when closed was not higher in most rounds: at the forehead that is
+/// a common answer, not a failure. Public Muse data has alpha share rising only about 1.1 times
+/// with the eyes closed at AF7/AF8, and in 18 of 63 sessions (016's rhythm check). Null otherwise.
+String? eyesCommon(List<Round> rounds) {
+  final compared = rounds.where((r) => r.compared).toList();
+  if (compared.isEmpty) return null;
+  final higher = compared.where((r) => r.closedHigher).length;
+  if (higher * 2 > compared.length) return null;
+  return 'At the forehead that is common: the rise is strongest at the back of the head.';
+}
+
 /// Count your heartbeat: one stretch of `span` seconds, collecting the heart rate.
 TimedRun heartRun(double start, {double span = 30}) => TimedRun([Block('count', start, start + span)], (s) => s.bpm);
 

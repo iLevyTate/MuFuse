@@ -63,6 +63,7 @@ Widget host(StripController c) => MaterialApp(
             onAsk: c.ask,
             onCloud: c.setCloud,
             onTone: c.setTone,
+            onNotNow: c.notNow,
           ),
         ),
       ),
@@ -171,12 +172,13 @@ void main() {
     expect(tester.getRect(find.text(prompt)).bottom, lessThanOrEqualTo(tester.getRect(find.text(question)).top));
     expect(find.byType(OutlinedButton), findsNWidgets((example('checkin')['answers'] as List).length)); // the answers as before
     final tone = find.byKey(const Key('tone-switch'));
-    expect(tester.widget<Switch>(tone).value, isTrue); // from hello
+    expect(tester.widget<IconButton>(tone).isSelected, isTrue); // from hello
+    expect(tester.widget<IconButton>(tone).tooltip, 'Sound with change prompts'); // ux pass St1
     await tester.tap(tone);
     await tester.pump();
     await tester.pump();
     expect(link.sent.last, {'type': 'tone', 'on': false});
-    expect(tester.widget<Switch>(tone).value, isFalse);
+    expect(tester.widget<IconButton>(tone).isSelected, isFalse);
     expect(tester.takeException(), isNull);
 
     link.messages.add({...example('checkin'), 'id': 2}); // a random one: no prompt, no switch
@@ -184,6 +186,49 @@ void main() {
     await tester.pump();
     expect(find.text(prompt), findsNothing);
     expect(find.byKey(const Key('tone-switch')), findsNothing);
+    c.dispose();
+    await link.messages.close();
+    await tester.pump();
+  });
+
+  testWidgets('St2: "Not now" on a change prompt snoozes check-ins and closes the panel', (tester) async {
+    final link = FakeLink();
+    final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link);
+    unawaited(c.run());
+    await tester.pumpWidget(host(c));
+    link.messages
+      ..add(example('hello'))
+      ..add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}})
+      ..add({...example('checkin'), 'source': 'shift', 'prompt': 'Alpha has been higher than your last half hour.'});
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('checkin')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('not-now')));
+    await tester.pump();
+    await tester.pump();
+    expect(link.sent.last, {'type': 'snooze'});
+    expect(find.byKey(const Key('checkin')), findsNothing);
+    link.messages.add({...example('status'), 'open_checkin': example('checkin')['id']}); // the engine lets it run out
+    await tester.pump();
+    expect(find.byKey(const Key('checkin')), findsNothing);
+    expect(tester.takeException(), isNull);
+    c.dispose();
+    await link.messages.close();
+    await tester.pump();
+  });
+
+  testWidgets('a random check-in has no "Not now": the bar keeps its snooze', (tester) async {
+    final link = FakeLink();
+    final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link);
+    unawaited(c.run());
+    await tester.pumpWidget(host(c));
+    link.messages
+      ..add(example('hello'))
+      ..add(example('checkin'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('checkin')), findsOneWidget);
+    expect(find.byKey(const Key('not-now')), findsNothing);
     c.dispose();
     await link.messages.close();
     await tester.pump();

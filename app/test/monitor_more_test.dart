@@ -27,7 +27,7 @@ void main() {
       final rig = Rig(replayedState());
       await rig.pump(tester, tab: MonitorTab.learn);
       expect(find.byKey(const Key('note-alpha')), findsOneWidget);
-      expect(find.text('alpha_share · af7_alpha_share · af8_alpha_share'), findsWidgets);
+      expect(find.text('Both forehead sensors · left forehead · right forehead'), findsWidgets); // ux pass Le1: no ids
       expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha share');
       for (final tier in ['Well established', 'Personal pattern', 'Experimental', 'Not shown']) {
         expect(find.text(tier), findsWidgets, reason: tier);
@@ -54,7 +54,7 @@ void main() {
     testWidgets('the list: three to start, three for later and not startable', (tester) async {
       final rig = Rig(replayedState());
       await rig.pump(tester, tab: MonitorTab.tryIt);
-      expect(find.text('Coming in a later update'), findsNWidgets(3));
+      expect(find.textContaining('coming in a later update'), findsNWidgets(3));
       await tester.tap(find.byKey(const Key('experiment-breathing')));
       await tester.pump();
       expect(find.text('EYES CLOSED VS OPEN · WELL ESTABLISHED'), findsOneWidget);
@@ -135,7 +135,8 @@ void main() {
       expect(find.textContaining('Much of what the forehead sensors pick up is not the brain'), findsOneWidget);
       await tester.tap(find.byKey(const Key('try-done')));
       await tester.pump();
-      expect(find.text('1 min · what is not your brain · done'), findsOneWidget);
+      expect(find.byKey(const Key('done-today-tour')), findsOneWidget); // ux pass T3
+      expect(find.text('done today'), findsOneWidget);
     });
 
     testWidgets('count your heartbeat: 30 s, your count, the beats the headband saw and the gap', (tester) async {
@@ -211,7 +212,8 @@ void main() {
         find.text('When you answered “worry” after blink rate higher (n = 5): 3 of 5 times, +40 points against all your random check-ins.'),
         findsOneWidget,
       );
-      expect(find.text('Hypothesis'), findsNWidgets(2)); // the row's and the footnote's
+      expect(find.text('Hypothesis'), findsOneWidget); // the row's; the footnote keeps its sentence only (ux pass B4)
+      expect(find.text('Each one is a pattern to test, not a cause.'), findsOneWidget);
     });
 
     testWidgets('with none yet it says how many random check-ins are answered', (tester) async {
@@ -262,7 +264,7 @@ void main() {
       await rig.pump(tester);
       await tester.tap(find.byKey(const Key('settings')));
       await tester.pump();
-      expect(find.text('Downloading · 1043 of 2741 MB'), findsOneWidget);
+      expect(find.text('Downloading · 1.0 of 2.7 GB'), findsOneWidget);
     });
 
     testWidgets('Delete everything asks once, naming what goes; only the confirm sends it', (tester) async {
@@ -334,7 +336,7 @@ void main() {
       expect(rig.asked.fetches, 1);
       rig.state.value = rig.state.value.copyWith(model: () => ModelStatus.of(example('model')));
       await tester.pump();
-      expect(find.text('1043 of 2741 MB · it carries on while you continue'), findsOneWidget);
+      expect(find.text('1.0 of 2.7 GB · keeps going while you continue'), findsOneWidget);
       rig.state.value = rig.state.value.copyWith(
         model: () => ModelStatus.of({...example('model'), 'fetching': false, 'progress': null, 'error': 'checksum did not match'}),
       );

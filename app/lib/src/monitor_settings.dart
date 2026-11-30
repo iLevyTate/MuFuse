@@ -22,6 +22,7 @@ class MonitorActions {
     this.forget,
     this.finishFirstRun,
     this.showFirstRun,
+    this.openFolder,
   });
 
   final Future<String?> Function()? chime;
@@ -33,6 +34,7 @@ class MonitorActions {
   final Future<String?> Function()? forget;
   final VoidCallback? finishFirstRun;
   final VoidCallback? showFirstRun;
+  final void Function(String path)? openFolder; // in the system's file manager
 }
 
 /// What Delete everything removes, named in its one confirm (decision 5).
@@ -93,6 +95,8 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }
 
   Future<void> _delete() async {
+    // Cancel holds the focus, so Enter keeps everything; the delete is a plain ink outline, never
+    // the amber of a page's one primary action (ux pass Se3).
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -100,8 +104,8 @@ class _SettingsSheetState extends State<SettingsSheet> {
         title: const Text('Delete everything?', style: TextStyle(fontSize: 20, color: ink)),
         content: const SizedBox(width: 420, child: Text(deleteWhat, key: Key('delete-what'), style: bodyText)),
         actions: [
-          MButton('Cancel', ghost: true, onPressed: () => Navigator.of(context).pop(false)),
-          MButton('Delete everything', key: const Key('confirm-delete'), filled: true, onPressed: () => Navigator.of(context).pop(true)),
+          MButton('Cancel', key: const Key('cancel-delete'), autofocus: true, onPressed: () => Navigator.of(context).pop(false)),
+          MButton('Delete everything', key: const Key('confirm-delete'), strong: true, onPressed: () => Navigator.of(context).pop(true)),
         ],
       ),
     );
@@ -152,9 +156,17 @@ class _SettingsSheetState extends State<SettingsSheet> {
                       MButton(_exporting ? 'Exporting…' : 'Export', key: const Key('export'), onPressed: widget.connected && !_exporting ? _export : null),
                     ]),
                     if (_folder != null) ...[
-                      const SizedBox(height: 8),
+                      // where it went, and the way there (ux pass Se2)
+                      const SizedBox(height: 10),
                       const Text('Exported to', style: smallCaption),
+                      const SizedBox(height: 2),
                       SelectableText(_folder!, key: const Key('export-folder'), style: const TextStyle(fontFamily: mono, fontSize: 12, color: ink)),
+                      if (widget.actions.openFolder != null) ...[
+                        const SizedBox(height: 8),
+                        Row(children: [
+                          MButton('Open folder', key: const Key('open-export'), ghost: true, onPressed: () => widget.actions.openFolder!(_folder!)),
+                        ]),
+                      ],
                     ],
                     if (_exportError != null) ...[const SizedBox(height: 8), Text('Export did not finish: $_exportError', style: smallCaption)],
                   ]),
@@ -177,7 +189,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     ),
                     const SizedBox(height: 10),
                     Row(children: [
-                      MButton('Delete everything…', key: const Key('delete-everything'), onPressed: widget.connected ? _delete : null),
+                      MButton('Delete everything…', key: const Key('delete-everything'), strong: true, onPressed: widget.connected ? _delete : null),
                     ]),
                     if (!widget.connected) ...[
                       const SizedBox(height: 6),
@@ -202,14 +214,17 @@ class _SettingsSheetState extends State<SettingsSheet> {
       ]);
     }
     final progress = m.progress;
+    final installed = m.installed;
+    // friendly names first; the file names small, where they help (ux pass G4, Se1)
     return _section('Chat model', [
       Text(
-        m.installed == null ? 'No chat model installed yet. Chat answers from its notes until one is.' : 'In use: ${m.installed}',
+        installed == null ? 'No chat model installed yet. Chat answers from its notes until one is.' : 'In use: ${modelName(installed)}',
         key: const Key('model-installed'),
         style: const TextStyle(fontSize: 13.5, height: 1.45),
       ),
+      if (installed != null) Text(installed, style: const TextStyle(fontFamily: mono, fontSize: minMono, color: caption)),
       const SizedBox(height: 8),
-      Text('Offered: ${m.offerName} · about ${m.offerGb} GB · ${m.licence}', style: smallCaption),
+      Text('Offered: ${m.offerTitle} · about ${m.offerGb} GB · ${m.licence}', key: const Key('model-offer'), style: smallCaption),
       if (m.fetching) ...[
         const SizedBox(height: 10),
         ThinBar(progress ?? 0),
@@ -223,23 +238,32 @@ class _SettingsSheetState extends State<SettingsSheet> {
         const SizedBox(height: 6),
         Text('The download stopped: ${m.error ?? _modelError}', style: const TextStyle(fontSize: 12, color: inkSoft)),
       ],
-      if (m.own.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        const Cap('In the models folder'),
-        for (final file in m.own)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(children: [
-              Expanded(child: Text(file, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: mono, fontSize: 12))),
-              const SizedBox(width: 8),
-              m.installed == file
-                  ? const Text('in use', style: smallCaption)
-                  : MButton('Use', key: Key('use-$file'), ghost: true, onPressed: () => unawaited(_use(file))),
-            ]),
-          ),
-        const SizedBox(height: 6),
-        const Text('Any .gguf file you put in the models folder is listed here, with the same rules.', style: smallCaption),
-      ],
+      const SizedBox(height: 12),
+      Row(children: [
+        const Expanded(child: Cap('In the models folder')),
+        if (m.folder != null && widget.actions.openFolder != null)
+          MButton('Open the models folder', key: const Key('open-models'), ghost: true, small: true, onPressed: () => widget.actions.openFolder!(m.folder!)),
+      ]),
+      if (m.own.isEmpty)
+        const Padding(padding: EdgeInsets.only(top: 6), child: Text('Nothing there yet.', style: smallCaption)),
+      for (final file in m.own)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(modelName(file), key: Key('own-$file'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                Text(file, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: mono, fontSize: minMono, color: caption)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            m.installed == file
+                ? const Text('in use', style: smallCaption)
+                : MButton('Use', key: Key('use-$file'), ghost: true, onPressed: () => unawaited(_use(file))),
+          ]),
+        ),
+      const SizedBox(height: 6),
+      const Text('Any .gguf file you put in the models folder is listed here, with the same rules.', style: smallCaption),
     ]);
   }
 }

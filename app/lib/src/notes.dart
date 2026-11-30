@@ -63,6 +63,42 @@ Note? noteFor(List<Note> notes, String series) {
   return null;
 }
 
+/// Where a measure comes from, in words (ux pass G4, Le1): never the engine's series ids.
+String seriesName(String id) {
+  if (id.startsWith('af7_')) return 'left forehead';
+  if (id.startsWith('af8_')) return 'right forehead';
+  if (id.endsWith('_share') || id == 'exponent') return 'both forehead sensors';
+  return switch (id) {
+    'hr_bpm' || 'rmssd_ms' => 'heart (from the light)',
+    'blinks_per_min' => 'blinks (both forehead sensors)',
+    'hbo' || 'hbr' => 'the light on the forehead',
+    'tp9' => 'behind the left ear',
+    'tp10' => 'behind the right ear',
+    'interoception' => 'your own count against the heart',
+    'limits' => 'every reading',
+    'quality' => 'signal quality',
+    'usual' => 'every comparison',
+    _ => id.replaceAll('_', ' '),
+  };
+}
+
+/// The places a note's measures come from, each once: "Both forehead sensors · left forehead ·
+/// right forehead".
+String seriesLine(Note n) {
+  final names = <String>[];
+  for (final s in n.series) {
+    final name = seriesName(s);
+    if (!names.contains(name)) names.add(name);
+  }
+  final line = names.join(' · ');
+  return line.isEmpty ? line : line[0].toUpperCase() + line.substring(1);
+}
+
+/// The sentences of `text`, in order: a stop, a question or an exclamation mark, then a space and
+/// a capital or a digit.
+List<String> sentences(String text) =>
+    [for (final s in text.trim().split(RegExp(r'(?<=[.!?])\s+(?=[A-Z0-9“"])'))) if (s.isNotEmpty) s];
+
 /// The note for "What you're seeing": the measure that moved most recently, else alpha share.
 Note? seeingNote(List<Note> notes, List<ObservationSeen> observations) {
   final latest = [...observations]..sort((a, b) => b.start.compareTo(a.start));

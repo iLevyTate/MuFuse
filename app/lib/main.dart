@@ -73,6 +73,7 @@ class StripApp extends StatelessWidget {
               onCloud: controller.setCloud,
               onTone: controller.setTone,
               onMonitor: onMonitor,
+              onNotNow: controller.notNow,
             ),
           ),
         ),

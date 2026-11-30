@@ -173,13 +173,17 @@ double drawText(Canvas canvas, String text, Offset at, TextStyle style, {Anchor 
 double textWidth(String text, TextStyle style) =>
     (TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout()).width;
 
-/// Small mono text on charts ("−2:00", "AF7").
-TextStyle chartMono(double size, [Color colour = caption]) =>
-    TextStyle(fontFamily: mono, fontSize: size, color: colour, height: 1);
+/// Small mono text on charts ("−2:00", "AF7"); never under 10.5 px (ux pass G3).
+TextStyle chartMono(double size, [Color colour = caption]) {
+  assert(size >= 10.5, 'mono captions are at least 10.5 px');
+  return TextStyle(fontFamily: mono, fontSize: size, color: colour, height: 1);
+}
 
-/// Small sans text on charts ("your usual alpha").
-TextStyle chartSans(double size, [Color colour = inkSoft, FontWeight weight = FontWeight.w400]) =>
-    TextStyle(fontFamily: sans, fontSize: size, color: colour, fontWeight: weight, height: 1);
+/// Small sans text on charts ("your usual alpha"); never under 11 px (ux pass G3).
+TextStyle chartSans(double size, [Color colour = inkSoft, FontWeight weight = FontWeight.w400]) {
+  assert(size >= 11, 'sans captions are at least 11 px');
+  return TextStyle(fontFamily: sans, fontSize: size, color: colour, fontWeight: weight, height: 1);
+}
 
 /// Runs of indices where `keep` holds, so a line can be broken where there was no reading.
 List<List<int>> runs(int n, bool Function(int i) keep) {

@@ -3,6 +3,8 @@
 // state in, callbacks out; the controller (monitor_controller.dart) holds the connection and the
 // lease.
 
+import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -62,6 +64,10 @@ class _MonitorViewState extends State<MonitorView> {
   late LiveView _live = widget.live;
   double? _fitSince; // the engine clock when Fit was opened
   bool _settings = false;
+  String _note = 'alpha'; // the note Learn opens on
+  Experiment _experiment = Experiment.eyes; // the experiment Try it opens on
+  int _tryOpened = 0; // a new Try it page each time a link opens one
+  final _tried = <Experiment, DateTime>{}; // when each experiment was last done
 
   @override
   void initState() {
@@ -89,8 +95,36 @@ class _MonitorViewState extends State<MonitorView> {
     if (tab == MonitorTab.lookBack) widget.onOpenLookback?.call();
   }
 
-  /// "Continue anyway" shows after 2 minutes on Fit, by the engine's clock.
-  bool get _showContinue => _fitSince != null && widget.state.now - _fitSince! >= 120;
+  /// Seconds on Fit so far, by the engine's clock: "Start anyway" waits 2 minutes.
+  double get _onFit => _fitSince == null ? 0 : widget.state.now - _fitSince!;
+
+  /// Learn, opened on `id` (Live's "Read more in Learn ›").
+  void _learn(String id) => setState(() {
+        _note = id;
+        _tab = MonitorTab.learn;
+      });
+
+  /// Live › Signals (Learn's "See it live ›").
+  void _seeLive() => setState(() {
+        _tab = MonitorTab.live;
+        _live = LiveView.signals;
+      });
+
+  /// Try it, opened on `e` (Learn's "Try it ›").
+  void _try(Experiment e) => setState(() {
+        _experiment = e;
+        _tryOpened++;
+        _tab = MonitorTab.tryIt;
+      });
+
+  /// The experiments done today, on this machine's calendar.
+  Set<Experiment> get _doneToday {
+    final now = DateTime.now();
+    return {
+      for (final e in _tried.entries)
+        if (e.value.year == now.year && e.value.month == now.month && e.value.day == now.day) e.key,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -180,26 +214,38 @@ class _MonitorViewState extends State<MonitorView> {
   }
 
   Widget _page(MonitorState s) => switch (_tab) {
-        MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), showContinue: _showContinue),
-        MonitorTab.lookBack => LookbackPage(lookback: s.shown, connected: widget.engineRunning, patterns: s.patterns),
-        MonitorTab.tryIt => TryItPage(state: s, connected: widget.engineRunning, onChime: widget.actions.chime),
-        MonitorTab.learn => LearnPage(notes: s.notes, connected: widget.engineRunning),
+        MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), onFit: _onFit),
+        MonitorTab.lookBack => LookbackPage(
+            lookback: s.shown,
+            connected: widget.engineRunning,
+            patterns: s.patterns,
+            onPrevious: widget.hasPrevious ? widget.onPrevious : null,
+            onNext: widget.hasNext ? widget.onNext : null,
+          ),
+        MonitorTab.tryIt => TryItPage(
+            key: ValueKey('try-$_tryOpened'),
+            state: s,
+            connected: widget.engineRunning,
+            onChime: widget.actions.chime,
+            initial: _experiment,
+            done: _doneToday,
+            onDone: (e) => setState(() => _tried[e] = DateTime.now()),
+          ),
+        MonitorTab.learn => LearnPage(
+            key: ValueKey('learn-$_note'),
+            notes: s.notes,
+            connected: widget.engineRunning,
+            initial: _note,
+            onSeeLive: _seeLive,
+            onTry: _try,
+          ),
         _ => _live == LiveView.overview
             ? LiveOverview(state: s, onMark: widget.onMark)
-            : LiveSignals(state: s, onMark: widget.onMark),
+            : LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn),
       };
 
+  /// The same pills on every tab (ux pass G1): the signal, recording, quiet; the gear follows.
   List<Widget> _status(MonitorState s) {
-    if (_tab == MonitorTab.lookBack) {
-      return [
-        MButton('‹ previous', ghost: true, onPressed: widget.hasPrevious ? widget.onPrevious : null),
-        MButton('next ›', ghost: true, onPressed: widget.hasNext ? widget.onNext : null),
-      ];
-    }
-    if (_tab == MonitorTab.fit) {
-      final on = widget.engineRunning && s.link == 'streaming';
-      return [StatusPill(widget.engineRunning ? (on ? 'Headband connected' : 'Headband not connected') : 'Engine not running')];
-    }
     final (text, colour) = signalPill(s, widget.engineRunning);
     return [
       StatusPill(text, dot: colour, glow: colour != inkFaint),
@@ -219,6 +265,16 @@ class _MonitorViewState extends State<MonitorView> {
   if (good == 2) return ('Forehead reading', scopeGreen);
   if (good == 1) return ('One forehead sensor reading', fairAmber);
   return ('No forehead reading', clipRed);
+}
+
+/// Opens `path` in the system's file manager, on its own; nothing happens without one.
+Future<void> openInFiles(String path) async {
+  final exe = Platform.isWindows ? 'explorer' : (Platform.isMacOS ? 'open' : 'xdg-open');
+  try {
+    await Process.start(exe, [path], mode: ProcessStartMode.detached);
+  } on ProcessException {
+    // no file manager to open it with; the path is shown and can be copied
+  }
 }
 
 /// The monitor window's app: started by the strip with `--monitor` (015 decision 13).
@@ -281,6 +337,7 @@ class _MonitorAppState extends State<MonitorApp> {
             forget: c.forget,
             finishFirstRun: c.finishFirstRun,
             showFirstRun: c.showFirstRun,
+            openFolder: (path) => unawaited(openInFiles(path)),
           ),
         ),
       ),

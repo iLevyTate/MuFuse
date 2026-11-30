@@ -66,6 +66,22 @@ void main() {
     final partial = eyesRun(0)..take([for (var t = 1.0; t <= 40; t++) sec(t, alpha: t <= 20 ? .2 : .3)]);
     expect(eyesSummary(roundsOf(partial)), 'Alpha share was higher with eyes closed in 1 of 1 round with a reading.');
     expect(eyesSummary(roundsOf(eyesRun(0))), 'No round had a reading in both blocks.');
+    // closed higher in most rounds: nothing more to say
+    expect(eyesCommon(rounds), isNull);
+    expect(eyesCommon(roundsOf(partial)), isNull);
+    expect(eyesCommon(roundsOf(eyesRun(0))), isNull);
+  });
+
+  test('a small or no rise at the forehead is called a common answer, not a failure', () {
+    // public Muse data: at AF7/AF8 closing the eyes rose alpha share in 18 of 63 sessions (016)
+    final run = eyesRun(0)
+      ..take([for (var t = 1.0; t <= 120; t++) sec(t, alpha: (t > 20 && t <= 40) ? .3 : .25)]); // round 1 only
+    final rounds = roundsOf(run);
+    expect(eyesSummary(rounds), 'Alpha share was higher with eyes closed in 1 of 3 rounds.');
+    expect(eyesCommon(rounds), 'At the forehead that is common: the rise is strongest at the back of the head.');
+    final none = eyesRun(0)..take([for (var t = 1.0; t <= 120; t++) sec(t, alpha: .25)]);
+    expect(eyesSummary(roundsOf(none)), 'Alpha share was higher with eyes closed in 0 of 3 rounds.');
+    expect(eyesCommon(roundsOf(none)), isNotNull);
   });
 
   test('the beats the headband saw are the mean heart rate over the 30 s, times a half', () {

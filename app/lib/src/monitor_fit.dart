@@ -36,11 +36,20 @@ const _fixes = {
   'TP10': 'Lift hair behind your right ear',
 };
 
+/// How long Fit waits before "Start anyway" (ux pass Fi3).
+const anywayAfter = 120.0;
+
+/// "1:23": seconds as minutes and seconds, rounded up.
+String minSec(double seconds) {
+  final s = seconds.ceil().clamp(0, 1 << 30);
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
 class FitPage extends StatelessWidget {
-  const FitPage({super.key, required this.state, required this.onStart, this.showContinue = false});
+  const FitPage({super.key, required this.state, required this.onStart, this.onFit = 0});
   final MonitorState state;
   final VoidCallback onStart;
-  final bool showContinue; // after 2 minutes on Fit
+  final double onFit; // seconds on Fit so far, by the engine's clock
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +71,7 @@ class FitPage extends StatelessWidget {
                       sensors: SensorMark.all(state.contact, word: fitWord),
                       labels: HeadLabels.leaders,
                       lit: pulse,
-                      note: 'nose at the top · ◆ light · ▢ light detectors (blood oxygen)',
+                      note: 'nose at the top · ◆ light · ▢ light detectors (pulse, blood oxygen)',
                     ),
                   ),
                 ),
@@ -76,44 +85,84 @@ class FitPage extends StatelessWidget {
       const SizedBox(width: 24),
       Expanded(
         flex: 492,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: SensorsCard(state: state)),
-          const SizedBox(height: 14),
-          UsualCard(progress: state.progress, ready: state.fitted, onStart: onStart, showContinue: showContinue),
-        ]),
+        // the cards hug their content (ux pass Fi4); the column scrolls only on a short window
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SensorsCard(state: state),
+            const SizedBox(height: 14),
+            UsualCard(
+              progress: state.progress,
+              ready: state.fitted,
+              onStart: onStart,
+              onFit: onFit,
+              cleanMinutes: state.cleanMinutes,
+            ),
+          ]),
+        ),
       ),
     ]);
   }
 }
 
-/// "Confirm by doing · blink twice": the forehead signal of the last 5 s.
+/// "Confirm by doing · blink twice": the forehead signal of the last 5 s, and a dot ticked for
+/// each blink the engine found on the forehead in the last 10 s (ux pass Fi2).
 class BlinkCard extends StatelessWidget {
   const BlinkCard({super.key, required this.state});
   final MonitorState state;
 
   @override
-  Widget build(BuildContext context) => MCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Cap('Confirm by doing · blink twice'),
-          const SizedBox(height: 4),
-          Expanded(
-            child: CustomPaint(
-              key: const Key('blink'),
-              size: Size.infinite,
-              painter: TracePainter(trace: state.eeg, channels: forehead, span: 5, microvolts: 80),
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Two spikes on both sides: the band is on the right way round and both forehead sensors pick you up.',
-            maxLines: 2,
-            style: TextStyle(fontSize: 12, color: inkSoft, height: 1.4),
-          ),
+  Widget build(BuildContext context) {
+    final seen = state.blinksSeen.clamp(0, 2);
+    final waiting = state.connected ? (state.eeg.isEmpty ? noSignalText : null) : noEngineText;
+    return MCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(child: Cap('Confirm by doing · blink twice')),
+          for (var i = 0; i < 2; i++) ...[_BlinkDot(seen: i < seen, key: Key('blink-dot-$i')), const SizedBox(width: 6)],
+          const SizedBox(width: 4),
+          Text('$seen of 2 seen', key: const Key('blinks-seen'), style: TextStyle(fontSize: 12, color: seen == 2 ? ink : caption)),
         ]),
+        const SizedBox(height: 4),
+        Expanded(
+          child: waiting != null
+              ? WaitLine(waiting)
+              : CustomPaint(
+                  key: const Key('blink'),
+                  size: Size.infinite,
+                  painter: TracePainter(trace: state.eeg, channels: forehead, span: 5, microvolts: 80),
+                ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Two spikes on both sides: the band is on the right way round and both forehead sensors pick you up.',
+          maxLines: 2,
+          style: TextStyle(fontSize: 12, color: inkSoft, height: 1.4),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A blink still to see (an empty ring) or seen (a drawn tick in a filled ring).
+class _BlinkDot extends StatelessWidget {
+  const _BlinkDot({super.key, required this.seen});
+  final bool seen;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: seen ? scopeGreen.withValues(alpha: .16) : null,
+          border: Border.all(color: seen ? scopeGreen : paper(.25), width: 1.2),
+        ),
+        child: seen ? const Center(child: GlyphMark(Glyph.tick, colour: scopeGreen, size: 9)) : null,
       );
 }
 
-/// "Each sensor · touching / reading", and what to try when it won't settle.
+/// "Each sensor · touching / reading", and what to try when it won't settle; the card is as
+/// tall as what it says (ux pass Fi4).
 class SensorsCard extends StatelessWidget {
   const SensorsCard({super.key, required this.state});
   final MonitorState state;
@@ -125,39 +174,34 @@ class SensorsCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Cap('Each sensor · touching / reading'),
         const SizedBox(height: 4),
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _sensor('AF7'),
-              _sensor('AF8'),
-              _row(
-                first: false,
-                glyph: GlyphMark(Glyph.square, colour: pulse ? scopeGreen : inkFaint, size: 10),
-                name: 'Light',
-                detail: Text(
-                  pulse ? '4 detectors · pulse visible' : '4 detectors · no pulse yet',
-                  style: const TextStyle(fontSize: 11.5, color: inkSoft),
-                ),
-                end: pulse ? const GlyphMark(Glyph.tick, colour: scopeGreen, size: 10) : const SizedBox.shrink(),
-              ),
-              _sensor('TP9'),
-              _sensor('TP10'),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                decoration: BoxDecoration(color: paper(.035), borderRadius: BorderRadius.circular(12)),
-                child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Cap("If it won't settle"),
-                  SizedBox(height: 6),
-                  Text(
-                    'Wipe the forehead with a damp cloth (no alcohol) · tuck hair away · snug the band, not tight · '
-                    'dim bright light behind you · wait 30–60 s after each change',
-                    style: TextStyle(fontSize: 12, color: inkSoft, height: 1.6),
-                  ),
-                ]),
-              ),
-            ]),
+        if (!state.connected) ...[const SizedBox(height: 6), const WaitLine(noEngineText, centre: false), const SizedBox(height: 6)],
+        _sensor('AF7'),
+        _sensor('AF8'),
+        _row(
+          first: false,
+          glyph: GlyphMark(Glyph.square, colour: pulse ? scopeGreen : inkFaint, size: 10),
+          name: 'Light',
+          detail: Text(
+            pulse ? '4 detectors · pulse visible' : '4 detectors · no pulse yet',
+            style: const TextStyle(fontSize: 11.5, color: inkSoft),
           ),
+          end: pulse ? const GlyphMark(Glyph.tick, colour: scopeGreen, size: 10) : const SizedBox.shrink(),
+        ),
+        _sensor('TP9'),
+        _sensor('TP10'),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(color: paper(.035), borderRadius: BorderRadius.circular(12)),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Cap("If it won't settle"),
+            SizedBox(height: 6),
+            Text(
+              'Wipe the forehead with a damp cloth (no alcohol) · tuck hair away · snug the band, not tight · '
+              'dim bright light behind you · wait 30–60 s after each change',
+              style: TextStyle(fontSize: 12, color: inkSoft, height: 1.5),
+            ),
+          ]),
         ),
       ]),
     );
@@ -192,13 +236,16 @@ class SensorsCard extends StatelessWidget {
       ),
       if (c != null && c != 'good') Text(_fixes[sensor]!, style: const TextStyle(fontSize: 12, color: fairAmber)),
     ]);
+    // a forehead sensor counts its clean seconds up to 10, then shows the tick (ux pass Fi1)
     final streak = state.streak(sensor);
     final Widget end = c == 'good'
-        ? Row(mainAxisSize: MainAxisSize.min, children: [
-            if (counted) Text('$streak s', style: const TextStyle(fontSize: 12, color: caption)),
-            const SizedBox(width: 4),
-            const GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
-          ])
+        ? (counted && streak < 10
+            ? Text('clean $streak s', key: Key('clean-$sensor'), style: const TextStyle(fontSize: 12, color: caption))
+            : Row(key: Key('clean-$sensor'), mainAxisSize: MainAxisSize.min, children: [
+                if (counted) const Text('clean', style: TextStyle(fontSize: 12, color: caption)),
+                const SizedBox(width: 6),
+                const GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
+              ]))
         : Text(c == null ? 'waiting' : (c == 'none' ? 'not touching' : 'settling'), style: const TextStyle(fontSize: 12, color: caption));
     return _row(
       first: sensor == 'AF7',
@@ -212,7 +259,7 @@ class SensorsCard extends StatelessWidget {
   Widget _row({required bool first, required Widget glyph, required String name, required Widget detail, required Widget end}) =>
       Container(
         key: Key('fit-$name'),
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: first ? null : const BoxDecoration(border: Border(top: BorderSide(color: hairline))),
         child: Row(children: [
           SizedBox(width: 20, child: Center(child: glyph)),
@@ -225,46 +272,74 @@ class SensorsCard extends StatelessWidget {
       );
 }
 
-/// "Your usual": how far the usual range has come, and the way on to Live.
+/// "Your usual": how far the usual range has come, and the way on to Live: "Start", amber, once
+/// both forehead sensors read well for 10 s; before that "Start anyway", quiet, after 2 minutes.
 class UsualCard extends StatelessWidget {
-  const UsualCard({super.key, required this.progress, required this.ready, required this.onStart, this.showContinue = false});
+  const UsualCard({
+    super.key,
+    required this.progress,
+    required this.ready,
+    required this.onStart,
+    this.onFit = 0,
+    this.cleanMinutes = 0,
+  });
   final Progress progress;
   final bool ready; // both forehead sensors have read well for 10 s
   final VoidCallback onStart;
-  final bool showContinue;
+  final double onFit; // seconds on Fit so far
+  final int cleanMinutes; // this session's, towards the 10 it needs to count
 
   @override
-  Widget build(BuildContext context) => MCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Cap('Your usual'),
+  Widget build(BuildContext context) {
+    final left = anywayAfter - onFit;
+    return MCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Cap('Your usual'),
+        const SizedBox(height: 8),
+        Text(
+          progress.ready ? 'Your usual range is ready' : progress.learning,
+          key: const Key('usual-progress'),
+          style: const TextStyle(fontSize: 15),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(height: 8, child: CustomPaint(size: Size.infinite, painter: _ProgressPainter(progress))),
+        if (!progress.ready) ...[
           const SizedBox(height: 8),
+          // what the half-filled segment is (ux pass Fi5)
           Text(
-            progress.ready ? 'Your usual range is ready' : progress.learning,
-            key: const Key('usual-progress'),
-            style: const TextStyle(fontSize: 15),
+            cleanMinutes >= 10
+                ? 'This session has its 10 clean minutes, so it counts.'
+                : 'This session counts once it has 10 clean minutes ($cleanMinutes so far).',
+            key: const Key('session-counts'),
+            style: const TextStyle(fontSize: 12, color: ink, height: 1.45),
           ),
-          const SizedBox(height: 10),
-          SizedBox(height: 8, child: CustomPaint(size: Size.infinite, painter: _ProgressPainter(progress))),
-          const SizedBox(height: 10),
-          Text(
-            progress.ready
-                ? 'Live compares each reading with it. It is built only from your own sessions, never from other people.'
-                : 'Until then MuFuse shows readings but makes no comparisons. Your usual is built only from your own '
-                    'sessions, never from other people.',
-            style: const TextStyle(fontSize: 12, color: inkSoft, height: 1.55),
-          ),
-          const SizedBox(height: 16),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            MButton('Start', filled: true, onPressed: ready ? onStart : null),
-            if (showContinue) MButton('Continue anyway · blood oxygen stays off', ghost: true, onPressed: onStart),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          progress.ready
+              ? 'Live compares each reading with it. It is built only from your own sessions, never from other people.'
+              : 'Until then readings are shown without comparisons. Your usual comes only from your own sessions.',
+          style: const TextStyle(fontSize: 12, color: inkSoft, height: 1.5),
+        ),
+        const SizedBox(height: 12),
+        if (ready)
+          Row(children: [MButton('Start', key: const Key('fit-start'), filled: true, onPressed: onStart)])
+        else
+          Row(children: [
+            MButton('Start anyway', key: const Key('start-anyway'), ghost: true, onPressed: left <= 0 ? onStart : null),
+            if (left > 0) ...[
+              const SizedBox(width: 10),
+              Text('in ${minSec(left)}', key: const Key('start-anyway-in'), style: const TextStyle(fontFamily: mono, fontSize: 12, color: caption)),
+            ],
           ]),
-          const SizedBox(height: 10),
-          const Text(
-            '“Continue anyway” appears after 2 minutes. Bad seconds are recorded and marked, never hidden.',
-            style: TextStyle(fontSize: 11, color: caption, height: 1.4),
-          ),
-        ]),
-      );
+        const SizedBox(height: 8),
+        const Text(
+          '“Start anyway” leaves blood oxygen off. Bad seconds are recorded and marked, never hidden.',
+          style: TextStyle(fontSize: 11, color: caption, height: 1.4),
+        ),
+      ]),
+    );
+  }
 }
 
 class _ProgressPainter extends CustomPainter {

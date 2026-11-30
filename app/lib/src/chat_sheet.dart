@@ -117,7 +117,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
         decoration: const BoxDecoration(color: surfaceRaised, borderRadius: BorderRadius.all(Radius.circular(99))),
-        child: Text(text, style: const TextStyle(fontFamily: mono, fontSize: 10, color: inkSoft)),
+        child: Text(text, style: const TextStyle(fontFamily: mono, fontSize: 10.5, color: inkSoft)),
       );
 }
 
@@ -129,7 +129,7 @@ class _CloudBadge extends StatelessWidget {
         key: const Key('cloud-badge'),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         decoration: BoxDecoration(border: Border.all(color: phosphorAmber), borderRadius: BorderRadius.circular(99)),
-        child: const Text('cloud', style: TextStyle(fontFamily: mono, color: phosphorAmber, fontSize: 10)),
+        child: const Text('cloud', style: TextStyle(fontFamily: mono, color: phosphorAmber, fontSize: 10.5)),
       );
 }
 

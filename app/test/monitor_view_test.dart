@@ -96,7 +96,7 @@ void main() {
     expect(find.text('mostly muscle here'), findsOneWidget);
     expect(find.textContaining('2–4 Hz', findRichText: true), findsOneWidget);
     expect(find.textContaining('30–40 Hz', findRichText: true), findsOneWidget);
-    expect(find.byKey(const Key('usual-box')), findsNWidgets(3)); // theta, alpha, beta only
+    expect(find.byKey(const Key('usual-band')), findsNWidgets(3)); // theta, alpha, beta only
     expect(tester.widget<Text>(find.byKey(const Key('band-alpha'))).data, 'above usual');
     expect(find.text('Forehead reading'), findsOneWidget);
     expect(find.text('Recording · private'), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
   testWidgets('while the usual range is learnt, the window says so and compares nothing', (tester) async {
     await pumpMonitor(tester, replayedState(usual: false, sessions: 2));
     expect(find.text('Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
-    expect(find.byKey(const Key('usual-box')), findsNothing);
+    expect(find.byKey(const Key('usual-band')), findsNothing);
     expect(find.text('above usual'), findsNothing);
     expect(find.text('learning your usual'), findsNWidgets(3));
   });
@@ -157,7 +157,8 @@ void main() {
     expect(find.text('Live blood oxygen comes in a later update.'), findsOneWidget);
     expect(find.text('Experimental'), findsWidgets);
     expect(find.text("WHAT YOU'RE SEEING · ALPHA SHARE"), findsOneWidget);
-    expect(find.textContaining('the one change it shows reliably', findRichText: true), findsOneWidget); // the alpha note
+    expect(find.textContaining('Alpha is the part of the forehead signal', findRichText: true), findsOneWidget); // the alpha note
+    expect(find.text('Read more in Learn ›'), findsOneWidget);
     expect(find.text('Well established'), findsWidgets);
     expect(find.byKey(const Key('session')), findsOneWidget);
     expect(find.textContaining('THIS SESSION · 41 MIN'), findsOneWidget);
@@ -194,12 +195,13 @@ void main() {
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, 'Almost there. AF8 is touching but not reading cleanly yet.');
     expect(head(tester).sensors.where((m) => m.dashed).map((m) => m.name), ['TP9', 'TP10']);
-    expect(find.textContaining('Continue anyway'), findsOneWidget); // only the footnote, not the button
-    final start = tester.widget<TextButton>(find.ancestor(of: find.text('Start'), matching: find.byType(TextButton)));
-    expect(start.onPressed, isNull); // not yet 10 good seconds in a row
+    expect(find.byKey(const Key('fit-start')), findsNothing); // not yet 10 good seconds in a row
+    final anyway = tester.widget<TextButton>(find.descendant(of: find.byKey(const Key('start-anyway')), matching: find.byType(TextButton)));
+    expect(anyway.onPressed, isNull); // and not yet 2 minutes on Fit (ux pass Fi3)
+    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'in 2:00');
   });
 
-  testWidgets('Fit: "Continue anyway" appears after 2 minutes on Fit, and both buttons go to Live', (tester) async {
+  testWidgets('Fit: "Start anyway" counts down, then after 2 minutes goes to Live', (tester) async {
     final s = replayedState(contact: const {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good', 'TP10': 'good'});
     tester.view.physicalSize = const Size(1280, 830);
     tester.view.devicePixelRatio = 1;
@@ -213,10 +215,13 @@ void main() {
         return MonitorView(state: state, engineRunning: true, tab: MonitorTab.fit, onMark: (_) async => null);
       }),
     ));
-    expect(find.text('Continue anyway · blood oxygen stays off'), findsNothing);
+    set(() => state = s.copyWith(now: s.now + 37));
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'in 1:23');
     set(() => state = s.copyWith(now: s.now + 121));
     await tester.pump();
-    await tester.tap(find.text('Continue anyway · blood oxygen stays off'));
+    expect(find.byKey(const Key('start-anyway-in')), findsNothing);
+    await tester.tap(find.text('Start anyway'));
     await tester.pump();
     expect(find.byKey(const Key('two-minutes')), findsOneWidget);
   });

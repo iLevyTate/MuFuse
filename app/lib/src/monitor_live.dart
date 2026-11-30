@@ -15,6 +15,9 @@ import 'theme.dart';
 const bandHz = {'delta': '2–4 Hz', 'theta': '4–8 Hz', 'alpha': '8–13 Hz', 'beta': '13–30 Hz', 'gamma': '30–40 Hz'};
 const faintBandWords = {'delta': 'mostly eye movement here', 'gamma': 'mostly muscle here'};
 
+/// What the rhythm lines need before they are worth drawing (ux pass G5).
+const fewSecondsText = 'Lines appear after a few seconds of reading.';
+
 String liveCap(MonitorState s) => 'Live · ${(s.elapsed / 60).floor()} min';
 
 /// The word for a counted rhythm's share of the last 10 s against the usual range.
@@ -24,6 +27,17 @@ String bandWord(MonitorState s, String band) {
   if (s.usual == null) return 'learning your usual';
   return usualPhrase(usualWord(s.recentShare(band), s.usual!['${band}_share']));
 }
+
+/// Decision 17's words for a value against its usual range: "above your usual range".
+String rangePhrase(String? word) => switch (word) {
+      'above' => 'above your usual range',
+      'below' => 'below your usual range',
+      'within' => 'within your usual range',
+      _ => '',
+    };
+
+/// The seconds with a share, enough for lines once there are a few.
+bool _fewSeconds(MonitorState s) => s.seconds.where((x) => x.shares['alpha'] != null).length < 3;
 
 // ---------------------------------------------------------------------------------------------
 // Overview
@@ -61,9 +75,10 @@ class SourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pulse = state.last?.bpm != null;
+    final waiting = state.connected ? (state.eeg.isEmpty ? noSignalText : null) : noEngineText;
     return MCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardHead('Where it comes from', trailing: note('seen from above')),
+        const CardHead('Where it comes from'),
         Expanded(
           child: CustomPaint(
             key: const Key('head'),
@@ -71,10 +86,11 @@ class SourceCard extends StatelessWidget {
             painter: HeadPainter(
               sensors: SensorMark.all(state.contact),
               lit: pulse,
-              note: 'nose at the top · dashed circles: roughly what each sensor hears',
+              note: 'Seen from above · dashed: roughly what each sensor hears',
             ),
           ),
         ),
+        if (waiting != null) ...[const SizedBox(height: 4), WaitLine(waiting)],
         const SizedBox(height: 6),
         for (final (sensor, place) in const [
           ('AF7', 'left forehead'),
@@ -98,12 +114,18 @@ class SourceCard extends StatelessWidget {
               ),
             ),
           ),
+        // the light row shows the pulse; "Experimental" belongs to blood oxygen only (ux pass O3)
         _row(
           glyph: GlyphMark(Glyph.square, colour: pulse ? scopeGreen : inkFaint, hollow: true),
           name: 'Light',
-          place: '4 detectors',
+          place: 'pulse',
           trace: MiniTracePainter(state.ppg, 'ppg', span: 3, normalise: true, invert: true, width: 1.1),
-          status: const Tier('Experimental', kind: TierKind.experimental),
+          status: Text(
+            pulse ? 'reading' : 'no pulse',
+            key: const Key('word-light'),
+            maxLines: 1,
+            style: TextStyle(fontSize: 11.5, color: pulse ? scopeGreen : caption),
+          ),
         ),
       ]),
     );
@@ -131,16 +153,22 @@ class RhythmsNowCard extends StatelessWidget {
   final MonitorState state;
 
   @override
-  Widget build(BuildContext context) => MCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardHead(
-            'Brain rhythms · share of the last 10 s',
-            trailing: note(state.usual != null ? 'shaded = your usual range' : state.progress.learning),
-          ),
-          const SizedBox(height: 8),
+  Widget build(BuildContext context) {
+    final waiting = waitingText(state);
+    return MCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardHead(
+          'Brain rhythms · share of the last 10 s',
+          trailing: note(state.usual != null ? 'shaded = your usual range' : state.progress.learning),
+        ),
+        const SizedBox(height: 8),
+        if (waiting != null)
+          Expanded(child: WaitLine(waiting))
+        else
           for (final band in bands) _BandRow(state: state, band: band),
-        ]),
-      );
+      ]),
+    );
+  }
 }
 
 class _BandRow extends StatelessWidget {
@@ -160,14 +188,14 @@ class _BandRow extends StatelessWidget {
       height: 34,
       child: Row(children: [
         SizedBox(
-          width: 112,
+          width: 118,
           child: Text.rich(TextSpan(children: [
             TextSpan(text: bandNames[band], style: const TextStyle(fontSize: 13.5)),
-            TextSpan(text: '  ${bandHz[band]}', style: const TextStyle(fontFamily: mono, fontSize: 10, color: caption)),
+            TextSpan(text: '  ${bandHz[band]}', style: const TextStyle(fontFamily: mono, fontSize: minMono, color: caption)),
           ]), maxLines: 1),
         ),
         const SizedBox(width: 10),
-        Expanded(child: _Track(value: value, range: range, colour: colour, glow: band == 'alpha')),
+        Expanded(child: UsualTrack(value: value, range: range, colour: colour, glow: band == 'alpha')),
         const SizedBox(width: 10),
         SizedBox(
           width: 44,
@@ -190,8 +218,10 @@ class _BandRow extends StatelessWidget {
   }
 }
 
-class _Track extends StatelessWidget {
-  const _Track({required this.value, required this.range, required this.colour, this.glow = false});
+/// A share's bar (ux pass O1): the usual range a soft shaded band behind the track with a thin
+/// bracket under it, and the fill on top, so where the fill ends always shows.
+class UsualTrack extends StatelessWidget {
+  const UsualTrack({super.key, required this.value, required this.range, required this.colour, this.glow = false});
   final double? value;
   final (double, double)? range;
   final Color colour;
@@ -203,9 +233,21 @@ class _Track extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
         double at(double v) => (v / top).clamp(0.0, 1.0) * w;
+        final r = range;
         return SizedBox(
-          height: 18,
+          height: 22,
           child: Stack(clipBehavior: Clip.none, children: [
+            if (r != null)
+              Positioned(
+                left: at(r.$1),
+                width: at(r.$2) - at(r.$1),
+                top: 0,
+                height: 18,
+                child: DecoratedBox(
+                  key: const Key('usual-band'),
+                  decoration: BoxDecoration(color: paper(.11), borderRadius: BorderRadius.circular(4)),
+                ),
+              ),
             Positioned(
               left: 0,
               right: 0,
@@ -213,21 +255,6 @@ class _Track extends StatelessWidget {
               height: 10,
               child: DecoratedBox(decoration: BoxDecoration(color: paper(.05), borderRadius: BorderRadius.circular(5))),
             ),
-            if (range != null)
-              Positioned(
-                left: at(range!.$1),
-                width: at(range!.$2) - at(range!.$1),
-                top: 0,
-                height: 18,
-                child: DecoratedBox(
-                  key: const Key('usual-box'),
-                  decoration: BoxDecoration(
-                    color: paper(.05),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: paper(.28)),
-                  ),
-                ),
-              ),
             if (value != null)
               Positioned(
                 left: 0,
@@ -235,6 +262,7 @@ class _Track extends StatelessWidget {
                 top: 4,
                 height: 10,
                 child: DecoratedBox(
+                  key: const Key('share-fill'),
                   decoration: BoxDecoration(
                     color: colour,
                     borderRadius: BorderRadius.circular(5),
@@ -242,9 +270,34 @@ class _Track extends StatelessWidget {
                   ),
                 ),
               ),
+            if (r != null)
+              Positioned(
+                left: at(r.$1),
+                width: at(r.$2) - at(r.$1),
+                top: 18,
+                height: 4,
+                child: const CustomPaint(key: Key('usual-bracket'), painter: _Bracket()),
+              ),
           ]),
         );
       });
+}
+
+/// A thin bracket under the usual range: a line with its ends turned up.
+class _Bracket extends CustomPainter {
+  const _Bracket();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = stroke(paper(.4), 1, round: false);
+    final y = size.height - .5;
+    canvas.drawLine(Offset(.5, 0), Offset(.5, y), p);
+    canvas.drawLine(Offset(.5, y), Offset(size.width - .5, y), p);
+    canvas.drawLine(Offset(size.width - .5, 0), Offset(size.width - .5, y), p);
+  }
+
+  @override
+  bool shouldRepaint(_Bracket old) => false;
 }
 
 /// "Last 2 minutes": theta, alpha and beta lines (delta and gamma on a tap), gaps hatched.
@@ -262,6 +315,7 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
   @override
   Widget build(BuildContext context) {
     final s = widget.state;
+    final waiting = waitingText(s) ?? (_fewSeconds(s) ? fewSecondsText : null);
     return MCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -270,11 +324,13 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
         ]),
         const SizedBox(height: 14),
         Expanded(
-          child: CustomPaint(
-            key: const Key('two-minutes'),
-            size: Size.infinite,
-            painter: TwoMinutePainter(seconds: s.seconds, shown: {..._shown}, usual: s.usual),
-          ),
+          child: waiting != null
+              ? WaitLine(waiting)
+              : CustomPaint(
+                  key: const Key('two-minutes'),
+                  size: Size.infinite,
+                  painter: TwoMinutePainter(seconds: s.seconds, shown: {..._shown}, usual: s.usual),
+                ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -318,17 +374,19 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
 // Signals
 
 class LiveSignals extends StatelessWidget {
-  const LiveSignals({super.key, required this.state, required this.onMark});
+  const LiveSignals({super.key, required this.state, required this.onMark, this.onLearn});
   final MonitorState state;
   final Future<String?> Function(String label) onMark;
+  final ValueChanged<String>? onLearn; // opens a note in Learn
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // the marks sit at the header's right, as on Overview (ux pass G2)
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark)),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                PageHead(cap: liveCap(state), headline: state.headline),
                 Expanded(flex: 184, child: ForeheadCard(state: state)),
                 const SizedBox(height: 14),
                 Expanded(flex: 262, child: RhythmLinesCard(state: state)),
@@ -339,17 +397,19 @@ class LiveSignals extends StatelessWidget {
             SizedBox(
               width: (MediaQuery.sizeOf(context).width * .3).clamp(320.0, 380.0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                SizedBox(height: 200, child: HeartCard(state: state)),
-                const SizedBox(height: 14),
+                SizedBox(height: 176, child: HeartCard(state: state)),
+                const SizedBox(height: 12),
                 const BloodOxygenCard(),
-                const SizedBox(height: 14),
-                Expanded(child: SeeingCard(note: seeingNote(state.notes, state.observations), connected: state.connected)),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: SeeingCard(note: seeingNote(state.notes, state.observations), connected: state.connected, onLearn: onLearn),
+                ),
               ]),
             ),
           ]),
         ),
         const SizedBox(height: 14),
-        SizedBox(height: 136, child: SessionCard(state: state, onMark: onMark)),
+        SizedBox(height: 112, child: SessionCard(state: state)),
       ]);
 }
 
@@ -359,27 +419,32 @@ class ForeheadCard extends StatelessWidget {
   final MonitorState state;
 
   @override
-  Widget build(BuildContext context) => MCard(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardHead(
-            'Forehead signal · last 8 s',
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              note('µV · about 0.3 s behind'),
-              const SizedBox(width: 8),
-              const Tier('Well established', kind: TierKind.well),
-            ]),
-          ),
-          const SizedBox(height: 6),
-          Expanded(
-            child: CustomPaint(
-              key: const Key('forehead'),
-              size: Size.infinite,
-              painter: TracePainter(trace: state.eeg, channels: forehead, span: rawSpan, seconds: state.seconds, strip: true),
-            ),
-          ),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final waiting = state.connected ? (state.eeg.isEmpty ? noSignalText : null) : noEngineText;
+    return MCard(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardHead(
+          'Forehead signal · last 8 s',
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            note('µV · about 0.3 s behind'),
+            const SizedBox(width: 8),
+            const Tier('Well established', kind: TierKind.well),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: waiting != null
+              ? WaitLine(waiting)
+              : CustomPaint(
+                  key: const Key('forehead'),
+                  size: Size.infinite,
+                  painter: TracePainter(trace: state.eeg, channels: forehead, span: rawSpan, seconds: state.seconds, strip: true),
+                ),
+        ),
+      ]),
+    );
+  }
 }
 
 /// "Rhythms · last 2 min": theta, alpha and beta inside the usual range, with value and word.
@@ -388,13 +453,18 @@ class RhythmLinesCard extends StatelessWidget {
   final MonitorState state;
 
   @override
-  Widget build(BuildContext context) => MCard(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardHead(
-            state.usual != null ? 'Rhythms · last 2 min · shaded = your usual range' : 'Rhythms · last 2 min',
-            trailing: state.usual != null ? const Tier('Personal pattern') : note(state.progress.learning),
-          ),
+  Widget build(BuildContext context) {
+    final waiting = waitingText(state) ?? (_fewSeconds(state) ? fewSecondsText : null);
+    return MCard(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardHead(
+          state.usual != null ? 'Rhythms · last 2 min · shaded = your usual range' : 'Rhythms · last 2 min',
+          trailing: state.usual != null ? const Tier('Personal pattern') : note(state.progress.learning),
+        ),
+        if (waiting != null)
+          Expanded(child: WaitLine(waiting))
+        else
           for (final (i, band) in countedBands.indexed)
             Expanded(
               child: Container(
@@ -409,7 +479,7 @@ class RhythmLinesCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: SizedBox(
-                      height: 46,
+                      height: 48,
                       child: CustomPaint(
                         painter: SparkPainter(seconds: state.seconds, band: band, usual: state.usual?['${band}_share']),
                       ),
@@ -433,11 +503,12 @@ class RhythmLinesCard extends StatelessWidget {
                 ]),
               ),
             ),
-        ]),
-      );
+      ]),
+    );
+  }
 }
 
-/// "Heart": the rate, the pulse trace, the beat-to-beat swing.
+/// "Heart": the rate, the pulse trace, the beat-to-beat swing (Experimental, its note's tier).
 class HeartCard extends StatelessWidget {
   const HeartCard({super.key, required this.state});
   final MonitorState state;
@@ -447,31 +518,45 @@ class HeartCard extends StatelessWidget {
     final last = state.last;
     final bpm = last?.bpm;
     final rmssd = last?.rmssd;
-    final heartWord = state.usual == null ? 'learning your usual' : usualPhrase(last?.words['hr_bpm'], within: 'within your usual');
-    final swingWord = switch (last?.words['rmssd_ms']) {
-      'above' => ' · higher than usual',
-      'below' => ' · lower than usual',
-      'within' => ' · within your usual',
-      _ => '',
-    };
+    final waiting = state.connected ? (state.ppg.isEmpty ? 'Waiting for a pulse in the light on the forehead.' : null) : noEngineText;
+    final heartWord = bpm == null
+        ? 'not enough beats yet'
+        : (state.usual == null ? 'learning your usual' : rangePhrase(last?.words['hr_bpm']));
+    // decision 17's words only once the usual range exists (ux pass S3)
+    final swingWord = state.usual == null ? '' : rangePhrase(last?.words['rmssd_ms']);
     return MCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const CardHead('Heart · last 8 s', trailing: Tier('Well established', kind: TierKind.well)),
-        const SizedBox(height: 4),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(bpm == null ? '–' : '${bpm.round()}', key: const Key('bpm'), style: const TextStyle(fontSize: 44, letterSpacing: -1, height: 1.1)),
-          const SizedBox(width: 8),
-          const Text('bpm', style: TextStyle(color: inkSoft)),
-          const Spacer(),
-          Flexible(child: Text(heartWord, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: inkSoft))),
-        ]),
-        Expanded(child: CustomPaint(key: const Key('pulse'), size: Size.infinite, painter: PulsePainter(state.ppg))),
-        Text(
-          rmssd == null ? 'Beat-to-beat swing: no reading yet' : 'Beat-to-beat swing ${rmssd.round()} ms$swingWord',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: smallCaption,
-        ),
+        if (waiting != null)
+          Expanded(child: WaitLine(waiting))
+        else ...[
+          const SizedBox(height: 2),
+          Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text(bpm == null ? '–' : '${bpm.round()}', key: const Key('bpm'), style: const TextStyle(fontSize: 40, letterSpacing: -1, height: 1.1)),
+            const SizedBox(width: 8),
+            const Text('bpm', style: TextStyle(color: inkSoft)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(heartWord, key: const Key('heart-word'), maxLines: 1, textAlign: TextAlign.right, style: const TextStyle(fontSize: 12.5, color: inkSoft)),
+            ),
+          ]),
+          Expanded(child: CustomPaint(key: const Key('pulse'), size: Size.infinite, painter: PulsePainter(state.ppg))),
+          Row(children: [
+            Expanded(
+              child: Text(
+                [
+                  rmssd == null ? 'Beat-to-beat swing: no reading yet' : 'Beat-to-beat swing ${rmssd.round()} ms',
+                  if (rmssd != null && swingWord.isNotEmpty) swingWord,
+                ].join('\n'),
+                key: const Key('swing'),
+                maxLines: 2,
+                style: smallCaption,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Tier('Experimental', key: Key('swing-tier'), kind: TierKind.experimental),
+          ]),
+        ],
       ]),
     );
   }
@@ -483,20 +568,31 @@ class BloodOxygenCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CardHead('Blood oxygen · forehead', trailing: Tier('Experimental', kind: TierKind.experimental)),
-          SizedBox(height: 10),
-          Text('Live blood oxygen comes in a later update.', style: muted),
+        padding: EdgeInsets.fromLTRB(18, 12, 18, 12),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Cap('Blood oxygen · forehead'),
+              SizedBox(height: 4),
+              Text('Live blood oxygen comes in a later update.', style: muted),
+            ]),
+          ),
+          SizedBox(width: 8),
+          Tier('Experimental', kind: TierKind.experimental),
         ]),
       );
 }
 
 /// "What you're seeing": the note for the measure that moved most recently, else alpha share's,
-/// as the knowledge base has it (015 decision 21), with what else moves it and its tier.
+/// as the knowledge base has it (015 decision 21): its first two sentences, never cut off, and the
+/// way to the whole note in Learn (ux pass S1).
 class SeeingCard extends StatelessWidget {
-  const SeeingCard({super.key, required this.note, this.connected = true});
+  const SeeingCard({super.key, required this.note, this.connected = true, this.onLearn});
   final Note? note;
   final bool connected;
+  final ValueChanged<String>? onLearn;
+
+  static const style = TextStyle(fontSize: 13, height: 1.55, color: inkBody);
 
   @override
   Widget build(BuildContext context) {
@@ -506,54 +602,62 @@ class SeeingCard extends StatelessWidget {
         Cap("What you're seeing${n == null ? '' : ' · ${n.title}'}"),
         const SizedBox(height: 8),
         Expanded(
-          child: SingleChildScrollView(
-            child: n == null
-                ? Text(connected ? 'Reading the notes…' : 'The notes come from the engine. Start it to read them.', style: muted)
-                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    for (final p in n.paragraphs) ...[
-                      Text(p, style: const TextStyle(fontSize: 13, height: 1.55, color: inkBody)),
-                      const SizedBox(height: 8),
-                    ],
-                    if (n.movesIt.isNotEmpty)
-                      Text.rich(
-                        TextSpan(children: [
-                          const TextSpan(text: 'What else moves it: ', style: TextStyle(color: ink)),
-                          TextSpan(text: n.movesIt),
-                        ]),
-                        style: const TextStyle(fontSize: 12, height: 1.5, color: inkSoft),
-                      ),
-                    const SizedBox(height: 10),
-                    Tier(n.tier, kind: tierKind(n.tier)),
-                  ]),
-          ),
+          child: n == null
+              ? WaitLine(connected ? 'Reading the notes…' : noEngineText, centre: false)
+              : LayoutBuilder(builder: (context, box) {
+                  final full = DefaultTextStyle.of(context).style.merge(style);
+                  final text = _fitting(n, full, MediaQuery.textScalerOf(context), box.maxWidth, box.maxHeight - 36);
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(text, key: const Key('seeing-text'), style: style),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      LinkText('Read more in Learn ›', key: const Key('read-more'), onTap: () => onLearn?.call(n.id)),
+                      const Spacer(),
+                      Tier(n.tier, kind: tierKind(n.tier)),
+                    ]),
+                  ]);
+                }),
         ),
       ]),
     );
   }
+
+  /// The first two sentences of the note when they fit in `height`, else the first one.
+  static String _fitting(Note n, TextStyle style, TextScaler scaler, double width, double height) {
+    final all = sentences(n.paragraphs.isEmpty ? '' : n.paragraphs.first);
+    if (all.isEmpty) return '';
+    final two = all.take(2).join(' ');
+    final tp = TextPainter(text: TextSpan(text: two, style: style), textDirection: TextDirection.ltr, textScaler: scaler)
+      ..layout(maxWidth: width);
+    return tp.height <= height ? two : all.first;
+  }
 }
 
-/// "This session": YOU, SIGNAL and EVENTS since the start, and the two mark buttons.
+/// "This session": YOU, SIGNAL and EVENTS since the start; the marks sit in the page's header.
 class SessionCard extends StatelessWidget {
-  const SessionCard({super.key, required this.state, required this.onMark});
+  const SessionCard({super.key, required this.state});
   final MonitorState state;
-  final Future<String?> Function(String label) onMark;
 
   @override
   Widget build(BuildContext context) {
     final data = TimelineData.live(state);
     final minutes = ((data.end - data.start) / 60).floor();
+    final waiting = state.connected ? (state.seconds.isEmpty && state.current == null ? noSignalText : null) : noEngineText;
+    final painter = SessionPainter(data);
     return MCard(
       padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Cap('This session · $minutes min'),
+          Cap(waiting == null ? 'This session · $minutes min' : 'This session'),
           const SizedBox(width: 18),
           const Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: TimelineLegend()))),
-          const SizedBox(width: 12),
-          MarkButtons(onMark: onMark),
         ]),
         const SizedBox(height: 6),
-        Expanded(child: CustomPaint(key: const Key('session'), size: Size.infinite, painter: SessionPainter(data))),
+        Expanded(
+          child: waiting != null
+              ? WaitLine(waiting)
+              : TimelineView(key: const Key('session'), painter: painter, hovers: painter.hovers),
+        ),
       ]),
     );
   }
@@ -566,12 +670,12 @@ class TimelineLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(fontFamily: mono, fontSize: 10, color: caption);
+    const style = TextStyle(fontFamily: mono, fontSize: minMono, color: caption);
     Widget item(Widget glyph, String text) =>
         Row(mainAxisSize: MainAxisSize.min, children: [glyph, const SizedBox(width: 5), Text(text, style: style)]);
     return Row(mainAxisSize: MainAxisSize.min, children: [
       if (usual) ...[
-        const Text('shaded = your usual range · hatched = no reading', style: style),
+        const Text('shaded = your usual · hatched = no reading', style: style),
         const SizedBox(width: 14),
       ] else ...[
         item(const GlyphMark(Glyph.dot, colour: ink, size: 7), 'your check-ins'),
