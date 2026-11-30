@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'measures.dart';
 import 'monitor_paint.dart';
 import 'monitor_state.dart';
 import 'theme.dart';
@@ -424,6 +425,86 @@ class SparkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SparkPainter old) => true;
+}
+
+/// One measure's last 2 minutes on Live › All data (023): the line on its own scale with your usual
+/// shaded when there is one, broken where a second had no value; a 0/1 mark as a tick per marked
+/// second.
+class SeriesSparkPainter extends CustomPainter {
+  SeriesSparkPainter({required this.frames, required this.series, this.usual, this.colour = ink, this.mark = false, this.least = 0});
+  final List<Frame> frames;
+  final String series;
+  final double least; // the least span drawn (Measure.least)
+  final (double, double)? usual;
+  final Color colour;
+  final bool mark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final end = frames.isEmpty ? 0.0 : frames.last.t;
+    double x(double t) => (t - (end - secondsSpan)) / secondsSpan * w;
+    canvas.drawLine(Offset(0, h - .5), Offset(w, h - .5), stroke(paper(.08), 1, round: false));
+    if (mark) {
+      for (final f in frames) {
+        if ((f.values[series] ?? 0) >= .5) {
+          canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x(f.t) - 1.5, h * .25, 2.5, h * .75 - 1), const Radius.circular(1)), fill(colour.withValues(alpha: .75)));
+        }
+      }
+      return;
+    }
+    final runs = <List<(double, double)>>[];
+    Frame? prev;
+    for (final f in frames) {
+      final v = f.values[series];
+      if (v == null || !v.isFinite) {
+        prev = null;
+        continue;
+      }
+      if (prev == null || f.t - prev.t > 1.5) runs.add([]);
+      runs.last.add((f.t, v));
+      prev = f;
+    }
+    final u = usual;
+    final (lo, hi) = roomy([for (final r in runs) for (final p in r) p.$2, if (u != null) ...[u.$1, u.$2]], least: least);
+    double y(double v) => h - 3 - (v - lo) / (hi - lo) * (h - 6);
+    if (u != null) {
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(0, y(u.$2), w, y(u.$1)), const Radius.circular(3)), fill(paper(.08)));
+    }
+    for (final (i, run) in runs.indexed) {
+      final pts = [for (final (t, v) in run) Offset(x(t), y(v))];
+      if (pts.length > 1) canvas.drawPath(smoothPath(pts), stroke(colour.withValues(alpha: .9), 1.3));
+      if (i == runs.length - 1) canvas.drawCircle(pts.last, 2.5, fill(colour));
+    }
+  }
+
+  @override
+  bool shouldRepaint(SeriesSparkPainter old) => true;
+}
+
+/// A sensor's contact over the last 2 minutes on All data: one small cell per second in the colour
+/// `colour` gives it (signal quality only), nothing where a second is missing.
+class ContactStripPainter extends CustomPainter {
+  ContactStripPainter(this.seconds, this.colour);
+  final List<Second> seconds;
+  final Color Function(Second s) colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final end = seconds.isEmpty ? 0.0 : seconds.last.t;
+    double x(double t) => (t - (end - secondsSpan)) / secondsSpan * w;
+    canvas.drawLine(Offset(0, h - .5), Offset(w, h - .5), stroke(paper(.08), 1, round: false));
+    for (final s in seconds) {
+      final a = math.max(0.0, x(s.t - 1)), b = x(s.t);
+      final inset = b - a > 3 ? .3 : 0.0; // a gap between cells only where they are wide enough
+      final r = Rect.fromLTRB(a + inset, h / 2 - 4, b - inset, h / 2 + 4);
+      if (r.width > 0) canvas.drawRect(r, fill(colour(s).withValues(alpha: .6)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(ContactStripPainter old) => true;
 }
 
 /// Blood oxygen's last 2 minutes (016 stage d2): the far detectors as a line, the near ones (mostly
@@ -848,15 +929,27 @@ String flagText(String text, {int most = 34}) {
   return '${line.substring(0, cut > most ~/ 2 ? cut : most).trimRight()}…';
 }
 
+/// The minutes the Day view draws `m` from, as (minute start, median): every minute that has it;
+/// for a measure made from the brain signal, only the minutes with 30 or more clean seconds, as
+/// for the rhythms (movement, heart, light and battery are their own and keep every minute).
+List<(double, double)> laneValues(Day day, Measure m) {
+  final brain = const {'FOREHEAD', 'EARS', 'AF7', 'AF8', 'TP9', 'TP10', 'EYES'}.contains(groupOf(m.id)?.lane);
+  return [
+    for (final x in day.minutes)
+      if (x.values[m.id] != null && (!brain || x.nGood >= 30)) (x.t, x.values[m.id]!),
+  ];
+}
+
 /// The Day view (019): YOU (notes as flags, check-ins, marks), SIGNAL, RHYTHMS (theta, alpha and
-/// beta of the forehead, or of the ears, against the usual alpha), HEART, BLOOD OXYGEN
-/// (Experimental: far and near, relative) and EVENTS, across the day's sittings, with the gaps
-/// between sittings left empty.
+/// beta of the forehead, or of the ears, against the usual alpha; or any one measure chosen with
+/// Show, 023), HEART, BLOOD OXYGEN (Experimental: far and near, relative) and EVENTS, across the
+/// day's sittings, with the gaps between sittings left empty.
 class DayPainter extends CustomPainter {
-  DayPainter(this.day, {this.ears = false, this.lit});
+  DayPainter(this.day, {this.ears = false, this.lit, this.measure});
   final Day day;
   final bool ears; // the rhythms of the ears instead of the forehead
   final int? lit; // the note whose card is open, its flag in the accent
+  final Measure? measure; // one measure in the rhythms lane instead of the rhythms
 
   static const x0 = 104.0;
   static const scale = 84.0; // room on the right for each row's range
@@ -917,10 +1010,16 @@ class DayPainter extends CustomPainter {
     final notesAt = notesY(size), youAt = _youY(size);
 
     drawText(canvas, 'YOU', Offset(0, (notesAt + youAt) / 2 + 4), chartMono(10.5));
+    final m = measure;
     for (final e in rows.entries) {
+      if (e.key == 'RHYTHMS' && m != null) continue; // the chosen measure names itself
       drawText(canvas, e.key, Offset(0, e.value + 4), chartMono(10.5));
     }
-    drawText(canvas, ears ? 'behind the ears' : 'forehead', Offset(0, rows['RHYTHMS']! + 19), chartSans(11, caption));
+    if (m == null) {
+      drawText(canvas, ears ? 'behind the ears' : 'forehead', Offset(0, rows['RHYTHMS']! + 19), chartSans(11, caption));
+    } else {
+      _laneLabel(canvas, m, rows['RHYTHMS']!, k);
+    }
     drawText(canvas, 'Experimental', Offset(0, rows['BLOOD OXYGEN']! + 19), chartSans(11, accentText));
 
     // the person's own: notes as flags, then check-ins and marks
@@ -961,7 +1060,11 @@ class DayPainter extends CustomPainter {
       _qualityCell(canvas, Rect.fromLTRB(x(m.t) + .6, signal - 4, x(m.t + 60) - .6, signal + 4), m.nGood / 60);
     }
 
-    _rhythms(canvas, rows['RHYTHMS']!, k, x, spans, size.width);
+    if (m == null) {
+      _rhythms(canvas, rows['RHYTHMS']!, k, x, spans, size.width);
+    } else {
+      _measure(canvas, m, rows['RHYTHMS']!, k, x, spans, size.width);
+    }
     _usualRow(canvas, day.minutes, 'hr_bpm', ink, y0: rows['HEART']!, k: k, x: x, spans: spans, right: size.width, usual: day.usual?['hr_bpm']);
     _oxygen(canvas, rows['BLOOD OXYGEN']!, x, spans, size.width);
 
@@ -1012,6 +1115,60 @@ class DayPainter extends CustomPainter {
     for (final (i, band) in const ['alpha', 'theta', 'beta'].indexed) {
       drawText(canvas, band, Offset(width, y0 - half + 27 + i * 14), chartSans(11, bandColours[band]!), anchor: Anchor.end);
     }
+  }
+
+  /// The chosen measure's name at the lane's left: where it comes from in capitals, the name (on
+  /// two lines when it needs them), its unit, and "Experimental" where it is.
+  void _laneLabel(Canvas canvas, Measure m, double y0, double k) {
+    final half = 34 * k;
+    final group = groupOf(m.id)!;
+    final lines = <(String, TextStyle)>[
+      (group.lane, chartMono(10.5)),
+      for (final l in wrapText(m.name, chartSans(11.5, ink), x0 - 12, lines: 2)) (l, chartSans(11.5, ink)),
+      if (m.laneUnit.isNotEmpty) (m.laneUnit, chartSans(11, caption)),
+      if (m.experimental) ('Experimental', chartSans(11, accentText)),
+    ];
+    var y = y0 - half + 10;
+    for (final (text, style) in lines) {
+      drawText(canvas, text, Offset(0, y), style, maxWidth: x0 - 8);
+      y += 14;
+    }
+  }
+
+  /// One measure's minute medians on its own scale, your usual shaded when there is one; a change
+  /// around zero (blood oxygen) gets its zero line.
+  void _measure(Canvas canvas, Measure m, double y0, double k, double Function(double) x, List<(double, double)> spans, double width) {
+    final half = 34 * k;
+    for (final (a, b) in spans) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(a, y0 - half, b, y0 + half), Radius.circular(math.min(12, (b - a) / 2))),
+        fill(paper(.03)),
+      );
+    }
+    final values = laneValues(day, m);
+    if (values.isEmpty) {
+      drawText(canvas, 'no readings of this measure this day', Offset(x0 + 8, y0 + 4), chartSans(11, caption));
+      return;
+    }
+    final usual = day.usual?[m.id];
+    final (lo, hi) = roomy([for (final (_, v) in values) v, if (usual != null) ...[usual.$1, usual.$2], if (m.signed) 0], least: m.least);
+    double y(double v) => y0 + half - 4 - (v - lo) / (hi - lo) * (2 * half - 8);
+    final colour = m.band == null ? ink : bandColours[m.band]!;
+    if (usual != null) {
+      for (final (a, b) in spans) {
+        canvas.drawRect(Rect.fromLTRB(a, y(usual.$2), b, y(usual.$1)), fill((m.band == null ? paperBase : colour).withValues(alpha: .08)));
+      }
+    }
+    if (m.signed) {
+      for (final (a, b) in spans) {
+        canvas.drawLine(Offset(a + 4, y(0)), Offset(b - 4, y(0)), stroke(hairline, 1));
+      }
+    }
+    final minutes = [for (final (t, v) in values) Minute(t, 60, {m.id: v})];
+    _minuteLines(canvas, minutes, m.id, colour, x, y, width: 1.6);
+    // the scale's ends on the right, in the measure's own units
+    drawText(canvas, m.format(hi), Offset(width, y0 - half + 10), chartMono(10.5), anchor: Anchor.end);
+    drawText(canvas, m.format(lo), Offset(width, y0 + half - 2), chartMono(10.5), anchor: Anchor.end);
   }
 
   /// Blood oxygen: the far detectors as a line, the near ones (mostly scalp) fainter, around zero.

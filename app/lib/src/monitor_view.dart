@@ -1,4 +1,4 @@
-// The monitor window (015 stages 2b, 3b, 6): tabs Live (Overview | Signals), Fit, Try it, Look back
+// The monitor window (015 stages 2b, 3b, 6): tabs Live (Overview | Signals | All data), Fit, Try it, Look back
 // and Learn; Settings from the gear; first run until it has been finished once. Look back opens on
 // the whole day (019); a note can be written from any tab with the `n` key or Live's "Write a
 // note". Plain widgets: state in, callbacks out; the controller (monitor_controller.dart) holds the
@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 
 import 'first_run.dart';
 import 'journal.dart';
+import 'monitor_all_data.dart';
 import 'monitor_controller.dart';
 import 'monitor_day.dart';
 import 'monitor_fit.dart';
@@ -27,7 +28,9 @@ import 'theme.dart';
 
 export 'monitor_settings.dart' show MonitorActions;
 
-enum LiveView { overview, signals }
+enum LiveView { overview, signals, allData }
+
+const liveViewNames = {LiveView.overview: 'Overview', LiveView.signals: 'Signals', LiveView.allData: 'All data'};
 
 /// What Look back shows: the whole day, or one sitting.
 enum LookbackView { day, session }
@@ -263,7 +266,7 @@ class _MonitorViewState extends State<MonitorView> {
                   child: Center(
                     child: Segments<LiveView>(
                       values: LiveView.values,
-                      label: (v) => v == LiveView.overview ? 'Overview' : 'Signals',
+                      label: (v) => liveViewNames[v]!,
                       selected: _live,
                       onSelect: (v) => setState(() => _live = v),
                       small: true,
@@ -313,9 +316,11 @@ class _MonitorViewState extends State<MonitorView> {
             onSeeLive: _seeLive,
             onTry: _try,
           ),
-        _ => _live == LiveView.overview
-            ? LiveOverview(state: s, onMark: widget.onMark, onWrite: _write)
-            : LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn, onWrite: _write),
+        _ => switch (_live) {
+            LiveView.overview => LiveOverview(state: s, onMark: widget.onMark, onWrite: _write),
+            LiveView.signals => LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn, onWrite: _write),
+            LiveView.allData => LiveAllData(state: s, onMark: widget.onMark, onWrite: _write),
+          },
       };
 
   /// The same pills on every tab (ux pass G1): the signal, recording, quiet; the gear follows.

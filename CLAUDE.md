@@ -80,9 +80,11 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   Feature 015's monitor window is the same app started with `--monitor` (the strip's "monitor"
   pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`
   (renews the 30 s `monitor` lease every 10 s, gives it back on close), `monitor_state.dart` (pure
-  Dart: 8 s of raw, 2 min of seconds, look back, the day; an ear counts only in the seconds its
-  `counted` names it), screens `monitor_live` / `monitor_fit` / `monitor_day` (Look back opens on
-  the whole day, `day`: lanes across its sittings, a note opens onto the signal around it) /
+  Dart: 8 s of raw, 2 min of seconds and of `features` frames, look back, the day; an ear counts
+  only in the seconds its `counted` names it), screens `monitor_live` (Overview | Signals | All data:
+  `monitor_all_data.dart`, every series grouped from the catalogue in `measures.dart`, 023) /
+  `monitor_fit` / `monitor_day` (Look back opens on the whole day, `day`: lanes across its sittings,
+  a note opens onto the signal around it; Show draws any measure of the minutes in the rhythms lane) /
   `monitor_lookback` (one sitting) / `monitor_learn` (notes from the `notes` command) /
   `monitor_try` (timed runs on the engine clock in `try_it_logic.dart`, the `chime` command;
   slow breathing asks `breathe_measure` for 009's swing per phase),

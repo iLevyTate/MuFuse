@@ -43,4 +43,4 @@ v4 with new golden frames. IX: blood oxygen stays labelled Experimental wherever
 ## Done
 
 - [x] a engine: frames v4, minutes keep every series, export per minute and per second
-- [ ] b window: All data view, the Day view's Show picker, export wording
+- [x] b window: Live › All data (every series grouped, value, usual, half-hour word, 2-minute line), the Day view's Show picker, export wording

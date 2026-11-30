@@ -1,12 +1,14 @@
 // Look back's Day (019): the whole day on one line across its sittings, the gaps between them
 // left empty. Lanes from top to bottom: you (notes, check-ins, marks), signal quality, the rhythms
-// of the forehead or the ears against your usual, heart, blood oxygen (Experimental) and events.
+// of the forehead or the ears against your usual (or any one measure, chosen with Show: 023), heart,
+// blood oxygen (Experimental) and events.
 // A note opens a small card with its words, exactly as written, and the signal around it in words
 // about the signal, never about the person. The day steps one at a time; a sitting still opens on
 // its own in Look back.
 
 import 'package:flutter/material.dart';
 
+import 'measures.dart';
 import 'monitor_charts.dart';
 import 'monitor_lookback.dart' show monthNames, weekdayNames;
 import 'monitor_paint.dart';
@@ -101,6 +103,7 @@ class DayPage extends StatefulWidget {
 
 class _DayPageState extends State<DayPage> {
   bool _ears = false; // the rhythms lane shows the ears
+  String? _show; // the measure the rhythms lane shows instead of the rhythms (023)
   int? _pinned; // the note whose card was clicked open
   int? _hover; // the note under the pointer
 
@@ -133,6 +136,8 @@ class _DayPageState extends State<DayPage> {
         '',
         d.isEmpty ? 'Sessions you record and notes you write show here, on one line.' : '${daySummary(d)}.${d.notes.isEmpty ? '' : ' Hover or click a note to see the signal around it.'}',
       ),
+      // what the rhythms lane draws: the rhythms of the forehead or the ears, or one measure (023)
+      trailing: d.isEmpty ? null : _lane(),
       beside: Row(mainAxisSize: MainAxisSize.min, children: [
         MButton('‹ previous day', key: const Key('previous-day'), ghost: true, small: true, onPressed: _go(d.previous)),
         const SizedBox(width: 6),
@@ -206,22 +211,28 @@ class _DayPageState extends State<DayPage> {
           ),
         ),
       ),
-      const SizedBox(width: 12),
-      Segments<bool>(
-        key: const Key('day-rhythms'),
-        values: const [false, true],
-        label: (ears) => ears ? 'Behind the ears' : 'Forehead',
-        selected: _ears,
-        onSelect: (ears) => setState(() => _ears = ears),
-        small: true,
-      ),
     ]);
   }
+
+  Widget _lane() => Row(mainAxisSize: MainAxisSize.min, children: [
+        ShowPicker(selected: _show, onSelect: (id) => setState(() => _show = id)),
+        if (_show == null) ...[
+          const SizedBox(width: 8),
+          Segments<bool>(
+            key: const Key('day-rhythms'),
+            values: const [false, true],
+            label: (ears) => ears ? 'Behind the ears' : 'Forehead',
+            selected: _ears,
+            onSelect: (ears) => setState(() => _ears = ears),
+            small: true,
+          ),
+        ],
+      ]);
 
   Widget _timeline(Day d) => LayoutBuilder(builder: (context, box) {
         final size = box.biggest;
         final open = _pinned ?? _hover;
-        final painter = DayPainter(d, ears: _ears, lit: open);
+        final painter = DayPainter(d, ears: _ears, lit: open, measure: _show == null ? null : measureOf(_show!));
         final hits = painter.noteHits(size);
         Rect? at;
         for (final (rect, i) in hits) {
@@ -288,6 +299,68 @@ class _DayPageState extends State<DayPage> {
             ),
           ),
         ]),
+      );
+}
+
+/// "Show": what the Day's rhythms lane draws. The rhythms (theta, alpha and beta) by default; or
+/// any one measure the minutes hold, picked from its group (023).
+class ShowPicker extends StatelessWidget {
+  const ShowPicker({super.key, required this.selected, required this.onSelect});
+  final String? selected; // a measure id; null: the rhythms
+  final ValueChanged<String?> onSelect;
+
+  static final _item = MenuItemButton.styleFrom(
+    foregroundColor: ink,
+    textStyle: const TextStyle(fontFamily: sans, fontSize: 13),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    minimumSize: const Size(0, 32),
+    visualDensity: const VisualDensity(vertical: -3),
+  );
+  static final _menu = MenuStyle(
+    backgroundColor: const WidgetStatePropertyAll(sheet),
+    surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+    shadowColor: const WidgetStatePropertyAll(scrim),
+    elevation: const WidgetStatePropertyAll(8),
+    side: WidgetStatePropertyAll(BorderSide(color: paper(.12))),
+    shape: const WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)))),
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+  );
+
+  Widget _label(Measure m) => Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(m.name),
+        if (m.experimental) ...[const SizedBox(width: 8), const Tier('Experimental', kind: TierKind.experimental)],
+      ]);
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+        style: _menu,
+        alignmentOffset: const Offset(0, 4),
+        menuChildren: [
+          MenuItemButton(
+            key: const Key('show-rhythms'),
+            style: _item,
+            onPressed: () => onSelect(null),
+            child: const Text('Rhythms: theta, alpha and beta'),
+          ),
+          for (final g in measureGroups)
+            SubmenuButton(
+              key: Key('show-group-${g.title}'),
+              style: _item,
+              menuStyle: _menu,
+              menuChildren: [
+                for (final m in g.measures)
+                  MenuItemButton(key: Key('show-${m.id}'), style: _item, onPressed: () => onSelect(m.id), child: _label(m)),
+              ],
+              child: Text(g.title),
+            ),
+        ],
+        builder: (context, menu, _) => MButton(
+          'Show: ${selected == null ? 'Rhythms' : fullName(selected!)}',
+          key: const Key('day-show'),
+          small: true,
+          leading: const Icon(Icons.expand_more_rounded, size: 14, color: inkSoft),
+          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        ),
       );
 }
 
