@@ -42,6 +42,7 @@ from mufuse.observe.observations import ObservationDetector, ObservationEvent
 from mufuse.quality.answer import FOREHEAD, QualityAnswer
 from mufuse.recording.format import Marker, MarkerSource
 from mufuse.recording.writer import SessionWriter
+from mufuse.security.vault import Vault
 
 VERSION = 1
 QUESTION = "What's on your mind?"
@@ -115,6 +116,8 @@ class Engine:
     mean_wait_s: float = MEAN_WAIT_S
     spacing_s: float = SPACING_S
     models: Callable[[bool], Sequence[Model]] | None = None  # cloud on? -> models to try, in order
+    vault: Vault | None = None  # seals the recording (015 decision 3); None writes plain
+    forget_requested: bool = False  # the app asked for Delete everything; the caller acts on it
 
     def __post_init__(self) -> None:
         self._lock = threading.RLock()  # steps run on the main thread, commands on server threads
@@ -143,7 +146,12 @@ class Engine:
         assert source is not None
         if self.out is not None:
             self.writer = SessionWriter.create(
-                self.out, source.device, source.streams, notes="serve session", clock=self.clock
+                self.out,
+                source.device,
+                source.streams,
+                notes="serve session",
+                clock=self.clock,
+                vault=self.vault,
             )
             self._sup.on_gap_closed = self.writer.add_gap
             self._sup.on_reconnect_step = self.writer.add_reconnect_step
@@ -468,6 +476,10 @@ class Engine:
                 return self._message("ok", t=now, cloud=on)
             if kind == "focus":
                 self._focus = bool(body.get("on"))
+                return self._message("ok", t=now)
+            if kind == "forget":  # Delete everything (015 decision 5): stop, then the CLI deletes
+                self.forget_requested = True
+                self.hub.publish(self._message("forgetting", t=now))
                 return self._message("ok", t=now)
             return self._message("error", error=f"unknown command {kind!r}")
 
