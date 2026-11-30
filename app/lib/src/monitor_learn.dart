@@ -14,7 +14,12 @@ import 'theme.dart';
 const onLive = {'alpha', 'beta', 'theta', 'delta', 'gamma', 'heart-rate', 'beat-to-beat', 'blood-oxygen'};
 
 /// The notes with an experiment of their own: they end in "Try it ›".
-const triedBy = {'alpha': Experiment.eyes, 'heartbeat-counting': Experiment.heart, 'not-your-brain': Experiment.tour};
+const triedBy = {
+  'alpha': Experiment.eyes,
+  'heartbeat-counting': Experiment.heart,
+  'not-your-brain': Experiment.tour,
+  'beat-to-beat': Experiment.breathing,
+};
 
 class LearnPage extends StatefulWidget {
   const LearnPage({super.key, required this.notes, this.connected = true, this.initial = 'alpha', this.onSeeLive, this.onTry});

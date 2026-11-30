@@ -8,6 +8,7 @@ import 'package:mufuse_strip/src/monitor_state.dart';
 import 'package:mufuse_strip/src/monitor_view.dart';
 import 'package:mufuse_strip/src/theme.dart';
 
+import 'examples.dart';
 import 'monitor_fixture.dart';
 
 /// What the window asked for.
@@ -17,6 +18,7 @@ class Asked {
   final watching = <bool>[];
   final used = <String>[];
   final opened = <String>[]; // folders opened in the file manager
+  final breathe = <Map<String, Object?>>[]; // breathe_measure bodies
 }
 
 class Rig {
@@ -25,11 +27,17 @@ class Rig {
   final ValueNotifier<bool> firstRun;
   final asked = Asked();
   String? exportError;
+  String? breatheError;
+  Map<String, dynamic> breatheReply = example('breathe'); // the engine's answer to breathe_measure
 
   MonitorActions get actions => MonitorActions(
         chime: () async {
           asked.chimes++;
           return null;
+        },
+        breathe: (body) async {
+          asked.breathe.add(body);
+          return (breatheError, breatheError == null ? breatheReply : <String, dynamic>{});
         },
         setTone: (on) async {
           asked.tones.add(on);

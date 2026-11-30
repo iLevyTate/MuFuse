@@ -53,6 +53,7 @@ from mufuse.companion.describe import baseline_line, said
 from mufuse.companion.monitor import EEG_COLUMNS, Decimator, lookback, second_message
 from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, Scheduler
 from mufuse.companion.store import Store
+from mufuse.exercises.breathe import DEFAULT_RATE, phase_measure
 from mufuse.features.engine import FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
 from mufuse.fnirs.live import LiveOxygen
@@ -61,7 +62,7 @@ from mufuse.learn.notes import find, load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
 from mufuse.observe.ledger import counts, review
 from mufuse.observe.observations import ObservationDetector, ObservationEvent
-from mufuse.quality.answer import FOREHEAD, QualityAnswer
+from mufuse.quality.answer import FOREHEAD, QualityAnswer, Span
 from mufuse.recording.format import Marker, MarkerSource
 from mufuse.recording.writer import SessionWriter
 from mufuse.security.export import export_all
@@ -78,6 +79,7 @@ HEARTBEAT_S = 15.0
 MAX_BODY = 64 * 1024  # a command is a few hundred bytes
 MONITOR_LEASE_S = 30.0  # the window renews `monitor` within this, or the stream stops (015 dec. 9)
 RAW_EVERY_S = 0.25  # monitor_raw: four batches a second
+LIGHT_KEEP_S = 420.0  # light kept for Try it's slow breathing: a 5-minute run and some margin
 
 Message = dict[str, Any]
 
@@ -163,9 +165,11 @@ class Engine:
         self._lock = threading.RLock()  # steps run on the main thread, commands on server threads
         self._sup = StreamSupervisor(self.factory, clock=self.clock)
         self._features = FeatureEngine()
-        self._oxygen = (
-            LiveOxygen()
-        )  # fed always, so its 30 s baseline is ready when the window opens
+        # fed always, so its 30 s baseline is ready when the window opens
+        self._oxygen = LiveOxygen()
+        # Try it's slow breathing (017): the last minutes of light and of seconds judged moving
+        self._light: deque[tuple[np.ndarray, np.ndarray]] = deque()
+        self._moving: deque[Span] = deque()
         self._answer: QualityAnswer | None = None
         self._frame: FeatureFrame | None = None
         self._focus = False
@@ -374,6 +378,11 @@ class Engine:
             for chunk in chunks:
                 if chunk.kind is StreamKind.OPTICS and chunk.n_samples:
                     self._oxygen.feed(chunk.timestamps, chunk.data)
+                    self._light.append((chunk.timestamps, chunk.data))
+                    while (
+                        self._light and self._light[0][0][-1] < chunk.timestamps[-1] - LIGHT_KEEP_S
+                    ):
+                        self._light.popleft()
             for frame in self._features.feed(chunks):
                 self._on_frame(frame)
             self._answer = self._features.latest_answer or self._answer
@@ -412,6 +421,35 @@ class Engine:
             )
         )
 
+    def _breathe(self, body: Mapping[str, Any]) -> dict[str, Any]:
+        """009's per-phase measure (beat-interval swing per breath window) over the phases the
+        window timed, from the light kept in memory. Nothing is written."""
+        rate = float(body.get("rate") or DEFAULT_RATE)
+        out: list[dict[str, Any]] = []
+        if self._light:
+            t = np.concatenate([c[0] for c in self._light])
+            x = np.vstack([c[1] for c in self._light])
+        else:
+            t, x = np.empty(0), np.empty((0, 17))
+        given: list[Any] = list(body.get("phases") or [])
+        phases: list[dict[str, Any]] = [p for p in given if isinstance(p, dict)]
+        for raw in phases:
+            name = str(raw.get("name", ""))
+            start, end = float(raw.get("start", 0.0)), float(raw.get("end", 0.0))
+            inside = (t >= start) & (t < end)
+            phase = phase_measure(name, t[inside], x[inside], 60.0 / rate, list(self._moving))
+            out.append(
+                {
+                    "name": name,
+                    "seconds": round(phase.seconds, 1),
+                    "hr_bpm": None if phase.hr_bpm is None else round(phase.hr_bpm, 1),
+                    "swing_ms": None if phase.swing_ms is None else round(phase.swing_ms, 1),
+                    "windows": phase.windows,
+                    "moving_s": round(phase.moving_s, 1),
+                }
+            )
+        return {"rate": rate, "phases": out}
+
     def monitoring(self) -> bool:
         return self.clock() < self._monitor_until
 
@@ -419,6 +457,10 @@ class Engine:
         for minute in self._minutes.add(frame):
             self.store.add_minute(self.session, minute)
         moving = self._answer is not None and self._answer.movement == "moving"
+        if moving and self._answer is not None:
+            self._moving.append(Span("movement", self._answer.start, self._answer.end))
+            while self._moving and self._moving[0].end < frame.t - LIGHT_KEEP_S:
+                self._moving.popleft()
         oxygen = self._oxygen.second(frame.t, moving=moving).message()  # also drops old samples
         if self.monitoring():
             blinks = self._features.blinks(frame.t)
@@ -671,6 +713,8 @@ class Engine:
                 on = bool(body.get("on"))
                 self.store.set_setting("prompt_tone", "on" if on else "off")
                 return self._message("ok", t=now, tone=on)
+            if kind == "breathe_measure":  # Try it's slow breathing (017, the 009 measure)
+                return self._message("breathe", t=now, **self._breathe(body))
             if kind == "chime":  # Try it marks each change of block with the tone (015 dec. 22)
                 tone()
                 return self._message("ok", t=now)

@@ -1,0 +1,24 @@
+{
+ "v": 1,
+ "type": "breathe",
+ "t": 1700000300.0,
+ "rate": 6.0,
+ "phases": [
+  {
+   "name": "before",
+   "seconds": 60.0,
+   "hr_bpm": 72.2,
+   "swing_ms": 109.1,
+   "windows": 5,
+   "moving_s": 0
+  },
+  {
+   "name": "pace",
+   "seconds": 70.0,
+   "hr_bpm": 72.6,
+   "swing_ms": 178.7,
+   "windows": 6,
+   "moving_s": 0
+  }
+ ]
+}
