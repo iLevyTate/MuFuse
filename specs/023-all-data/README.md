@@ -18,7 +18,7 @@ the Day view. The export holds every measure per minute (`minutes.csv`) and per 
    - the second's marks as 0/1 (`moving`, `eye_mark`, `tension_mark`);
    - the battery (`battery_pct`).
 
-   That makes 46 series.
+   That makes 42 series.
 2. **Minutes keep every series** (`MINUTE_SERIES` = all of them), so the Day view can draw any
    measure afterwards. A usual range is still made only for the measures it was made for.
 3. **Export:**
