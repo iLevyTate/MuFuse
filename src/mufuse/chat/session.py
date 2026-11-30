@@ -18,6 +18,7 @@ from mufuse.chat.crisis import CRISIS_REPLY, is_crisis
 from mufuse.chat.filter import check
 from mufuse.chat.models import Model, ModelUnavailableError, Turn
 from mufuse.chat.summary import PARK, Summary, template_answer
+from mufuse.learn.notes import Note
 
 Source = Literal["model", "template", "filtered", "crisis", "late"]
 NIGHT = (23, 5)  # 23:00 to 05:00 local time
@@ -42,6 +43,21 @@ signals against their own baseline. Rules you must keep:
 
 Summary (made by code):
 {summary}"""
+
+BACKGROUND = """
+
+Background notes (to explain terms only, never facts about the wearer; the tier says how sure
+the science is):
+{notes}"""
+
+
+def background(notes: Sequence[Note]) -> str:
+    """The knowledge-base notes for this question (015 decision 27), or nothing."""
+    if not notes:
+        return ""
+    lines = [f"- [{n.tier}] {n.title}: {n.body} What else moves it: {n.moves_it}" for n in notes]
+    return BACKGROUND.format(notes="\n".join(lines))
+
 
 LATE = (
     "It's late, and we've talked a lot this hour. " + PARK + " The check-ins and the strip keep"
@@ -83,7 +99,7 @@ class ChatSession:
         self._night.append(now)
         return False
 
-    def ask(self, text: str, summary: Summary) -> Reply:
+    def ask(self, text: str, summary: Summary, notes: Sequence[Note] = ()) -> Reply:
         if is_crisis(text):
             return Reply(CRISIS_REPLY, "crisis", None, cloud=False)  # nothing goes to a model
         now = self._clock()
@@ -91,7 +107,7 @@ class ChatSession:
             return Reply(LATE, "late", None, cloud=False)
         heavy = _HEAVY.search(text) is not None
         fallback = template_answer(summary, heavy=heavy)
-        system = SYSTEM.format(summary=summary.as_text())
+        system = SYSTEM.format(summary=summary.as_text()) + background(notes)
         if heavy:
             system += "\nThe wearer has said something heavy: do not ask back; offer to park it."
         turns = [*self._turns, {"role": "user", "content": text}]

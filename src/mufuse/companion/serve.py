@@ -31,6 +31,8 @@ from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import StreamSupervisor
 from mufuse.acquisition.types import Chunk, StreamKind
+from mufuse.chat.llama import LlamaLocal, LlamaServer
+from mufuse.chat.llm_files import available_backends, installed_model, llm_dir, server_binary
 from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
 from mufuse.chat.summary import Summary
@@ -41,7 +43,7 @@ from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
 from mufuse.journal import patterns
-from mufuse.learn.notes import load_notes, note_message
+from mufuse.learn.notes import find, load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
 from mufuse.observe.ledger import counts, review
 from mufuse.observe.observations import ObservationDetector, ObservationEvent
@@ -143,6 +145,7 @@ class Engine:
         self._recent: deque[FeatureFrame] = deque()
         self._last_insight = -np.inf
         self._chat = ChatSession(self._chat_models, clock=self.clock)
+        self._local: LlamaLocal | None = None
         self.writer: SessionWriter | None = None
         self.session = 0
         self.started = 0.0
@@ -212,12 +215,31 @@ class Engine:
             self.hub.close()
         with contextlib.suppress(Exception):
             self._sup.stop()
+        if self._local is not None:
+            self._local.close()
 
     def _chat_models(self) -> Sequence[Model]:
         cloud = self.store.setting("cloud") == "on"
         if self.models is not None:
             return self.models(cloud)
-        return [Claude(), Ollama()] if cloud else [Ollama()]
+        local = self._local_model()
+        here: list[Model] = [local] if local is not None else []
+        return [Claude(), *here, Ollama()] if cloud else [*here, Ollama()]
+
+    def _local_model(self) -> Model | None:
+        """llama.cpp with the chosen or pinned model, if both are installed (015 decision 28)."""
+        if self._local is None:
+            model = installed_model(llm_dir(), self.store.setting("llm_model"))
+            backends = available_backends(self.store.setting("llm_backend"))
+            if model is None or not backends:
+                return None
+            self._local = LlamaLocal(
+                model,
+                backends=backends,
+                server=lambda b: LlamaServer(server_binary(b), model, gpu=b != "cpu"),
+                remember=lambda b: self.store.set_setting("llm_backend", b),
+            )
+        return self._local
 
     def _say(self, text: str) -> None:
         """The chat speaks first (007 decision 6): templates only, never a model."""
@@ -600,7 +622,9 @@ class Engine:
         text = str(body.get("text") or "").strip()
         if not text:
             return self._message("error", error="nothing asked")
-        reply = self._chat.ask(text, self.summary())
+        with self._lock:
+            moved = list(self._observer.active)
+        reply = self._chat.ask(text, self.summary(), notes=find(text, moved=moved))
         message = self._message(
             "chat",
             role="assistant",

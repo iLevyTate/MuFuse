@@ -859,6 +859,72 @@ def voice_fetch(
         console.print(f"  ready: {path}", markup=False, highlight=False)
 
 
+model_app = typer.Typer(no_args_is_help=True, help="The local language model for the chat (015).")
+app.add_typer(model_app, name="model")
+
+
+@model_app.command("fetch")
+def model_fetch(
+    small: Annotated[bool, typer.Option(help="The small model (for under 8 GB of memory)")] = False,
+    cuda: Annotated[bool, typer.Option(help="Also the NVIDIA build (about 700 MB more)")] = False,
+) -> None:
+    """Download llama.cpp and the chat model once, checked by sha256."""
+    from mufuse.chat.llm_files import (
+        RECOMMENDED,
+        SMALL,
+        ChecksumError,
+        fetch,
+        install_runtime,
+        llm_dir,
+    )
+
+    say: Callable[[str], None] = lambda line: console.print(line, markup=False)  # noqa: E731
+    try:
+        for backend in ("cpu", "vulkan", *(("cuda",) if cuda else ())):
+            console.print(f"  ready: {install_runtime(backend, say=say)}", markup=False)
+        path = fetch(SMALL if small else RECOMMENDED, llm_dir(), say=say)
+    except (ChecksumError, OSError) as exc:
+        console.print(f"{exc}", markup=False, highlight=False)
+        raise typer.Exit(EXIT_WRITE) from exc
+    console.print(f"  ready: {path}", markup=False, highlight=False)
+
+
+@model_app.command("list")
+def model_list() -> None:
+    """The models in the models folder; put your own .gguf there to use it."""
+    from mufuse.chat.llm_files import MODELS, llm_dir, own_models
+
+    folder = llm_dir()
+    console.print(f"Models folder: {folder}", markup=False, highlight=False)
+    for key, pinned in MODELS.items():
+        here = (folder / pinned.name).exists()
+        console.print(
+            f"  {'*' if here else ' '} {key}: {pinned.name} ({pinned.mb} MB, {pinned.licence})",
+            markup=False,
+        )
+    for path in own_models(folder):
+        console.print(f"  * your own model: {path.name}", markup=False, highlight=False)
+
+
+@model_app.command("use")
+def model_use(
+    name: Annotated[str, typer.Argument(help="A .gguf file in the models folder")],
+) -> None:
+    """Choose which model the chat uses."""
+    from mufuse.chat.llm_files import llm_dir
+    from mufuse.companion.store import Store
+
+    if not (llm_dir() / name).exists():
+        console.print(f"{name} is not in {llm_dir()}", markup=False, highlight=False)
+        raise typer.Exit(EXIT_BAD_ARGS)
+    store = Store()
+    try:
+        store.set_setting("llm_model", name)
+    finally:
+        store.close()
+    console.print(f"The chat uses {name} from now on.", markup=False, highlight=False)
+
+
 @voice_app.command("check")
 def voice_check(
     small: Annotated[bool, typer.Option(help="Time the smaller recogniser")] = False,

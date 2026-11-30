@@ -197,3 +197,22 @@ def test_the_model_is_asked_for_plain_text() -> None:
     model = Fake("Signal is good.")
     _session(model).ask("hi", GOOD)
     assert "no Markdown" in model.seen[0][0]
+
+
+def test_notes_ground_the_model_as_background_with_their_tier() -> None:
+    from mufuse.learn.notes import for_series
+
+    note = for_series("alpha_share")
+    assert note is not None
+    model = Fake("Alpha share rose; the signal is good. What were you doing?")
+    _session(model).ask("why is alpha up?", GOOD, notes=[note])
+    system = model.seen[0][0]
+    assert "Background notes" in system
+    assert "[Well established] Alpha share" in system
+    assert "never facts about the wearer" in system
+
+
+def test_without_notes_the_prompt_has_no_background() -> None:
+    model = Fake("Blinks rose; the signal is good. What were you doing?")
+    _session(model).ask("what changed?", GOOD)
+    assert "Background notes" not in model.seen[0][0]

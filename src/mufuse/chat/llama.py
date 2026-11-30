@@ -137,7 +137,8 @@ class LlamaServer:
 
 
 class Server(Protocol):
-    url: str
+    @property
+    def url(self) -> str: ...
 
     def start(self) -> None: ...
     def stop(self) -> None: ...

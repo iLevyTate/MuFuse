@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import sys
 import urllib.request
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -191,6 +192,38 @@ def installed_model(folder: Path, chosen: str | None) -> Path | None:
             return folder / pinned.name
     own = own_models(folder)
     return own[0] if own else None
+
+
+SERVER_EXE = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+
+
+def server_binary(backend: str) -> Path:
+    return runtime_dir(backend) / SERVER_EXE
+
+
+def available_backends(
+    remembered: str | None, order: Sequence[str] = ("cuda", "vulkan", "cpu")
+) -> list[str]:
+    """The unpacked backends, the one that worked last time first."""
+    present = [b for b in order if server_binary(b).exists()]
+    if remembered in present:
+        present.remove(remembered)
+        present.insert(0, remembered)
+    return present
+
+
+def install_runtime(
+    backend: str, download: Download = _download, say: Callable[[str], None] = lambda _: None
+) -> Path:
+    """Fetch, check and unpack one backend (CUDA also needs its runtime DLLs beside it)."""
+    folder = runtime_dir(backend)
+    if server_binary(backend).exists():
+        return folder
+    cache = paths.data_home() / "Runtime" / "downloads"
+    unpack(fetch(BUILDS[backend], cache, download, say), folder)
+    if backend == "cuda":
+        unpack(fetch(BUILDS["cudart"], cache, download, say), folder)
+    return folder
 
 
 def pick_model(ram_bytes: int | None) -> Pinned:
