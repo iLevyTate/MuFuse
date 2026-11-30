@@ -238,6 +238,45 @@ def install_runtime(
     return folder
 
 
+def total_ram() -> int | None:
+    """This computer's memory in bytes, or None when it cannot be told."""
+    if sys.platform == "win32":
+        import ctypes
+
+        class _Status(ctypes.Structure):
+            _fields_ = [
+                ("length", ctypes.c_ulong),
+                ("load", ctypes.c_ulong),
+                ("total", ctypes.c_ulonglong),
+                ("avail", ctypes.c_ulonglong),
+                ("total_page", ctypes.c_ulonglong),
+                ("avail_page", ctypes.c_ulonglong),
+                ("total_virtual", ctypes.c_ulonglong),
+                ("avail_virtual", ctypes.c_ulonglong),
+                ("avail_extended", ctypes.c_ulonglong),
+            ]
+
+        status = _Status()
+        status.length = ctypes.sizeof(_Status)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return int(status.total)
+        return None
+    try:
+        import os
+
+        return int(os.sysconf("SC_PAGE_SIZE")) * int(os.sysconf("SC_PHYS_PAGES"))
+    except (ValueError, OSError, AttributeError):
+        return None
+
+
+def progress(pinned: Pinned, folder: Path) -> tuple[int, int] | None:
+    """(MB so far, MB in all) while a file is being fetched, else None."""
+    part = folder / (pinned.name + ".partial")
+    if not part.exists():
+        return None
+    return part.stat().st_size // 2**20, pinned.mb
+
+
 def pick_model(ram_bytes: int | None) -> Pinned:
     """What setup offers: the small model on machines with under 8 GB of memory."""
     return SMALL if ram_bytes is not None and ram_bytes < SMALL_RAM else RECOMMENDED
