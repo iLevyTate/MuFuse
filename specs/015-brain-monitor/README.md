@@ -164,8 +164,9 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
 ### Change prompt and patterns (stage 5)
 
 29. **The change prompt is the existing shift check-in**, reworded and shown on the strip when an
-    observation starts: "Alpha share has been higher than your last half hour for 2 min. What's
-    going on?" with
+    observation starts: "Alpha has been higher than your last half hour for the last 15 seconds.
+    What's going on?" (an observation starts once the 15 s median has moved), carried as `prompt`
+    in the `checkin` message, with
     the measure that moved, an optional soft tone (off in quiet times), at most one every 15
     minutes, snooze in one action. It only fires while random check-ins stay ≥ 30%
     (`scheduler.py`, unchanged).
@@ -252,6 +253,7 @@ map; built in stages.
 - [x] stage 3a: the knowledge base (`learn/notes/*.md`, `learn/notes.py`, the `notes` command)
 - [ ] stage 3b: Learn and Try it in the window
 - [ ] stage 4: local chat and model bench
-- [ ] stage 5: change prompt and patterns
+- [x] stage 5 (engine): the change prompt (`prompt` on shift check-ins, the `tone` command, tone on
+  by default), the `patterns` command; the strip and Look back show them in the window stage
 - [ ] stage 6: installer and first run
 - [ ] the owner's clean-account install (gate)

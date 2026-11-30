@@ -40,6 +40,7 @@ from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, 
 from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
+from mufuse.journal import patterns
 from mufuse.learn.notes import load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
 from mufuse.observe.ledger import counts, review
@@ -48,6 +49,7 @@ from mufuse.quality.answer import FOREHEAD, QualityAnswer
 from mufuse.recording.format import Marker, MarkerSource
 from mufuse.recording.writer import SessionWriter
 from mufuse.security.vault import Vault
+from mufuse.sound import tone
 
 VERSION = 1
 QUESTION = "What's on your mind?"
@@ -352,7 +354,9 @@ class Engine:
                 )
             ask = self._scheduler.shift(now, self.conditions())
             if ask is not None:
-                self._ask(ask)
+                self._ask(ask, prompt=event.prompt)
+                if self.store.setting("prompt_tone") != "off":
+                    tone()  # a soft tone with the prompt; quiet times never get this far
 
     def _maybe_insight(self, t: float) -> None:
         """An interpreter's statement, only when promoted or switched on for early feedback."""
@@ -441,7 +445,7 @@ class Engine:
 
     # Check-ins ---------------------------------------------------------------------------------
 
-    def _ask(self, ask: Ask) -> None:
+    def _ask(self, ask: Ask, prompt: str | None = None) -> None:
         order = ask.order(self.store.answers())
         checkin = self.store.ask(self.session, t=ask.t, source=ask.source, order=order)
         self._open = _Open(ask, checkin, order)
@@ -465,6 +469,7 @@ class Engine:
                 source=ask.source,
                 t=ask.t,
                 question=QUESTION,
+                prompt=prompt,  # what moved, for a shift check-in (015 decision 29)
                 answers=list(order),
             )
         )
@@ -542,6 +547,32 @@ class Engine:
                     self._raw, self._ppg, self._last_raw = [], [], -np.inf
                 self._monitor_until = now + MONITOR_LEASE_S if on else -np.inf
                 return self._message("ok", t=now, monitor=on)
+            if kind == "tone":  # the soft tone with a change prompt, on by default
+                on = bool(body.get("on"))
+                self.store.set_setting("prompt_tone", "on" if on else "off")
+                return self._message("ok", t=now, tone=on)
+            if kind == "patterns":  # weeks of random check-ins, for Look back (015 dec. 30)
+                since = float(body.get("since") or 0.0)
+                found = patterns.find(self.store, since=since)
+                answered = sum(
+                    1
+                    for c in self.store.checkins()
+                    if c.source == "random" and c.answer is not None and c.asked_t >= since
+                )
+                rows = [
+                    {
+                        "when": p.when,
+                        "answer": p.answer,
+                        "hits": p.hits,
+                        "n": p.n,
+                        "share": p.share,
+                        "base": p.base,
+                        "effect_pts": p.effect_pts,
+                        "label": p.label,
+                    }
+                    for p in found
+                ]
+                return self._message("ok", t=now, patterns=rows, random_answered=answered)
             if kind == "notes":  # the knowledge base for Learn and "What you're seeing" (015)
                 return self._message("ok", t=now, notes=[note_message(n) for n in load_notes()])
             if kind == "sessions":

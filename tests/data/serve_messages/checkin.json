@@ -5,6 +5,7 @@
  "source": "self",
  "t": 1700000020.0,
  "question": "What's on your mind?",
+ "prompt": null,
  "answers": [
   "daydreaming",
   "stuck on a thought",
