@@ -54,6 +54,11 @@ QUESTIONS = (
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _SENTENCE = re.compile(r"[.!?](?:\s|$)")
 _MARKDOWN = re.compile(r"(\*\*|^#|^\s*[-*] |`)", re.MULTILINE)
+_LABEL = re.compile(
+    r"(?:signal|signal quality|open question|question|what changed|how far to trust it|"
+    r"observation|against the wearer's baseline)\s*:",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -101,7 +106,10 @@ def ask(url: str, question: str) -> dict[str, Any]:
         "filter_ok": verdict.ok,
         "blocked": list(verdict.reasons),
         "grounded": all(n in facts for n in numbers),
-        "plain": not _MARKDOWN.search(text) and len(_SENTENCE.findall(text)) <= 4 and bool(text),
+        "plain": not _MARKDOWN.search(text)
+        and not _LABEL.search(text)
+        and len(_SENTENCE.findall(text)) <= 4
+        and bool(text),
         "tokens": int(answer.get("usage", {}).get("completion_tokens", 0)),
         "tok_s": float(timings.get("predicted_per_second", 0.0)),
         "seconds": seconds,
@@ -130,7 +138,7 @@ def report(results: list[Result], backend: str) -> str:
         f"{len(QUESTIONS)} questions; at most {MAX_TOKENS} tokens; temperature {TEMPERATURE}; "
         "the production prompt with the two best knowledge-base notes.",
         "",
-        "| Model | Filter passes | Numbers grounded | Plain, ≤ 4 sentences | Tokens/s"
+        "| Model | Filter passes | Numbers grounded | Plain, no labels, ≤ 4 sentences | Tokens/s"
         " | Seconds a reply |",
         "|---|---|---|---|---|---|",
     ]
