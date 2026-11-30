@@ -105,6 +105,37 @@ void main() {
     expect(pressed, ['check in', 'chat', 'snooze']);
   });
 
+  testWidgets('the monitor pill opens the monitor window through its callback', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: stripTheme(),
+      home: Material(
+        color: canvas,
+        child: SizedBox(
+          width: 840,
+          child: StripBar(
+            state: live,
+            engineRunning: true,
+            onCheckIn: () {},
+            onChat: () {},
+            onMark: () async => null,
+            onSnooze: () {},
+            onMonitor: () => opened++,
+          ),
+        ),
+      ),
+    ));
+    expect(find.byTooltip('open the monitor window'), findsOneWidget);
+    await tester.tap(find.text('monitor'));
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('without a way to open it there is no monitor pill', (tester) async {
+    await pumpBar(tester, live);
+    expect(find.text('monitor'), findsNothing);
+  });
+
   testWidgets('a mark the engine took says so, then goes back', (tester) async {
     await pumpBar(tester, live);
     await tester.tap(find.text('mark'));

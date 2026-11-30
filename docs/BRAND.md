@@ -69,12 +69,15 @@ day. Tokens live in `app/lib/src/theme.dart`.
 |---|---|---|
 | `canvas` | `#181613` | The strip's background, and the Windows title bar |
 | `surface` / `surfaceRaised` | Bench Paper at 5% / 9% | Cards, chips, buttons |
-| `ink` / `inkSoft` / `inkFaint` | `#F6F2E9` / `#A39C90` / `#6E685E` | Text, in three strengths |
+| `ink` / `inkSoft` / `caption` | `#F6F2E9` / `#A39C90` / `#979083` | Text, in three strengths |
+| `inkFaint` | `#6E685E` | Lines and decoration only |
 
 - Phosphor Amber stays the shift cue (the horizon's rises, a shifting measure's dot) and the one
   filled button ("check in").
 - Status colours still grade signal quality only.
-- Type is IBM Plex, bundled with the app.
+- Type is IBM Plex, bundled with the app. Plex has no ✓ glyph, so ticks are drawn.
+- Small text and captions use `caption` (`#979083`, 4.8:1 on cards); `#6E685E` is too faint to
+  read small and stays for lines and decoration only (015 decision 19).
 - The horizon along the strip's bottom edge echoes the logo's resting baseline. It shows the
   session's events (shifts, marks, check-ins), never a score.
 

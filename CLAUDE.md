@@ -70,6 +70,12 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   parts `strip_bar` / `horizon` / `now_card` / `checkin_panel` / `chat_sheet`; on Windows the window
   takes its content's height (`window_fit.dart` + `mufuse/window` in the runner); `cd app && flutter
   test` replays `tests/data/serve_messages/` (layout tests load the real fonts, `test/fonts.dart`).
+  Feature 015's monitor window is the same app started with `--monitor` (the strip's "monitor"
+  pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`
+  (renews the 30 s `monitor` lease every 10 s, gives it back on close), `monitor_state.dart` (pure
+  Dart: 8 s of raw, 2 min of seconds, look back; ears never counted), screens `monitor_live` /
+  `monitor_fit` / `monitor_lookback`, the head from above in `monitor_head.dart`;
+  `test/monitor_screens_test.dart` writes the screens to `app/build/screens/`.
 - `fnirs/` — feature 004 (EXPERIMENTAL): `mbll.py` (base-10 OD, Prahl ε, Scholkmann-Wolf DPF,
   estimated distances outer 3 cm / inner 1 cm, `FNIRS_VERSION`), `pipeline.py` (glare and moving
   seconds left out, 0.01-0.2 Hz zero-phase band-pass per piece, SQI, optional short-channel

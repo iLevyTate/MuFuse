@@ -90,7 +90,7 @@ class _Row extends StatelessWidget {
             width: 104,
             child: Text(
               z == null ? 'learning' : (word ?? ''),
-              style: TextStyle(fontSize: 13, color: z == null ? inkFaint : ink, fontWeight: z == null ? FontWeight.w400 : FontWeight.w500),
+              style: TextStyle(fontSize: 13, color: z == null ? caption : ink, fontWeight: z == null ? FontWeight.w400 : FontWeight.w500),
             ),
           ),
           SizedBox(
@@ -98,7 +98,7 @@ class _Row extends StatelessWidget {
             child: Text(
               value == null ? '–' : unit(value!),
               textAlign: TextAlign.right,
-              style: const TextStyle(fontFamily: mono, fontSize: 11.5, color: inkFaint),
+              style: const TextStyle(fontFamily: mono, fontSize: 11.5, color: caption),
             ),
           ),
         ]),

@@ -158,12 +158,12 @@ class _AskField extends StatelessWidget {
               style: const TextStyle(color: ink, fontSize: 14),
               decoration: const InputDecoration.collapsed(
                 hintText: 'Ask what it’s seeing…',
-                hintStyle: TextStyle(color: inkFaint),
+                hintStyle: TextStyle(color: caption),
               ),
               onSubmitted: (_) => onSend(),
             ),
           ),
-          Text(cloud ? 'cloud model' : 'local · this PC', style: TextStyle(fontFamily: mono, fontSize: 11, color: cloud ? phosphorAmber : inkFaint)),
+          Text(cloud ? 'cloud model' : 'local · this PC', style: TextStyle(fontFamily: mono, fontSize: 11, color: cloud ? phosphorAmber : caption)),
           Transform.scale(
             scale: 0.7,
             child: Switch(key: const Key('cloud-switch'), value: cloud, onChanged: onCloud),

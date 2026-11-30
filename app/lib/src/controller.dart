@@ -18,8 +18,9 @@ abstract class EngineLink {
   void close();
 }
 
-class _ClientLink implements EngineLink {
-  _ClientLink(ServeInfo info) : _client = ServeClient(info);
+/// The engine over HTTP (`ServeClient`); the strip and the monitor window both use it.
+class ServeClientLink implements EngineLink {
+  ServeClientLink(ServeInfo info) : _client = ServeClient(info);
   final ServeClient _client;
   @override
   Stream<Map<String, dynamic>> events() => _client.events();
@@ -32,7 +33,7 @@ class _ClientLink implements EngineLink {
 class StripController extends ChangeNotifier {
   StripController({FindEngine? find, Connect? connect, this.retry = const Duration(seconds: 3)})
       : _find = find ?? readServeFile,
-        _connect = connect ?? _ClientLink.new;
+        _connect = connect ?? ServeClientLink.new;
 
   final FindEngine _find;
   final Connect _connect;

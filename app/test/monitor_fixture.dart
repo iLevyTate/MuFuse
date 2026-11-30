@@ -1,0 +1,174 @@
+// A session for the monitor window's tests, replayed from the stored examples
+// (tests/data/serve_messages/): each message is an example with its numbers moved along in time, so
+// the shapes are the engine's own. Deterministic: no randomness, no clock.
+
+import 'dart:math' as math;
+
+import 'package:mufuse_strip/src/monitor_state.dart';
+
+import 'examples.dart';
+
+const now = 1700000000.0; // the engine clock at the end of the replay
+const sessionStart = now - 41 * 60;
+
+double _wobble(int i, double f, [double phase = 0]) => math.sin(i * f + phase);
+
+/// The monitor messages of the last 2 minutes and 8 s, as the engine would send them.
+List<Map<String, dynamic>> replay({
+  bool usual = true,
+  int sessions = 7,
+  Map<String, String> contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'},
+  bool gap = true,
+}) {
+  final second = example('monitor_second');
+  final range = second['usual'] as Map<String, dynamic>;
+  (double, double) r(String k) => ((range[k] as List)[0] as double, (range[k] as List)[1] as double);
+  String? word(String k, double? v) => usual ? usualWord(v, r(k)) : null;
+  final out = <Map<String, dynamic>>[
+    {...example('hello')},
+  ];
+  for (var i = 0; i < 120; i++) {
+    final t = now - 119 + i;
+    final none = gap && ((i >= 62 && i < 68) || i == 115); // seconds without a reading: the person moved
+    final rise = 1 / (1 + math.exp(-(i - 88) / 5));
+    final alpha = .2 + .07 * rise + .006 * _wobble(i, .7);
+    final theta = .18 + .008 * _wobble(i, .5, 1);
+    final beta = .205 - .015 * i / 119 + .006 * _wobble(i, .9, 2);
+    const delta = .31, gamma = .05;
+    final bpm = 64.0 + 2 * _wobble(i, .2);
+    out.add({
+      ...second,
+      't': t,
+      'shares': none
+          ? {for (final b in bands) b: null}
+          : {'delta': delta, 'theta': theta, 'alpha': alpha, 'beta': beta, 'gamma': gamma},
+      'sensors': {
+        'AF7': {'theta': theta, 'alpha': alpha - .01, 'beta': beta},
+        'AF8': {'theta': theta, 'alpha': alpha + .01, 'beta': beta},
+      },
+      'contact': none ? {...contact, 'AF7': 'noisy', 'AF8': 'noisy'} : contact,
+      'heart': {'bpm': bpm, 'rmssd_ms': 41.0},
+      'blinks_per_min': 6.0,
+      'usual': usual ? range : null,
+      'words': none
+          ? <String, String>{}
+          : {
+              for (final (k, v) in [
+                ('theta_share', theta),
+                ('alpha_share', alpha),
+                ('beta_share', beta),
+                ('hr_bpm', bpm),
+                ('rmssd_ms', 41.0),
+                ('blinks_per_min', 6.0),
+              ])
+                if (word(k, v) != null) k: word(k, v)!,
+            },
+      'progress': {'sessions': sessions, 'needed': 7},
+    });
+  }
+  // 8 s of raw signal in pieces of 32 samples (a quarter second), two blinks near the end
+  final raw = example('monitor_raw');
+  for (var p = 0; p < 34; p++) {
+    final end = now - 8 + (p + 1) * .25 + .75;
+    List<double> eeg(double amp, double phase, {bool blink = false}) => [
+          for (var j = 0; j < 32; j++)
+            () {
+              final t = end - (31 - j) / 128;
+              final u = t - now;
+              var v = amp * math.sin(2 * math.pi * 10.1 * t + phase) + 2.5 * math.sin(2 * math.pi * 5.3 * t + phase);
+              v += 3 * math.sin(2 * math.pi * 23 * t + 2 * phase);
+              if (blink) v += 48 * math.exp(-math.pow(u + 2.4, 2) / .008) + 44 * math.exp(-math.pow(u + 1.7, 2) / .008);
+              return double.parse(v.toStringAsFixed(2));
+            }(),
+        ];
+    out.add({
+      ...raw,
+      't': end,
+      'eeg': {
+        'TP9': eeg(6, 2.1),
+        'AF7': eeg(7, 0, blink: true),
+        'AF8': eeg(7, 1.3, blink: true),
+        'TP10': eeg(6, 3.2),
+      },
+      'ppg': [
+        for (var j = 0; j < 8; j++)
+          () {
+            final t = end - (7 - j) / 32;
+            final ph = (t * 1.07) % 1;
+            return 83100 - 260 * math.exp(-math.pow((ph - .18) / .06, 2)) - 90 * math.exp(-math.pow((ph - .45) / .1, 2));
+          }(),
+      ],
+    });
+  }
+  out.add({
+    ...example('status'),
+    't': now,
+    'elapsed': now - sessionStart,
+    'sensors': contact,
+    'line': 'alpha higher',
+  });
+  out.add({...example('checkin'), 't': now - 300});
+  return out;
+}
+
+/// This session as the engine's `lookback` has it: 41 minutes, three check-ins, marks, a shift.
+Map<String, dynamic> lookbackOf({double start = sessionStart, double? ended, bool usual = true}) {
+  final example_ = example('lookback');
+  final end = ended ?? now;
+  final minutes = <Map<String, dynamic>>[];
+  for (var t = (start / 60).floor() * 60.0; t < end; t += 60) {
+    final i = (t - start) / 60;
+    final moved = i >= 12 && i < 14;
+    if (i >= 30 && i < 31) continue; // a minute with no reading at all
+    minutes.add({
+      't': t,
+      'n_good': moved ? 18 : 57,
+      'values': {
+        'theta_share': .18 + .01 * _wobble(i.toInt(), .6),
+        'alpha_share': .2 + .03 * math.exp(-math.pow((i - 33) / 3, 2)) + .01 * _wobble(i.toInt(), .9),
+        'beta_share': .2,
+        'hr_bpm': 64 + (i >= 8 && i < 11 ? 9 : 0) + 1.5 * _wobble(i.toInt(), .7),
+        'rmssd_ms': 40.0,
+        'blinks_per_min': 12.0,
+      },
+    });
+  }
+  return {
+    ...example_,
+    'session': {'id': 9, 'started': start, 'ended': ended},
+    'checkins': [
+      {'t': start + 7 * 60, 'source': 'random', 'answer': 'a bit restless', 'text': null},
+      {'t': start + 21 * 60, 'source': 'random', 'answer': 'settled', 'text': null},
+      {'t': start + 33 * 60, 'source': 'self', 'answer': 'writing, absorbed', 'text': null},
+    ],
+    'marks': [
+      {'t': start + 16 * 60, 'label': 'moment'},
+      {'t': start + 33.5 * 60, 'label': "doesn't match how I feel"},
+      {'t': start + 38 * 60, 'label': 'moment'},
+    ],
+    'observations': [
+      {'series': 'hr_bpm', 'direction': 'higher', 'start': start + 8 * 60, 'end': start + 11 * 60},
+      {'series': 'alpha_share', 'direction': 'higher', 'start': start + 31 * 60, 'end': start + 35 * 60},
+    ],
+    'minutes': minutes,
+    'left_out_s': 250.0,
+    'usual': usual ? example_['usual'] : null,
+    'compared': usual
+        ? {
+            'hr_bpm': {'below': 4, 'within': 32, 'above': 4},
+            'alpha_share': {'below': 5, 'within': 25, 'above': 10},
+            'blinks_per_min': {'below': 14, 'within': 26, 'above': 0},
+          }
+        : <String, dynamic>{},
+    'progress': {'sessions': usual ? 7 : 3, 'needed': 7},
+  };
+}
+
+/// The window's state after the replay, with this session's look back for the timeline.
+MonitorState replayedState({bool usual = true, int sessions = 7, Map<String, String>? contact, bool gap = true}) {
+  var s = const MonitorState();
+  for (final m in replay(usual: usual, sessions: sessions, gap: gap, contact: contact ?? const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'})) {
+    s = reduceMonitor(s, m);
+  }
+  return s.copyWith(current: () => Lookback.of(lookbackOf(usual: usual)));
+}

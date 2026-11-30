@@ -1,0 +1,528 @@
+// What the monitor window shows (015 stage 2b), reduced from the engine's messages
+// (src/mufuse/companion/serve.py, monitor.py): the last 8 s of raw signal and pulse, the last two
+// minutes of seconds, contact per sensor, the session's events and Look back. Pure Dart.
+//
+// The ear sensors (TP9, TP10) are shown raw with their contact, never counted (015 decision 11,
+// issue #12): nothing here lets them into a share, a word or a reading.
+
+import 'dart:math' as math;
+
+const forehead = ['AF7', 'AF8'];
+const ears = ['TP9', 'TP10'];
+const rawSpan = 8.0; // seconds of raw signal kept
+const secondsSpan = 120.0; // seconds of `monitor_second` kept
+const bands = ['delta', 'theta', 'alpha', 'beta', 'gamma'];
+const countedBands = ['theta', 'alpha', 'beta']; // delta and gamma never get a usual range
+
+/// Only the forehead sensors are counted, whatever a message says.
+bool isCounted(String sensor) => forehead.contains(sensor);
+
+/// The word the engine uses for a value against a usual range (features/usual.py `word`).
+String? usualWord(double? value, (double, double)? range) {
+  if (value == null || range == null) return null;
+  if (value < range.$1) return 'below';
+  if (value > range.$2) return 'above';
+  return 'within';
+}
+
+double? _num(Object? x) => (x as num?)?.toDouble();
+
+Map<String, (double, double)>? _usual(Object? raw) {
+  if (raw is! Map) return null;
+  final out = <String, (double, double)>{};
+  raw.forEach((k, v) {
+    if (v is List && v.length == 2 && v[0] is num && v[1] is num) {
+      out['$k'] = ((v[0] as num).toDouble(), (v[1] as num).toDouble());
+    }
+  });
+  return out;
+}
+
+/// How far the usual range has come: qualifying sessions so far, of those needed.
+class Progress {
+  const Progress([this.sessions = 0, this.needed = 7]);
+
+  factory Progress.of(Object? raw) => raw is Map
+      ? Progress((raw['sessions'] as num?)?.toInt() ?? 0, (raw['needed'] as num?)?.toInt() ?? 7)
+      : const Progress();
+
+  final int sessions;
+  final int needed;
+
+  bool get ready => sessions >= needed;
+
+  /// The session being learnt now (the next one to count), never past the last one needed.
+  int get current => math.min(sessions + 1, needed);
+
+  String get learning => 'Learning your usual · session $current of $needed';
+}
+
+/// Samples in time order, several channels sharing one clock.
+class Trace {
+  const Trace([this.t = const [], this.v = const {}]);
+
+  final List<double> t;
+  final Map<String, List<double>> v;
+
+  bool get isEmpty => t.isEmpty;
+
+  /// The trace with `samples` added, the last of them at `end`, keeping `keep` seconds.
+  Trace add(double end, double hz, Map<String, List<double>> samples, {double keep = rawSpan}) {
+    final n = samples.values.fold<int>(0, (a, l) => math.max(a, l.length));
+    if (n == 0 || hz <= 0) return this;
+    final restart = t.isNotEmpty && end <= t.last; // a clock that went back: a new stream
+    final oldT = restart ? const <double>[] : t;
+    final times = [...oldT, for (var i = 0; i < n; i++) end - (n - 1 - i) / hz];
+    final keys = {...(restart ? const <String>{} : v.keys), ...samples.keys};
+    final values = <String, List<double>>{};
+    for (final k in keys) {
+      final old = restart ? const <double>[] : (v[k] ?? List.filled(oldT.length, double.nan));
+      final fresh = samples[k] ?? const <double>[];
+      values[k] = [...old, ...fresh, ...List.filled(n - fresh.length, double.nan)];
+    }
+    var from = 0;
+    while (from < times.length && times[from] < end - keep) {
+      from++;
+    }
+    return Trace(times.sublist(from), {for (final e in values.entries) e.key: e.value.sublist(from)});
+  }
+}
+
+enum SecondQuality { reading, partial, none }
+
+/// One `monitor_second`: the second that ends at `t`.
+class Second {
+  const Second({
+    required this.t,
+    this.shares = const {},
+    this.perSensor = const {},
+    this.contact = const {},
+    this.counted = forehead,
+    this.bpm,
+    this.rmssd,
+    this.blinks,
+    this.words = const {},
+  });
+
+  factory Second.of(Map<String, dynamic> m) {
+    Map<String, double?> numbers(Object? raw) =>
+        {for (final e in ((raw as Map?) ?? const {}).entries) '${e.key}': _num(e.value)};
+    final sensors = (m['sensors'] as Map?) ?? const {};
+    final heart = (m['heart'] as Map?) ?? const {};
+    return Second(
+      t: _num(m['t']) ?? 0,
+      shares: numbers(m['shares']),
+      perSensor: {
+        for (final e in sensors.entries)
+          if (isCounted('${e.key}')) '${e.key}': numbers(e.value),
+      },
+      contact: {for (final e in ((m['contact'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
+      counted: [for (final s in (m['counted'] as List? ?? forehead)) if (isCounted('$s')) '$s'],
+      bpm: _num(heart['bpm']),
+      rmssd: _num(heart['rmssd_ms']),
+      blinks: _num(m['blinks_per_min']),
+      words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
+    );
+  }
+
+  final double t;
+  final Map<String, double?> shares;
+  final Map<String, Map<String, double?>> perSensor; // forehead sensors only
+  final Map<String, String> contact;
+  final List<String> counted;
+  final double? bpm;
+  final double? rmssd;
+  final double? blinks;
+  final Map<String, String> words; // the engine's word against the usual range, per series
+
+  /// Reading: shares were made and every counted sensor is good. The ears never decide it.
+  SecondQuality get quality {
+    if (shares['alpha'] == null) return SecondQuality.none;
+    final good = counted.isNotEmpty && counted.every((s) => contact[s] == 'good');
+    return good ? SecondQuality.reading : SecondQuality.partial;
+  }
+}
+
+class CheckinSeen {
+  const CheckinSeen(this.t, {this.source = '', this.answer, this.text});
+  final double t;
+  final String source;
+  final String? answer;
+  final String? text;
+}
+
+class MarkSeen {
+  const MarkSeen(this.t, this.label);
+  final double t;
+  final String label;
+}
+
+class ObservationSeen {
+  const ObservationSeen(this.series, this.start, {this.end, this.direction});
+  final String series;
+  final double start;
+  final double? end;
+  final String? direction;
+}
+
+const mismatch = "doesn't match how I feel";
+
+class Minute {
+  const Minute(this.t, this.nGood, this.values);
+  final double t; // its start
+  final int nGood; // seconds with a forehead reading
+  final Map<String, double> values; // median of each series over the minute
+}
+
+class SessionRow {
+  const SessionRow(this.id, this.started, this.ended);
+  final int id;
+  final double started;
+  final double? ended;
+}
+
+/// The rows of a `sessions` reply, oldest first.
+List<SessionRow> sessionsOf(Map<String, dynamic> reply) => [
+      for (final r in (reply['sessions'] as List? ?? const []))
+        if (r is Map && r['id'] is int) SessionRow(r['id'] as int, _num(r['started']) ?? 0, _num(r['ended'])),
+    ];
+
+/// One session for Look back (`lookback` reply; example in tests/data/serve_messages/lookback.json).
+class Lookback {
+  const Lookback({
+    required this.id,
+    required this.started,
+    this.ended,
+    this.checkins = const [],
+    this.marks = const [],
+    this.observations = const [],
+    this.minutes = const [],
+    this.leftOut = 0,
+    this.usual,
+    this.compared = const {},
+    this.progress = const Progress(),
+  });
+
+  factory Lookback.of(Map<String, dynamic> m) {
+    final session = (m['session'] as Map?) ?? const {};
+    return Lookback(
+      id: (session['id'] as num?)?.toInt() ?? 0,
+      started: _num(session['started']) ?? 0,
+      ended: _num(session['ended']),
+      checkins: [
+        for (final c in (m['checkins'] as List? ?? const []))
+          if (c is Map)
+            CheckinSeen(_num(c['t']) ?? 0,
+                source: '${c['source'] ?? ''}', answer: c['answer'] as String?, text: c['text'] as String?),
+      ],
+      marks: [
+        for (final x in (m['marks'] as List? ?? const []))
+          if (x is Map) MarkSeen(_num(x['t']) ?? 0, '${x['label'] ?? ''}'),
+      ],
+      observations: [
+        for (final o in (m['observations'] as List? ?? const []))
+          if (o is Map)
+            ObservationSeen('${o['series']}', _num(o['start']) ?? 0,
+                end: _num(o['end']), direction: o['direction'] as String?),
+      ],
+      minutes: [
+        for (final x in (m['minutes'] as List? ?? const []))
+          if (x is Map)
+            Minute(_num(x['t']) ?? 0, (x['n_good'] as num?)?.toInt() ?? 0, {
+              for (final e in ((x['values'] as Map?) ?? const {}).entries)
+                if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+            }),
+      ],
+      leftOut: _num(m['left_out_s']) ?? 0,
+      usual: _usual(m['usual']),
+      compared: {
+        for (final e in ((m['compared'] as Map?) ?? const {}).entries)
+          '${e.key}': {for (final c in (e.value as Map).entries) '${c.key}': (c.value as num).toInt()},
+      },
+      progress: Progress.of(m['progress']),
+    );
+  }
+
+  final int id;
+  final double started;
+  final double? ended;
+  final List<CheckinSeen> checkins;
+  final List<MarkSeen> marks;
+  final List<ObservationSeen> observations;
+  final List<Minute> minutes;
+  final double leftOut; // seconds without a reading
+  final Map<String, (double, double)>? usual;
+  final Map<String, Map<String, int>> compared;
+  final Progress progress;
+
+  /// The end of the session, or of its last minute while it runs.
+  double get end => ended ?? (minutes.isEmpty ? started : math.max(started, minutes.last.t + 60));
+
+  List<MarkSeen> get mismatches => [for (final m in marks) if (m.label == mismatch) m];
+}
+
+/// The headline over Live: a lead, the words that carry the comparison, and the rest.
+class Headline {
+  const Headline(this.lead, this.emphasis, this.tail, this.more);
+  final String lead;
+  final String emphasis;
+  final String tail;
+  final String more; // the line under it
+  String get text => '$lead$emphasis$tail';
+}
+
+const bandNames = {'delta': 'Delta', 'theta': 'Theta', 'alpha': 'Alpha', 'beta': 'Beta', 'gamma': 'Gamma'};
+
+class MonitorState {
+  const MonitorState({
+    this.connected = false,
+    this.recording = false,
+    this.now = 0,
+    this.started = 0,
+    this.link = '',
+    this.sensors = const {},
+    this.moving = false,
+    this.quiet = false,
+    this.eeg = const Trace(),
+    this.ppg = const Trace(),
+    this.seconds = const [],
+    this.usual,
+    this.progress = const Progress(),
+    this.checkins = const [],
+    this.marks = const [],
+    this.observations = const [],
+    this.ended = false,
+    this.current,
+    this.shown,
+    this.sessions = const [],
+  });
+
+  final bool connected;
+  final bool recording; // the engine is recording this session (sealed, on this machine)
+  final double now; // the engine clock at the last status
+  final double started; // the session start, on the engine clock
+  final String link;
+  final Map<String, String> sensors; // contact per sensor from the last status
+  final bool moving;
+  final bool quiet; // check-ins snoozed or held for focus
+  final Trace eeg; // AF7, AF8, TP9, TP10 at 128 Hz, the last 8 s
+  final Trace ppg; // the pulse at 32 Hz, the last 8 s ('ppg')
+  final List<Second> seconds; // the last 2 minutes
+  final Map<String, (double, double)>? usual; // null until the usual range is ready
+  final Progress progress;
+  final List<CheckinSeen> checkins; // this session's, as they arrive
+  final List<MarkSeen> marks;
+  final List<ObservationSeen> observations;
+  final bool ended;
+  final Lookback? current; // this session, for the timeline on Live
+  final Lookback? shown; // the session Look back shows
+  final List<SessionRow> sessions;
+
+  static const kept = 500;
+
+  double get elapsed => now > started ? now - started : 0;
+
+  Second? get last => seconds.isEmpty ? null : seconds.last;
+
+  /// A sensor's contact: the last status, else the last second.
+  String? contact(String sensor) => sensors[sensor] ?? last?.contact[sensor];
+
+  /// The seconds of the last `span` seconds, ending at the newest.
+  List<Second> recent([double span = 10]) {
+    final l = last;
+    if (l == null) return const [];
+    return [for (final s in seconds) if (s.t > l.t - span) s];
+  }
+
+  /// The mean share of `band` over the last `span` seconds that had one.
+  double? recentShare(String band, [double span = 10]) {
+    final xs = [for (final s in recent(span)) if (s.shares[band] != null) s.shares[band]!];
+    return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
+  }
+
+  /// How many of the last `span` seconds the engine said `word` for `series`.
+  int secondsSaid(String series, String word, [double span = 10]) =>
+      recent(span).where((s) => s.words[series] == word).length;
+
+  /// Seconds in a row, up to now, with both forehead sensors good.
+  int get goodStreak => _streak((s) => forehead.every((f) => s.contact[f] == 'good'));
+
+  /// Seconds in a row, up to now, with `sensor` good.
+  int streak(String sensor) => _streak((s) => s.contact[sensor] == 'good');
+
+  int _streak(bool Function(Second s) good) {
+    var n = 0;
+    for (final s in seconds.reversed) {
+      if (!good(s)) break;
+      n++;
+    }
+    return n;
+  }
+
+  /// Ready to start: both forehead sensors read well for 10 seconds in a row.
+  bool get fitted => goodStreak >= 10;
+
+  static const _rank = {'none': 0, 'noisy': 1, 'settling': 2, 'good': 3};
+
+  /// The headline on Fit: the forehead sensor to fix first, or that the reading is ready.
+  Headline get fitHeadline {
+    const more = 'Ready when both forehead sensors read well for 10 seconds in a row.';
+    if (fitted) return const Headline('', 'Both forehead sensors are reading', '.', 'Start when you are ready.');
+    final worst = forehead.reduce((a, b) => (_rank[contact(a)] ?? -1) <= (_rank[contact(b)] ?? -1) ? a : b);
+    return switch (contact(worst)) {
+      null => const Headline('', 'Waiting for a reading', '.', more),
+      'none' => Headline('', worst, ' is not touching yet.', more),
+      'good' => const Headline('Almost there. ', 'Hold still', ' for a few seconds.', more),
+      _ => Headline('Almost there. ', worst, ' is touching but not reading cleanly yet.', more),
+    };
+  }
+
+  Headline get headline {
+    if (seconds.isEmpty) {
+      return Headline('', 'Waiting for a reading', '.',
+          connected ? 'Put the headband on; Fit shows each sensor.' : 'Start the engine to see the signal.');
+    }
+    final usual = this.usual;
+    if (usual == null) {
+      return Headline('', progress.learning, '.',
+          'Readings are shown as they come; comparisons start once your usual is known.');
+    }
+    var best = ('', '', 0);
+    for (final band in ['alpha', 'theta', 'beta']) {
+      for (final word in ['above', 'below']) {
+        final n = secondsSaid('${band}_share', word);
+        if (n > best.$3) best = (band, word, n);
+      }
+    }
+    final more = [
+      ?_heart(last?.words['hr_bpm']),
+      ?_blinks(last?.words['blinks_per_min']),
+      'Where is your attention right now?',
+    ].join(' ');
+    if (best.$3 < 6) {
+      return Headline('Brain rhythms are ', 'within your usual range', ', most of the last 10 seconds.', more);
+    }
+    final n = recent().length;
+    return Headline('${bandNames[best.$1]} share is ', '${best.$2} your usual range', ', ${best.$3} of the last $n seconds.', more);
+  }
+
+  static String? _heart(String? w) => w == null ? null : 'Heart rate ${w == 'within' ? 'within' : w} your usual.';
+
+  static String? _blinks(String? w) => switch (w) {
+        'below' => 'Fewer blinks than usual.',
+        'above' => 'More blinks than usual.',
+        'within' => 'Blinks within your usual.',
+        _ => null,
+      };
+
+  MonitorState copyWith({
+    bool? connected,
+    bool? recording,
+    double? now,
+    double? started,
+    String? link,
+    Map<String, String>? sensors,
+    bool? moving,
+    bool? quiet,
+    Trace? eeg,
+    Trace? ppg,
+    List<Second>? seconds,
+    Map<String, (double, double)>? Function()? usual,
+    Progress? progress,
+    List<CheckinSeen>? checkins,
+    List<MarkSeen>? marks,
+    List<ObservationSeen>? observations,
+    bool? ended,
+    Lookback? Function()? current,
+    Lookback? Function()? shown,
+    List<SessionRow>? sessions,
+  }) =>
+      MonitorState(
+        connected: connected ?? this.connected,
+        recording: recording ?? this.recording,
+        now: now ?? this.now,
+        started: started ?? this.started,
+        link: link ?? this.link,
+        sensors: sensors ?? this.sensors,
+        moving: moving ?? this.moving,
+        quiet: quiet ?? this.quiet,
+        eeg: eeg ?? this.eeg,
+        ppg: ppg ?? this.ppg,
+        seconds: seconds ?? this.seconds,
+        usual: usual != null ? usual() : this.usual,
+        progress: progress ?? this.progress,
+        checkins: checkins ?? this.checkins,
+        marks: marks ?? this.marks,
+        observations: observations ?? this.observations,
+        ended: ended ?? this.ended,
+        current: current != null ? current() : this.current,
+        shown: shown != null ? shown() : this.shown,
+        sessions: sessions ?? this.sessions,
+      );
+
+  static List<T> _capped<T>(List<T> all) => all.length > kept ? all.sublist(all.length - kept) : all;
+
+  MonitorState withMark(double t, String label) => copyWith(marks: _capped([...marks, MarkSeen(t, label)]));
+}
+
+/// The state after one message. Messages of another version or of an unknown type change nothing.
+MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
+  if (m['v'] != 1) return s;
+  switch (m['type']) {
+    case 'hello':
+      return s.copyWith(connected: true, ended: false, recording: m['recording'] != null);
+    case 'status':
+      final t = _num(m['t']);
+      final elapsed = _num(m['elapsed']);
+      return s.copyWith(
+        connected: true,
+        now: t ?? s.now,
+        started: t != null && elapsed != null ? t - elapsed : s.started,
+        link: (m['link'] as String?) ?? s.link,
+        sensors: {for (final e in ((m['sensors'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
+        moving: m['moving'] == true,
+        quiet: m['snoozed'] == true || m['focus'] == true,
+      );
+    case 'monitor_raw':
+      final t = _num(m['t']);
+      if (t == null) return s;
+      List<double> nums(Object? raw) => [for (final x in (raw as List? ?? const [])) _num(x) ?? double.nan];
+      final eeg = {for (final e in ((m['eeg'] as Map?) ?? const {}).entries) '${e.key}': nums(e.value)};
+      return s.copyWith(
+        connected: true,
+        eeg: s.eeg.add(t, _num(m['hz']) ?? 128, eeg),
+        ppg: s.ppg.add(t, _num(m['ppg_hz']) ?? 32, {'ppg': nums(m['ppg'])}),
+      );
+    case 'monitor_second':
+      final second = Second.of(m);
+      final all = [
+        for (final x in s.seconds)
+          if (x.t > second.t - secondsSpan && x.t < second.t) x,
+        second,
+      ];
+      return s.copyWith(
+        connected: true,
+        seconds: all,
+        usual: () => _usual(m['usual']),
+        progress: Progress.of(m['progress']),
+      );
+    case 'checkin':
+      final t = _num(m['t']) ?? s.now;
+      return s.copyWith(checkins: MonitorState._capped([...s.checkins, CheckinSeen(t, source: '${m['source'] ?? ''}')]));
+    case 'observation':
+      final series = '${m['series']}';
+      final t = _num(m['t']) ?? s.now;
+      if (m['state'] == 'start') {
+        final o = ObservationSeen(series, _num(m['since']) ?? t, direction: m['direction'] as String?);
+        return s.copyWith(observations: MonitorState._capped([...s.observations, o]));
+      }
+      return s.copyWith(observations: [
+        for (final o in s.observations)
+          o.series == series && o.end == null ? ObservationSeen(series, o.start, end: t, direction: o.direction) : o,
+      ]);
+    case 'session':
+      return m['state'] == 'ended' ? s.copyWith(ended: true) : s;
+    default:
+      return s;
+  }
+}

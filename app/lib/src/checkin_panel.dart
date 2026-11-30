@@ -95,7 +95,7 @@ class _Field extends StatelessWidget {
               controller: controller,
               autofocus: true,
               style: const TextStyle(color: ink, fontSize: 14),
-              decoration: InputDecoration.collapsed(hintText: hint, hintStyle: const TextStyle(color: inkFaint)),
+              decoration: InputDecoration.collapsed(hintText: hint, hintStyle: const TextStyle(color: caption)),
               onSubmitted: (_) => onSend(),
             ),
           ),

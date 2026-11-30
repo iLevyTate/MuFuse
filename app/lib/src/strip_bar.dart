@@ -32,6 +32,7 @@ class StripBar extends StatelessWidget {
     required this.onSnooze,
     this.error,
     this.chatOpen = false,
+    this.onMonitor,
   });
 
   final StripState state;
@@ -42,6 +43,9 @@ class StripBar extends StatelessWidget {
   final VoidCallback onSnooze;
   final String? error;
   final bool chatOpen;
+
+  /// Opens the monitor window (015 decision 13); no pill when null.
+  final VoidCallback? onMonitor;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -104,6 +108,13 @@ class StripBar extends StatelessWidget {
       ),
       const SizedBox(width: 6),
       _MarkButton(onMark: onMark),
+      if (onMonitor != null) ...[
+        const SizedBox(width: 6),
+        Tooltip(
+          message: 'open the monitor window',
+          child: _Pill(label: 'monitor', icon: Icons.open_in_new_rounded, onPressed: onMonitor),
+        ),
+      ],
       const SizedBox(width: 6),
       Tooltip(
         message: state.snoozed ? 'check-ins snoozed' : 'snooze check-ins',
@@ -151,7 +162,7 @@ class StripBar extends StatelessWidget {
             textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: inkFaint, fontSize: 12.5),
+            style: TextStyle(color: caption, fontSize: 12.5),
           ),
         ),
         SizedBox(width: 8),

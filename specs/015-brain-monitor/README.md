@@ -249,7 +249,16 @@ map; built in stages.
   store and recordings, `mufuse forget --all`, the `forget` command, `mufuse export`)
 - [x] stage 2a: the engine side (features v2, minutes and the usual range, `monitor_raw`,
   `monitor_second`, `sessions`, `lookback`)
-- [ ] stage 2b: the monitor window (Live, Fit, Look back)
+- [x] stage 2b: the monitor window (Live, Fit, Look back): the app with `--monitor` (the strip's
+  "monitor" pill starts it; the Windows runner opens it 1280 x 830, not topmost), the lease
+  renewed every 10 s and given back on close, `monitor_state.dart` replayed in tests, the head from
+  above ported from the mockups, caption colour `#979083` (decision 19). Screens rendered from
+  replayed messages to `app/build/screens/` by `test/monitor_screens_test.dart`. Left for later:
+  naming artefacts where they happen ("blink · your eyes, not your brain") needs a per-second
+  artefact flag from the engine; Look back's reasons for left-out time ("70% movement") need the
+  engine to keep them; no hover callout on the timeline; check-ins sit on one line (answers
+  carry no pleasant/unpleasant scale yet). Try it and Learn are shown greyed (stage 3b). The
+  by-hand gate (screens on the simulator beside the mockups) is the owner's.
 - [x] stage 3a: the knowledge base (`learn/notes/*.md`, `learn/notes.py`, the `notes` command)
 - [ ] stage 3b: Learn and Try it in the window
 - [ ] stage 4: local chat and model bench

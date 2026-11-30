@@ -1,0 +1,426 @@
+// The monitor window's small parts (base.css in the mockups): cards, captions, tier pills, buttons,
+// the tabs and the Overview | Signals switch, status pills, and the headline over each page.
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'logo.dart';
+import 'monitor_paint.dart';
+import 'monitor_state.dart';
+import 'theme.dart';
+
+const capStyle = TextStyle(fontFamily: mono, fontSize: 10.5, letterSpacing: 1.5, color: caption, height: 1.2);
+const smallCaption = TextStyle(fontSize: 11.5, color: caption, height: 1.35);
+const muted = TextStyle(fontSize: 12.5, color: inkSoft, height: 1.5);
+
+/// A card: paper fading down, a hairline edge, 18 px corners.
+class MCard extends StatelessWidget {
+  const MCard({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16)});
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [paper(.06), paper(.022)],
+          ),
+          border: Border.all(color: hairline),
+        ),
+        child: child,
+      );
+}
+
+/// A section caption in small mono capitals.
+class Cap extends StatelessWidget {
+  const Cap(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text.toUpperCase(), style: capStyle, maxLines: 1, overflow: TextOverflow.ellipsis);
+}
+
+/// A card's top line: the caption on the left, something small on the right.
+class CardHead extends StatelessWidget {
+  const CardHead(this.title, {super.key, this.trailing});
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: Cap(title)),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+      ]);
+}
+
+enum TierKind { plain, well, experimental }
+
+/// How sure the reading is: "Well established", "Personal pattern", "Experimental", "Hypothesis".
+class Tier extends StatelessWidget {
+  const Tier(this.text, {super.key, this.kind = TierKind.plain});
+  final String text;
+  final TierKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final (edge, fg) = switch (kind) {
+      TierKind.plain => (paper(.14), inkSoft),
+      TierKind.well => (paper(.3), ink),
+      TierKind.experimental => (phosphorAmber.withValues(alpha: .45), phosphorAmber),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), border: Border.all(color: edge)),
+      child: Text(text, maxLines: 1, style: TextStyle(fontSize: 10.5, color: fg, height: 1.3)),
+    );
+  }
+}
+
+/// A small text caption on the right of a card head.
+Widget note(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: caption));
+
+/// A round-ended button: amber and filled for the one main action, an outline otherwise.
+class MButton extends StatelessWidget {
+  const MButton(this.label, {super.key, this.onPressed, this.filled = false, this.ghost = false, this.leading});
+  final String label;
+  final VoidCallback? onPressed;
+  final bool filled;
+  final bool ghost;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final fg = filled ? const Color(0xFF1B1814) : (ghost ? inkSoft : ink);
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: fg,
+        disabledForegroundColor: caption,
+        backgroundColor: filled ? (enabled ? phosphorAmber : surfaceRaised) : Colors.transparent,
+        shape: StadiumBorder(side: BorderSide(color: filled && enabled ? phosphorAmber : paper(.14))),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        minimumSize: const Size(0, 34),
+        textStyle: TextStyle(fontFamily: sans, fontSize: 12.5, fontWeight: filled ? FontWeight.w500 : FontWeight.w400),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 8)],
+        Text(label, maxLines: 1),
+      ]),
+    );
+  }
+}
+
+/// A shape drawn at text size: a diamond, a square, a dot, a bar, or a drawn tick.
+enum Glyph { diamond, square, dot, bar, tick, ring }
+
+class GlyphMark extends StatelessWidget {
+  const GlyphMark(this.glyph, {super.key, this.colour = ink, this.size = 10, this.dashed = false, this.hollow = false});
+  final Glyph glyph;
+  final Color colour;
+  final double size;
+  final bool dashed; // a dashed ring round a dot: an ear sensor, shown raw, not counted yet
+  final bool hollow;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size + (dashed ? 8 : 0)),
+        painter: GlyphPainter(glyph, colour, dashed: dashed, hollow: hollow),
+      );
+}
+
+class GlyphPainter extends CustomPainter {
+  GlyphPainter(this.glyph, this.colour, {this.dashed = false, this.hollow = false});
+  final Glyph glyph;
+  final Color colour;
+  final bool dashed;
+  final bool hollow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = (size.shortestSide - (dashed ? 8 : 0)) / 2;
+    final p = hollow ? stroke(colour, 1.3) : fill(colour);
+    switch (glyph) {
+      case Glyph.diamond:
+        canvas.drawPath(diamondPath(c, r), p);
+      case Glyph.square:
+        final rr = RRect.fromRectAndRadius(Rect.fromCircle(center: c, radius: r * .9), const Radius.circular(2));
+        canvas.drawRRect(rr, hollow ? p : fill(colour));
+      case Glyph.dot:
+        canvas.drawCircle(c, r, p);
+      case Glyph.bar:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: r * 2, height: r * .7), Radius.circular(r * .35)),
+          p,
+        );
+      case Glyph.tick:
+        drawTick(canvas, c + Offset(0, r * .3), colour, size: r * 2);
+      case Glyph.ring:
+        canvas.drawCircle(c, r, p);
+    }
+    if (dashed) dashedCircle(canvas, c, r + 3, stroke(inkSoft, 1.2, round: false));
+  }
+
+  @override
+  bool shouldRepaint(GlyphPainter old) => old.glyph != glyph || old.colour != colour || old.dashed != dashed;
+}
+
+/// A pill in the top bar: "Forehead reading", "Recording · private".
+class StatusPill extends StatelessWidget {
+  const StatusPill(this.text, {super.key, this.dot, this.glow = false});
+  final String text;
+  final Color? dot;
+  final bool glow;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(color: paper(.045), borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (dot != null) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dot,
+                shape: BoxShape.circle,
+                boxShadow: glow ? [BoxShadow(color: dot!.withValues(alpha: .8), blurRadius: 8)] : null,
+              ),
+            ),
+            const SizedBox(width: 7),
+          ],
+          Text(text, maxLines: 1, style: const TextStyle(fontSize: 12, color: inkSoft)),
+        ]),
+      );
+}
+
+enum MonitorTab { live, fit, tryIt, lookBack, learn }
+
+const tabNames = {
+  MonitorTab.live: 'Live',
+  MonitorTab.fit: 'Fit',
+  MonitorTab.tryIt: 'Try it',
+  MonitorTab.lookBack: 'Look back',
+  MonitorTab.learn: 'Learn',
+};
+
+/// Try it and Learn come in a later stage (015 stage 3): shown, greyed, not clickable.
+const laterTabs = {MonitorTab.tryIt, MonitorTab.learn};
+
+/// A row of round-ended choices in a soft track: the tabs, and the Overview | Signals switch.
+class Segments<T> extends StatelessWidget {
+  const Segments({
+    super.key,
+    required this.values,
+    required this.label,
+    required this.selected,
+    required this.onSelect,
+    this.disabled = const {},
+    this.small = false,
+  });
+
+  final List<T> values;
+  final String Function(T) label;
+  final T selected;
+  final ValueChanged<T> onSelect;
+  final Set<T> disabled;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.all(small ? 3 : 4),
+        decoration: BoxDecoration(
+          color: paper(small ? .04 : .05),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: hairline),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final v in values) _segment(v),
+        ]),
+      );
+
+  Widget _segment(T v) {
+    final on = v == selected;
+    final off = disabled.contains(v);
+    final text = Text(
+      label(v),
+      style: TextStyle(fontSize: small ? 11.5 : 13, color: off ? paper(.28) : (on ? ink : inkSoft), height: 1.2),
+    );
+    final body = Container(
+      key: Key('tab-${label(v)}'),
+      padding: EdgeInsets.symmetric(horizontal: small ? 14 : 18, vertical: small ? 4 : 7),
+      decoration: BoxDecoration(color: on ? paper(small ? .10 : .11) : null, borderRadius: BorderRadius.circular(99)),
+      child: text,
+    );
+    if (off) return Tooltip(message: 'comes in a later update', child: body);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(onTap: () => onSelect(v), behavior: HitTestBehavior.opaque, child: body),
+    );
+  }
+}
+
+/// The 64 px bar: logo, tabs in the middle, status on the right.
+class TopBar extends StatelessWidget {
+  const TopBar({super.key, required this.tab, required this.onTab, this.trailing = const []});
+  final MonitorTab tab;
+  final ValueChanged<MonitorTab> onTab;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Row(children: [
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  MuLogo(size: 24),
+                  SizedBox(width: 9),
+                  Text('MuFuse', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink)),
+                ]),
+              ),
+            ),
+            Segments<MonitorTab>(
+              values: MonitorTab.values,
+              label: (t) => tabNames[t]!,
+              selected: tab,
+              onSelect: onTab,
+              disabled: laterTabs,
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (final (i, w) in trailing.indexed) ...[if (i > 0) const SizedBox(width: 10), w],
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// The caption, headline and line under it at the top of a page.
+class PageHead extends StatelessWidget {
+  const PageHead({super.key, required this.cap, required this.headline, this.trailing});
+  final String cap;
+  final Headline headline;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 116,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Cap(cap),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text.rich(
+                  key: const Key('headline'),
+                  TextSpan(children: [
+                    TextSpan(text: headline.lead),
+                    TextSpan(text: headline.emphasis, style: const TextStyle(color: alphaColour)),
+                    TextSpan(text: headline.tail),
+                  ]),
+                  maxLines: 1,
+                  style: const TextStyle(fontSize: 27, letterSpacing: -.3, color: ink, height: 1.25),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(headline.more, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: inkSoft, height: 1.35)),
+            ]),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 16), Padding(padding: const EdgeInsets.only(top: 40), child: trailing)],
+        ]),
+      );
+}
+
+/// "Mark this moment" and "Doesn't match how I feel": on every live view (015 decision 18).
+class MarkButtons extends StatefulWidget {
+  const MarkButtons({super.key, required this.onMark});
+  final Future<String?> Function(String label) onMark;
+
+  @override
+  State<MarkButtons> createState() => _MarkButtonsState();
+}
+
+class _MarkButtonsState extends State<MarkButtons> {
+  String? _taken; // the label the engine just took
+  Timer? _back;
+
+  Future<void> _press(String label) async {
+    final error = await widget.onMark(label);
+    if (!mounted || error != null) return;
+    setState(() => _taken = label);
+    _back?.cancel();
+    _back = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) setState(() => _taken = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _back?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final moment = _taken == 'moment';
+    final felt = _taken == mismatch;
+    return Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.end, children: [
+      MButton(
+        moment ? 'Marked' : 'Mark this moment',
+        leading: GlyphMark(moment ? Glyph.tick : Glyph.diamond, size: 9, colour: moment ? scopeGreen : ink),
+        onPressed: () => _press('moment'),
+      ),
+      MButton(
+        felt ? 'Noted' : "Doesn't match how I feel",
+        ghost: true,
+        leading: felt ? const GlyphMark(Glyph.tick, size: 9, colour: scopeGreen) : null,
+        onPressed: () => _press(mismatch),
+      ),
+    ]);
+  }
+}
+
+/// Lays `child` out at least `minHeight` tall, scrolling when the window is shorter than that.
+class AtLeast extends StatelessWidget {
+  const AtLeast({super.key, required this.minHeight, required this.child});
+  final double minHeight;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        if (box.maxHeight >= minHeight) return child;
+        return SingleChildScrollView(child: SizedBox(height: math.max(minHeight, box.maxHeight), child: child));
+      });
+}
+
+/// The share of a rhythm as a whole percent.
+String percent(double? share) => share == null ? '–' : '${(share * 100).round()}%';
+
+/// "within your usual" style words for a series against the usual range.
+String usualPhrase(String? word, {String within = 'within usual'}) => switch (word) {
+      'above' => 'above usual',
+      'below' => 'below usual',
+      'within' => within,
+      _ => '',
+    };

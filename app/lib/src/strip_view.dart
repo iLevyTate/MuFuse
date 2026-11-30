@@ -27,6 +27,7 @@ class StripView extends StatelessWidget {
     this.onChat,
     this.onAsk,
     this.onCloud,
+    this.onMonitor,
   });
 
   final StripState state;
@@ -40,6 +41,7 @@ class StripView extends StatelessWidget {
   final VoidCallback? onChat;
   final void Function(String text)? onAsk;
   final void Function(bool on)? onCloud;
+  final VoidCallback? onMonitor;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +61,7 @@ class StripView extends StatelessWidget {
             onChat: onChat ?? () {},
             onMark: onMark,
             onSnooze: onSnooze,
+            onMonitor: onMonitor,
           ),
           // The horizon along the bar's bottom edge is the rule between the bar and a panel.
           if (engineRunning && checkin != null) CheckinPanel(checkin: checkin, onAnswer: onAnswer),
