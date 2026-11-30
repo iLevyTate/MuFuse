@@ -55,7 +55,7 @@ _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _SENTENCE = re.compile(r"[.!?](?:\s|$)")
 _MARKDOWN = re.compile(r"(\*\*|^#|^\s*[-*] |`)", re.MULTILINE)
 _LABEL = re.compile(
-    r"(?:signal|signal quality|open question|question|what changed|how far to trust it|"
+    r"\b(?:signal|signal quality|open question|question|what changed|how far to trust it|"
     r"observation|against the wearer's baseline)\s*:",
     re.IGNORECASE,
 )
