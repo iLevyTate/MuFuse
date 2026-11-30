@@ -106,9 +106,13 @@ void main() {
       await capture(tester, boundary, 'first-run-welcome$suffix');
       await tester.tap(find.byKey(const Key('first-run-next')));
       await tester.pump();
+      await capture(tester, boundary, 'first-run-privacy$suffix');
       await tester.tap(find.byKey(const Key('first-run-next')));
       await tester.pump();
       await capture(tester, boundary, 'first-run-model$suffix');
+      await tester.tap(find.byKey(const Key('first-run-next')));
+      await tester.pump();
+      await capture(tester, boundary, 'first-run-headband$suffix');
     });
 
     testWidgets('settings$suffix', (tester) async {

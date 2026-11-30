@@ -61,11 +61,11 @@ void main() {
   test('the model status gives the offer in GB and the download progress', () {
     final m = ModelStatus.of(example('model'));
     expect(m.installed, isNull);
-    expect(m.offerName, 'Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
-    expect(m.offerGb, '2.5');
+    expect(m.offerName, 'Qwen3.5-4B-Q4_K_M.gguf');
+    expect(m.offerGb, '2.7');
     expect(m.fetching, isTrue);
-    expect(m.progress, closeTo(812 / 2497, 1e-9));
-    expect(m.progressText, '812 of 2497 MB');
+    expect(m.progress, closeTo(1043 / 2741, 1e-9));
+    expect(m.progressText, '1043 of 2741 MB');
     expect(m.error, isNull);
     final done = ModelStatus.of({...example('model'), 'installed': 'a.gguf', 'fetching': false, 'progress': null, 'own': ['a.gguf', 'mine.gguf']});
     expect(done.installed, 'a.gguf');

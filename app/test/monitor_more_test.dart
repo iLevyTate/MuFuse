@@ -262,7 +262,7 @@ void main() {
       await rig.pump(tester);
       await tester.tap(find.byKey(const Key('settings')));
       await tester.pump();
-      expect(find.text('Downloading · 812 of 2497 MB'), findsOneWidget);
+      expect(find.text('Downloading · 1043 of 2741 MB'), findsOneWidget);
     });
 
     testWidgets('Delete everything asks once, naming what goes; only the confirm sends it', (tester) async {
@@ -328,13 +328,13 @@ void main() {
       await tester.tap(find.byKey(const Key('first-run-next')));
       await tester.pump();
       expect(rig.asked.watching, [true]);
-      expect(find.text('For the journaling chat MuFuse needs its local language model, about 2.5 GB.'), findsOneWidget);
+      expect(find.text('For the journaling chat MuFuse needs its local language model, about 2.7 GB.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('model-download')));
       await tester.pump();
       expect(rig.asked.fetches, 1);
       rig.state.value = rig.state.value.copyWith(model: () => ModelStatus.of(example('model')));
       await tester.pump();
-      expect(find.text('812 of 2497 MB · it carries on while you continue'), findsOneWidget);
+      expect(find.text('1043 of 2741 MB · it carries on while you continue'), findsOneWidget);
       rig.state.value = rig.state.value.copyWith(
         model: () => ModelStatus.of({...example('model'), 'fetching': false, 'progress': null, 'error': 'checksum did not match'}),
       );
