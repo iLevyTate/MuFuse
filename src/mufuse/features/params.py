@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-FEATURES_VERSION = "1"
+FEATURES_VERSION = "2"  # 2: delta and gamma shares, per-sensor shares (015)
 
 
 @dataclass(frozen=True)
@@ -22,9 +22,11 @@ class Params:
     fit_hz: tuple[float, float] = (2.0, 40.0)
     alpha_hz: tuple[float, float] = (7.0, 14.0)  # left out of the fit; where the peak is looked for
     peak_min_log10: float = 0.1
+    delta_hz: tuple[float, float] = (2.0, 4.0)  # 015: mostly eye movement at the forehead
     theta_hz: tuple[float, float] = (4.0, 8.0)
     alpha_band_hz: tuple[float, float] = (8.0, 13.0)
     beta_hz: tuple[float, float] = (13.0, 30.0)
+    gamma_hz: tuple[float, float] = (30.0, 40.0)  # 015: closed at 40 Hz; mostly muscle here
 
     # Blink rate (decision 6)
     blink_window_s: float = 60.0

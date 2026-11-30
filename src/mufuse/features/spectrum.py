@@ -36,6 +36,8 @@ class BandShares:
     theta: float
     alpha: float
     beta: float
+    delta: float = 0.0
+    gamma: float = 0.0
 
 
 def pair_spectrum(x: FloatArray, fs: float) -> tuple[FloatArray, FloatArray]:
@@ -80,7 +82,8 @@ def alpha_peak(
 
 
 def band_shares(freqs: FloatArray, psd: FloatArray, p: Params = PARAMS) -> BandShares:
-    """Theta, alpha and beta power as shares of the 2-40 Hz power."""
+    """Each band's power as a share of the 2-40 Hz power. Delta, theta, alpha and beta are
+    half-open and gamma is closed at 40 Hz, so the five add up to the whole (015)."""
     total = float(psd[_within(freqs, p.fit_hz)].sum())
 
     def share(band: tuple[float, float]) -> float:
@@ -88,4 +91,11 @@ def band_shares(freqs: FloatArray, psd: FloatArray, p: Params = PARAMS) -> BandS
         inside = (freqs >= band[0]) & (freqs < band[1])
         return float(psd[inside].sum()) / total if total > 0 else 0.0
 
-    return BandShares(share(p.theta_hz), share(p.alpha_band_hz), share(p.beta_hz))
+    gamma = (freqs >= p.gamma_hz[0]) & (freqs <= p.gamma_hz[1])
+    return BandShares(
+        theta=share(p.theta_hz),
+        alpha=share(p.alpha_band_hz),
+        beta=share(p.beta_hz),
+        delta=share(p.delta_hz),
+        gamma=float(psd[gamma].sum()) / total if total > 0 else 0.0,
+    )

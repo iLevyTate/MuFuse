@@ -1,0 +1,77 @@
+{
+ "v": 1,
+ "type": "monitor_second",
+ "t": 1700000027.0,
+ "shares": {
+  "delta": 0.3218,
+  "theta": 0.2082,
+  "alpha": 0.3037,
+  "beta": 0.1326,
+  "gamma": 0.0337
+ },
+ "sensors": {
+  "AF7": {
+   "theta": 0.2196,
+   "alpha": 0.264,
+   "beta": 0.1393
+  },
+  "AF8": {
+   "theta": 0.1981,
+   "alpha": 0.3393,
+   "beta": 0.1266
+  }
+ },
+ "contact": {
+  "TP9": "good",
+  "AF7": "good",
+  "AF8": "good",
+  "TP10": "good"
+ },
+ "counted": [
+  "AF7",
+  "AF8"
+ ],
+ "heart": {
+  "bpm": 71.1,
+  "rmssd_ms": 43.5
+ },
+ "blinks_per_min": null,
+ "exponent": 1.502,
+ "usual": {
+  "theta_share": [
+   0.147,
+   0.21
+  ],
+  "alpha_share": [
+   0.16,
+   0.25
+  ],
+  "beta_share": [
+   0.169,
+   0.25
+  ],
+  "hr_bpm": [
+   59.0,
+   68.0
+  ],
+  "blinks_per_min": [
+   9.0,
+   18.0
+  ],
+  "rmssd_ms": [
+   31.0,
+   40.0
+  ]
+ },
+ "words": {
+  "theta_share": "within",
+  "alpha_share": "above",
+  "beta_share": "below",
+  "hr_bpm": "above",
+  "rmssd_ms": "above"
+ },
+ "progress": {
+  "sessions": 7,
+  "needed": 7
+ }
+}

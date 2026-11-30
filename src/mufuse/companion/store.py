@@ -16,6 +16,7 @@ from typing import Literal, get_args
 
 from platformdirs import user_data_path
 
+from mufuse.features.usual import Minute
 from mufuse.security.vault import Vault, default_vault
 
 Source = Literal["random", "shift", "self"]
@@ -78,6 +79,11 @@ CREATE TABLE IF NOT EXISTS context (
     label TEXT NOT NULL, source TEXT NOT NULL,
     UNIQUE (start_t, end_t, tag, label, source)
 );
+CREATE TABLE IF NOT EXISTS minutes (
+    id INTEGER PRIMARY KEY,
+    session INTEGER NOT NULL REFERENCES sessions(id),
+    t REAL NOT NULL, n_good INTEGER NOT NULL, "values" BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS interpreters (
     id TEXT PRIMARY KEY,
     state TEXT NOT NULL DEFAULT 'shadow',
@@ -95,6 +101,7 @@ SEALED: dict[str, tuple[str, ...]] = {
     "observations": ("series",),
     "journal": ("text", "tags"),
     "context": ("tag", "label"),
+    "minutes": ('"values"',),
 }
 
 
@@ -421,6 +428,41 @@ class Store:
         return [
             Context(float(a), float(b), self._o(c) or "", self._o(d) or "") for a, b, c, d in rows
         ]
+
+    # Minutes for the usual range (015 decision 17) ---------------------------------------------
+
+    def add_minute(self, session: int, minute: Minute) -> None:
+        self._db.execute(
+            'INSERT INTO minutes (session, t, n_good, "values") VALUES (?, ?, ?, ?)',
+            (session, minute.t, minute.n_good, self._s(json.dumps(dict(minute.values)))),
+        )
+
+    def _minute_rows(self, query: str, args: tuple[int, ...]) -> list[tuple[int, Minute]]:
+        out: list[tuple[int, Minute]] = []
+        for sess, t, n, values in self._db.execute(query, args):
+            parsed: dict[str, float] = json.loads(self._o(values) or "{}")
+            out.append((int(sess), Minute(t=float(t), n_good=int(n), values=parsed)))
+        return out
+
+    def minutes(self, session: int) -> list[Minute]:
+        rows = self._minute_rows(
+            'SELECT session, t, n_good, "values" FROM minutes WHERE session = ? ORDER BY t',
+            (session,),
+        )
+        return [m for _, m in rows]
+
+    def minutes_by_session(self, *, exclude: int | None = None) -> list[list[Minute]]:
+        """Every session's minutes, oldest first; `exclude` leaves one out (the open one)."""
+        rows = self._minute_rows(
+            'SELECT m.session, m.t, m.n_good, m."values" FROM minutes m'
+            " JOIN sessions s ON s.id = m.session WHERE m.session != ?"
+            " ORDER BY s.started_t, m.t",
+            (-1 if exclude is None else exclude,),
+        )
+        grouped: dict[int, list[Minute]] = {}
+        for sess, m in rows:
+            grouped.setdefault(sess, []).append(m)
+        return list(grouped.values())
 
     def sessions_full(self) -> list[tuple[int, float, float | None, str | None]]:
         """Every session: (id, started_t, ended_t, recording folder name)."""

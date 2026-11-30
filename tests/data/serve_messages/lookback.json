@@ -1,0 +1,90 @@
+{
+ "v": 1,
+ "type": "lookback",
+ "session": {
+  "id": 9,
+  "started": 1700000000.0,
+  "ended": null
+ },
+ "checkins": [],
+ "marks": [
+  {
+   "t": 1700000075.0,
+   "label": "doesn't match how I feel"
+  }
+ ],
+ "observations": [],
+ "minutes": [
+  {
+   "t": 1699999980.0,
+   "n_good": 32,
+   "values": {
+    "theta_share": 0.22338248547229334,
+    "alpha_share": 0.24846725571705686,
+    "beta_share": 0.14108351458952023,
+    "hr_bpm": 71.93273549394127,
+    "rmssd_ms": 48.24717419334102
+   }
+  },
+  {
+   "t": 1700000040.0,
+   "n_good": 60,
+   "values": {
+    "theta_share": 0.22548184323649534,
+    "alpha_share": 0.24223642422008235,
+    "beta_share": 0.14213053039771853,
+    "hr_bpm": 71.94066588932213,
+    "rmssd_ms": 41.301369178063084,
+    "blinks_per_min": 0.0
+   }
+  }
+ ],
+ "left_out_s": 8.0,
+ "usual": {
+  "theta_share": [
+   0.147,
+   0.21
+  ],
+  "alpha_share": [
+   0.16,
+   0.25
+  ],
+  "beta_share": [
+   0.169,
+   0.25
+  ],
+  "hr_bpm": [
+   59.0,
+   68.0
+  ],
+  "blinks_per_min": [
+   9.0,
+   18.0
+  ],
+  "rmssd_ms": [
+   31.0,
+   40.0
+  ]
+ },
+ "compared": {
+  "hr_bpm": {
+   "below": 0,
+   "within": 0,
+   "above": 2
+  },
+  "alpha_share": {
+   "below": 0,
+   "within": 2,
+   "above": 0
+  },
+  "blinks_per_min": {
+   "below": 1,
+   "within": 0,
+   "above": 0
+  }
+ },
+ "progress": {
+  "sessions": 7,
+  "needed": 7
+ }
+}

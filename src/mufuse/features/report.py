@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from mufuse.features.engine import SERIES, WITH_BASELINE, FeatureFrame
+from mufuse.features.engine import PER_SENSOR_SHARES, SERIES, WITH_BASELINE, FeatureFrame
 from mufuse.features.params import FEATURES_VERSION
 from mufuse.quality.rules import RULES_VERSION
 
@@ -25,8 +25,15 @@ _UNITS = {
     "fit_r2": "",
     "af7_exponent": "",
     "af8_exponent": "",
+    "delta_share": "",
+    "gamma_share": "",
+    **{name: "" for name in PER_SENSOR_SHARES},
 }
-_NOTES = {"rmssd_ms": "experimental: reads high at 64 Hz"}
+_NOTES = {
+    "rmssd_ms": "experimental: reads high at 64 Hz",
+    "delta_share": "mostly eye movement at the forehead",
+    "gamma_share": "mostly muscle at the forehead",
+}
 
 
 def summary_lines(frames: Sequence[FeatureFrame]) -> list[str]:
