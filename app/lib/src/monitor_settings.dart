@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'journal.dart' show SaveNote;
 import 'monitor_parts.dart';
 import 'monitor_state.dart';
 import 'theme.dart';
@@ -24,6 +25,9 @@ class MonitorActions {
     this.finishFirstRun,
     this.showFirstRun,
     this.openFolder,
+    this.writeNote,
+    this.day,
+    this.session,
   });
 
   final Future<String?> Function()? chime;
@@ -37,6 +41,9 @@ class MonitorActions {
   final VoidCallback? finishFirstRun;
   final VoidCallback? showFirstRun;
   final void Function(String path)? openFolder; // in the system's file manager
+  final SaveNote? writeNote; // `journal_add`: the reason it failed, and the crisis reply if any (019)
+  final Future<String?> Function(String? date)? day; // Look back's Day: that date, or today (019)
+  final Future<String?> Function(int session)? session; // one sitting, in Look back
 }
 
 /// What Delete everything removes, named in its one confirm (decision 5).

@@ -147,7 +147,7 @@ class RenderMarksPainter extends CustomPainter {
       final anchor = left ? Anchor.end : Anchor.start;
       final x = end.dx + (left ? -6 : 6);
       drawText(canvas, m.name, Offset(x, c.dy - 2), const TextStyle(fontFamily: mono, fontSize: 12.5, fontWeight: FontWeight.w500, color: ink), anchor: anchor);
-      drawText(canvas, m.word, Offset(x, c.dy + 14), TextStyle(fontFamily: sans, fontSize: 11.5, color: m.wordColour ?? m.colour), anchor: anchor);
+      drawText(canvas, m.word, Offset(x, c.dy + 14), TextStyle(fontFamily: sans, fontSize: 11.5, color: m.colour), anchor: anchor);
     }
   }
 

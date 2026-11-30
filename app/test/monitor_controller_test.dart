@@ -150,6 +150,35 @@ void main() {
     c.dispose();
   });
 
+  test('look back also asks for today; a day is asked for by its date', () async {
+    link.replies['sessions'] = {'v': 1, 'type': 'ok', 'sessions': <Object?>[]};
+    link.replies['day'] = {'v': 1, 'type': 'ok', 'day': example('day')};
+    unawaited(c.run());
+    await settle();
+    await c.openLookback();
+    await settle();
+    expect(link.sent, anyElement(equals({'type': 'day'})));
+    expect(c.state.day?.date, '2023-11-14');
+    expect(await c.openDay('2023-11-13'), isNull);
+    expect(link.sent.last, {'type': 'day', 'date': '2023-11-13'});
+    c.dispose();
+  });
+
+  test('a note is sent with its tags; the crisis reply comes back, and the day shown is fetched again', () async {
+    link.replies['day'] = {'v': 1, 'type': 'ok', 'day': example('day')};
+    link.replies['journal_add'] = {'v': 1, 'type': 'ok', 't': 1700000050.0, 'crisis': 'call or text 988'};
+    unawaited(c.run());
+    await settle();
+    await c.openDay();
+    expect(await c.writeNote('a hard day', ['worry']), (null, 'call or text 988'));
+    expect(link.sent.where((b) => b['type'] == 'journal_add').single, {'type': 'journal_add', 'text': 'a hard day', 'tags': ['worry']});
+    await settle();
+    expect(link.sent.last, {'type': 'day', 'date': '2023-11-14'});
+    link.replies['journal_add'] = {'v': 1, 'type': 'error', 'error': 'a note needs words'};
+    expect(await c.writeNote(' ', []), ('a note needs words', null));
+    c.dispose();
+  });
+
   test('without an engine, commands say so', () async {
     final lone = MonitorController(find: () async => null, every: (p, t) => FakeTimer(p, t));
     expect(await lone.mark('moment'), 'not connected');

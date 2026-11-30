@@ -69,12 +69,13 @@ class TimedRun {
   }
 }
 
-/// Eyes closed vs open: `rounds` of `block` seconds with eyes open, then as long closed.
-TimedRun eyesRun(double start, {int rounds = 3, double block = 20}) => TimedRun(
+/// Eyes closed vs open: `rounds` of `block` seconds with eyes open, then as long closed. The
+/// forehead's alpha share, or with `ears` the ears' in the seconds they read clean (018).
+TimedRun eyesRun(double start, {int rounds = 3, double block = 20, bool ears = false}) => TimedRun(
       [
         for (var i = 0; i < rounds * 2; i++) Block(i.isEven ? 'open' : 'closed', start + i * block, start + (i + 1) * block),
       ],
-      (s) => s.shares['alpha'],
+      ears ? (s) => (s.ears ?? const {})['alpha'] : (s) => s.shares['alpha'],
     );
 
 class Round {
@@ -90,15 +91,27 @@ List<Round> roundsOf(TimedRun eyes) => [
       for (var i = 0; i + 1 < eyes.blocks.length; i += 2) Round(eyes.mean(i), eyes.mean(i + 1)),
     ];
 
-/// What the rounds showed, in words about the signal.
-String eyesSummary(List<Round> rounds) {
+/// "2 of 3 rounds", "1 of 1 round with a reading": how many compared rounds were higher closed.
+String _higherOf(List<Round> rounds) {
   final compared = rounds.where((r) => r.compared).toList();
-  if (compared.isEmpty) return 'No round had a reading in both blocks.';
   final higher = compared.where((r) => r.closedHigher).length;
   final of = compared.length == rounds.length
       ? '${rounds.length} rounds'
       : '${compared.length} ${compared.length == 1 ? 'round' : 'rounds'} with a reading';
-  return 'Alpha share was higher with eyes closed in $higher of $of.';
+  return '$higher of $of';
+}
+
+/// What the rounds showed, in words about the signal; with `ears` that read clean in a round, what
+/// they showed too, behind the ears, where the change is usually clearer.
+String eyesSummary(List<Round> rounds, {List<Round> ears = const []}) {
+  final front = rounds.any((r) => r.compared);
+  if (!ears.any((r) => r.compared)) {
+    return front ? 'Alpha share was higher with eyes closed in ${_higherOf(rounds)}.' : 'No round had a reading in both blocks.';
+  }
+  final forehead = front
+      ? 'At the forehead alpha share was higher with eyes closed in ${_higherOf(rounds)}'
+      : 'At the forehead no round had a reading in both blocks';
+  return '$forehead; behind the ears, in ${_higherOf(ears)}.';
 }
 
 /// The line under the result when closed was not higher in most rounds: at the forehead that is

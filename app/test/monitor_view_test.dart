@@ -30,6 +30,7 @@ Future<Pressed> pumpMonitor(
   LiveView live = LiveView.overview,
   bool engineRunning = true,
   bool hasPrevious = false,
+  LookbackView lookback = LookbackView.day,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -42,6 +43,7 @@ Future<Pressed> pumpMonitor(
       engineRunning: engineRunning,
       tab: tab,
       live: live,
+      lookback: lookback,
       onMark: (label) async {
         pressed.marks.add(label);
         return null;
@@ -88,11 +90,10 @@ void main() {
     }
   });
 
-  testWidgets('Overview: the ear sensors are raw only, delta and gamma faded with their reasons', (tester) async {
+  testWidgets('Overview: an ear reads when the engine counts it, delta and gamma faded with their reasons', (tester) async {
     await pumpMonitor(tester, replayedState());
-    expect(find.text('raw only'), findsOneWidget); // TP9 touching; TP10 is settling
-    expect(find.byKey(const Key('word-TP10')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'dropping out');
+    expect(tester.widget<Text>(find.byKey(const Key('word-TP9'))).data, 'reading'); // TP9 clean and counted (018)
+    expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'dropping out'); // TP10 is settling
     expect(find.text('mostly eye movement here'), findsOneWidget);
     expect(find.text('mostly muscle here'), findsOneWidget);
     expect(find.textContaining('2–4 Hz', findRichText: true), findsOneWidget);
@@ -103,10 +104,10 @@ void main() {
     expect(find.text('Recording · private'), findsOneWidget);
   });
 
-  testWidgets('the ears are drawn with a dashed ring, the forehead sensors without', (tester) async {
+  testWidgets('an ear wears a dashed ring while it does not read clean; the forehead sensors never do', (tester) async {
     await pumpMonitor(tester, replayedState());
     final marks = {for (final m in head(tester).sensors) m.name: m};
-    expect(marks['TP9']!.dashed, isTrue);
+    expect(marks['TP9']!.dashed, isFalse); // counted this second (018)
     expect(marks['TP10']!.dashed, isTrue);
     expect(marks['AF7']!.dashed, isFalse);
     expect(marks['AF8']!.dashed, isFalse);
@@ -184,19 +185,19 @@ void main() {
     expect(find.text("WHAT YOU'RE SEEING · HEART RATE"), findsOneWidget);
   });
 
-  testWidgets('Fit: touching and reading per sensor, the ears not counted, the usual learnt', (tester) async {
+  testWidgets('Fit: touching and reading per sensor, an ear reading only when clean, the usual learnt', (tester) async {
     await pumpMonitor(
       tester,
       replayedState(sessions: 6, usual: false, contact: const {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good', 'TP10': 'settling'}),
       tab: MonitorTab.fit,
     );
     expect(find.text('Learning your usual · session 7 of 7'), findsOneWidget);
-    expect(find.textContaining('shown raw, not counted yet', findRichText: true), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('fit-TP9')), matching: find.textContaining('reading clean', findRichText: true)), findsOneWidget);
     expect(find.text('Move hair from under the right pad, then hold still'), findsOneWidget);
     expect(find.text('Lift hair behind your right ear'), findsOneWidget);
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, 'Almost there. AF8 is touching but not reading cleanly yet.');
-    expect(head(tester).sensors.where((m) => m.dashed).map((m) => m.name), ['TP9', 'TP10']);
+    expect(head(tester).sensors.where((m) => m.dashed).map((m) => m.name), ['TP10']); // TP9 reads clean
     expect(find.byKey(const Key('fit-start')), findsNothing); // not yet 10 good seconds in a row
     final anyway = tester.widget<TextButton>(find.descendant(of: find.byKey(const Key('start-anyway')), matching: find.byType(TextButton)));
     expect(anyway.onPressed, isNull); // and not yet 2 minutes on Fit (ux pass Fi3)
@@ -242,6 +243,7 @@ void main() {
       withShown(const MonitorState(), example('lookback')),
       tab: MonitorTab.lookBack,
       hasPrevious: true,
+      lookback: LookbackView.session,
     );
     expect(pressed.lookback, 1);
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
@@ -258,14 +260,14 @@ void main() {
   });
 
   testWidgets('Look back puts the check-ins first and counts them', (tester) async {
-    await pumpMonitor(tester, withShown(const MonitorState(), lookbackOf(ended: now)), tab: MonitorTab.lookBack);
+    await pumpMonitor(tester, withShown(const MonitorState(), lookbackOf(ended: now)), tab: MonitorTab.lookBack, lookback: LookbackView.session);
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, '41 minutes at your desk. You checked in 3 times.');
     expect(find.text('4 min 10 s left out of the readings. Nothing is filled in over those gaps.'), findsOneWidget);
   });
 
   testWidgets('Look back before the usual range is ready says so and gives no score', (tester) async {
-    await pumpMonitor(tester, withShown(const MonitorState(), lookbackOf(usual: false)), tab: MonitorTab.lookBack);
+    await pumpMonitor(tester, withShown(const MonitorState(), lookbackOf(usual: false)), tab: MonitorTab.lookBack, lookback: LookbackView.session);
     expect(find.text('Learning your usual · session 4 of 7'), findsOneWidget);
     expect(find.textContaining('No score.'), findsOneWidget);
   });

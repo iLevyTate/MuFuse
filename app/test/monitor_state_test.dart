@@ -91,13 +91,49 @@ void main() {
     expect(s.progress.ready, isTrue);
   });
 
-  test('the ear sensors are never counted, whatever a message says', () {
-    final s = reduceMonitor(const MonitorState(), second(5, counted: ['AF7', 'AF8', 'TP9', 'TP10']));
-    expect(s.seconds.single.counted, ['AF7', 'AF8']);
-    expect(s.seconds.single.perSensor.keys, everyElement(isIn(forehead)));
-    expect(isCounted('TP9'), isFalse);
-    expect(isCounted('TP10'), isFalse);
-    expect(isCounted('AF7'), isTrue);
+  test('an ear sensor counts in exactly the seconds the engine says so (018)', () {
+    var s = reduceMonitor(const MonitorState(), second(5)); // the example counts TP9, not TP10
+    final x = s.seconds.single;
+    expect(x.counted, ['AF7', 'AF8', 'TP9']);
+    expect(x.counts('TP9'), isTrue);
+    expect(x.counts('TP10'), isFalse);
+    expect(x.perSensor['TP9']!['alpha'], 0.4307);
+    expect(x.ears, {'theta': 0.1712, 'alpha': 0.4221, 'beta': 0.1105});
+    expect(s.counts('TP9'), isTrue);
+    expect(s.counts('TP10'), isFalse);
+    expect(s.counts('AF7'), isTrue); // the forehead is the measure whatever its contact
+    // the next second the ears are not clean: nothing of theirs is kept
+    s = reduceMonitor(s, {...second(6, counted: ['AF7', 'AF8']), 'ears': null, 'sensors': {}});
+    expect(s.last!.ears, isNull);
+    expect(s.counts('TP9'), isFalse);
+    expect(isForehead('AF7'), isTrue);
+    expect(isForehead('TP9'), isFalse);
+  });
+
+  test("the ears' share of the last 10 s is the mean of the seconds they read clean", () {
+    var s = const MonitorState();
+    for (var t = 1.0; t <= 10; t++) {
+      final clean = t > 6;
+      s = reduceMonitor(s, {
+        ...second(t, counted: clean ? ['AF7', 'AF8', 'TP9'] : ['AF7', 'AF8']),
+        'ears': clean ? {'theta': .2, 'alpha': .4 + t / 100, 'beta': .1} : null,
+      });
+    }
+    expect(s.recentEars('alpha'), closeTo(.485, 1e-9)); // .47 .. .50
+    expect(s.earSeconds(), 4);
+    expect(reduceMonitor(const MonitorState(), {...second(1), 'ears': null}).recentEars('alpha'), isNull);
+  });
+
+  test('hello brings the check-in answers, which tag a journal note', () {
+    final s = reduceMonitor(const MonitorState(), example('hello'));
+    expect(s.answers, contains('daydreaming'));
+    expect(noteTags(s.answers), isNot(contains('own words')));
+    expect(noteTags(s.answers).first, 'on task');
+  });
+
+  test('a counted ear never decides the forehead reading', () {
+    final s = reduceMonitor(const MonitorState(), second(5, contact: {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good'}));
+    expect(s.seconds.single.quality, SecondQuality.partial); // AF8, not TP9's clean second
   });
 
   test('an ear sensor out of contact does not spoil a forehead reading', () {

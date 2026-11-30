@@ -57,4 +57,4 @@ IX: blood oxygen stays Experimental, and prompts only after its validation.
 
 - [x] a engine: the ears and blood oxygen in the frames, `monitor_second` counts clean ears and
   sends `ears`, usual ranges, the chat summary, notes, features v3
-- [ ] b window: head drawing, Live, Try it and Look back with the ears
+- [x] b window: head drawing, Live, Try it and Look back with the ears

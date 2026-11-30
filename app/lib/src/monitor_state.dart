@@ -2,8 +2,9 @@
 // (src/mufuse/companion/serve.py, monitor.py): the last 8 s of raw signal and pulse, the last two
 // minutes of seconds, contact per sensor, the session's events and Look back. Pure Dart.
 //
-// The ear sensors (TP9, TP10) are shown raw with their contact, never counted (015 decision 11,
-// issue #12): nothing here lets them into a share, a word or a reading.
+// The ear sensors (TP9, TP10) count in exactly the seconds the engine says they read clean (018):
+// each `monitor_second` names them in `counted` and sends their combined shares in `ears`. They are
+// measures of their own, never mixed into the forehead's.
 
 import 'dart:math' as math;
 
@@ -16,8 +17,11 @@ const secondsSpan = 120.0; // seconds of `monitor_second` kept
 const bands = ['delta', 'theta', 'alpha', 'beta', 'gamma'];
 const countedBands = ['theta', 'alpha', 'beta']; // delta and gamma never get a usual range
 
-/// Only the forehead sensors are counted, whatever a message says.
-bool isCounted(String sensor) => forehead.contains(sensor);
+/// The forehead sensors are the measure every second; the ears only when the engine counts them.
+bool isForehead(String sensor) => forehead.contains(sensor);
+
+/// The words a journal note may be tagged with: the check-in answers, less "own words" (019).
+List<String> noteTags(List<String> answers) => [for (final a in answers) if (a != 'own words') a];
 
 /// The word the engine uses for a value against a usual range (features/usual.py `word`).
 String? usualWord(double? value, (double, double)? range) {
@@ -128,6 +132,7 @@ class Second {
     this.blinkTimes = const [],
     this.words = const {},
     this.oxygen = const Oxygen(),
+    this.ears,
   });
 
   factory Second.of(Map<String, dynamic> m) {
@@ -139,12 +144,9 @@ class Second {
     return Second(
       t: t,
       shares: numbers(m['shares']),
-      perSensor: {
-        for (final e in sensors.entries)
-          if (isCounted('${e.key}')) '${e.key}': numbers(e.value),
-      },
+      perSensor: {for (final e in sensors.entries) '${e.key}': numbers(e.value)},
       contact: {for (final e in ((m['contact'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
-      counted: [for (final s in (m['counted'] as List? ?? forehead)) if (isCounted('$s')) '$s'],
+      counted: [for (final s in (m['counted'] as List? ?? forehead)) '$s'],
       bpm: _num(heart['bpm']),
       rmssd: _num(heart['rmssd_ms']),
       blinkRate: _num(m['blinks_per_min']),
@@ -155,25 +157,30 @@ class Second {
       ],
       words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
       oxygen: Oxygen.of(m['oxygen']),
+      ears: m['ears'] is Map ? numbers(m['ears']) : null,
     );
   }
 
   final double t;
   final Map<String, double?> shares;
-  final Map<String, Map<String, double?>> perSensor; // forehead sensors only
+  final Map<String, Map<String, double?>> perSensor; // each counted sensor's theta, alpha and beta
   final Map<String, String> contact;
-  final List<String> counted;
+  final List<String> counted; // the forehead, and an ear sensor in the seconds it reads clean
   final double? bpm;
   final double? rmssd;
   final double? blinkRate; // per minute
   final List<double> blinkTimes; // when the forehead blinks of the last 10 s began (Fit, ux pass Fi2)
   final Map<String, String> words; // the engine's word against the usual range, per series
   final Oxygen oxygen;
+  final Map<String, double?>? ears; // the ears' theta, alpha and beta; null when no ear read clean
 
-  /// Reading: shares were made and every counted sensor is good. The ears never decide it.
+  bool counts(String sensor) => counted.contains(sensor);
+
+  /// Reading: shares were made and every counted forehead sensor is good. The ears never decide it.
   SecondQuality get quality {
     if (shares['alpha'] == null) return SecondQuality.none;
-    final good = counted.isNotEmpty && counted.every((s) => contact[s] == 'good');
+    final front = counted.where(isForehead);
+    final good = front.isNotEmpty && front.every((s) => contact[s] == 'good');
     return good ? SecondQuality.reading : SecondQuality.partial;
   }
 }
@@ -222,6 +229,31 @@ List<SessionRow> sessionsOf(Map<String, dynamic> reply) => [
         if (r is Map && r['id'] is int) SessionRow(r['id'] as int, _num(r['started']) ?? 0, _num(r['ended'])),
     ];
 
+List<CheckinSeen> _checkinsOf(Object? raw) => [
+      for (final c in (raw as List? ?? const []))
+        if (c is Map)
+          CheckinSeen(_num(c['t']) ?? 0, source: '${c['source'] ?? ''}', answer: c['answer'] as String?, text: c['text'] as String?),
+    ];
+
+List<MarkSeen> _marksOf(Object? raw) => [
+      for (final x in (raw as List? ?? const []))
+        if (x is Map) MarkSeen(_num(x['t']) ?? 0, '${x['label'] ?? ''}'),
+    ];
+
+List<ObservationSeen> _observationsOf(Object? raw) => [
+      for (final o in (raw as List? ?? const []))
+        if (o is Map) ObservationSeen('${o['series']}', _num(o['start']) ?? 0, end: _num(o['end']), direction: o['direction'] as String?),
+    ];
+
+List<Minute> _minutesOf(Object? raw) => [
+      for (final x in (raw as List? ?? const []))
+        if (x is Map)
+          Minute(_num(x['t']) ?? 0, (x['n_good'] as num?)?.toInt() ?? 0, {
+            for (final e in ((x['values'] as Map?) ?? const {}).entries)
+              if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+          }),
+    ];
+
 /// One session for Look back (`lookback` reply; example in tests/data/serve_messages/lookback.json).
 class Lookback {
   const Lookback({
@@ -244,30 +276,10 @@ class Lookback {
       id: (session['id'] as num?)?.toInt() ?? 0,
       started: _num(session['started']) ?? 0,
       ended: _num(session['ended']),
-      checkins: [
-        for (final c in (m['checkins'] as List? ?? const []))
-          if (c is Map)
-            CheckinSeen(_num(c['t']) ?? 0,
-                source: '${c['source'] ?? ''}', answer: c['answer'] as String?, text: c['text'] as String?),
-      ],
-      marks: [
-        for (final x in (m['marks'] as List? ?? const []))
-          if (x is Map) MarkSeen(_num(x['t']) ?? 0, '${x['label'] ?? ''}'),
-      ],
-      observations: [
-        for (final o in (m['observations'] as List? ?? const []))
-          if (o is Map)
-            ObservationSeen('${o['series']}', _num(o['start']) ?? 0,
-                end: _num(o['end']), direction: o['direction'] as String?),
-      ],
-      minutes: [
-        for (final x in (m['minutes'] as List? ?? const []))
-          if (x is Map)
-            Minute(_num(x['t']) ?? 0, (x['n_good'] as num?)?.toInt() ?? 0, {
-              for (final e in ((x['values'] as Map?) ?? const {}).entries)
-                if (e.value is num) '${e.key}': (e.value as num).toDouble(),
-            }),
-      ],
+      checkins: _checkinsOf(m['checkins']),
+      marks: _marksOf(m['marks']),
+      observations: _observationsOf(m['observations']),
+      minutes: _minutesOf(m['minutes']),
       leftOut: _num(m['left_out_s']) ?? 0,
       usual: _usual(m['usual']),
       compared: {
@@ -294,6 +306,110 @@ class Lookback {
   double get end => ended ?? (minutes.isEmpty ? started : math.max(started, minutes.last.t + 60));
 
   List<MarkSeen> get mismatches => [for (final m in marks) if (m.label == mismatch) m];
+}
+
+/// A journal note (019): the person's own words, shown exactly as written, never filtered.
+class JournalNote {
+  const JournalNote(this.t, this.text, {this.tags = const []});
+  final double t;
+  final String text;
+  final List<String> tags;
+}
+
+/// One local calendar day across its sessions (`day` reply; example in
+/// tests/data/serve_messages/day.json): each minute's medians, the person's notes, check-ins and
+/// marks, observations, the usual ranges, and the nearest days before and after that hold anything.
+class Day {
+  const Day({
+    required this.date,
+    required this.start,
+    required this.end,
+    this.sessions = const [],
+    this.minutes = const [],
+    this.notes = const [],
+    this.checkins = const [],
+    this.marks = const [],
+    this.observations = const [],
+    this.usual,
+    this.previous,
+    this.next,
+  });
+
+  factory Day.of(Map<String, dynamic> m) => Day(
+        date: '${m['date'] ?? ''}',
+        start: _num(m['start']) ?? 0,
+        end: _num(m['end']) ?? 0,
+        sessions: sessionsOf(m),
+        minutes: _minutesOf(m['minutes']),
+        notes: [
+          for (final n in (m['notes'] as List? ?? const []))
+            if (n is Map) JournalNote(_num(n['t']) ?? 0, '${n['text'] ?? ''}', tags: [for (final x in (n['tags'] as List? ?? const [])) '$x']),
+        ],
+        checkins: _checkinsOf(m['checkins']),
+        marks: _marksOf(m['marks']),
+        observations: _observationsOf(m['observations']),
+        usual: _usual(m['usual']),
+        previous: m['previous'] as String?,
+        next: m['next'] as String?,
+      );
+
+  final String date; // YYYY-MM-DD, local
+  final double start; // the day's local midnight, on the engine clock
+  final double end;
+  final List<SessionRow> sessions;
+  final List<Minute> minutes;
+  final List<JournalNote> notes;
+  final List<CheckinSeen> checkins;
+  final List<MarkSeen> marks;
+  final List<ObservationSeen> observations;
+  final Map<String, (double, double)>? usual;
+  final String? previous; // the nearest earlier day that holds anything
+  final String? next;
+
+  bool get isEmpty => sessions.isEmpty && minutes.isEmpty && notes.isEmpty && checkins.isEmpty && marks.isEmpty;
+
+  /// Stretches closer than this are one.
+  static const join = 120.0;
+
+  /// The stretches of the day that hold something, in order: each sitting with its minutes, and a
+  /// minute around a note, check-in or mark made between sittings. The gaps are left out.
+  List<(double, double)> get segments {
+    final spans = <(double, double)>[
+      for (final s in sessions) (s.started, s.ended ?? s.started),
+      for (final m in minutes) (m.t, m.t + 60),
+      for (final t in [for (final n in notes) n.t, for (final c in checkins) c.t, for (final k in marks) k.t]) (t - 30, t + 30),
+    ];
+    final clipped = [
+      for (final (a, b) in spans)
+        if (math.min(b, end) >= math.max(a, start)) (math.max(a, start), math.min(b, end)),
+    ]..sort((x, y) => x.$1.compareTo(y.$1));
+    final out = <(double, double)>[];
+    for (final (a, b) in clipped) {
+      if (out.isNotEmpty && a - out.last.$2 <= join) {
+        out[out.length - 1] = (out.last.$1, math.max(out.last.$2, b));
+      } else {
+        out.add((a, b));
+      }
+    }
+    return [for (final (a, b) in out) b > a ? (a, b) : (a, a + 60)];
+  }
+
+  /// Seconds of the day inside its stretches.
+  double get recorded => segments.fold(0.0, (sum, s) => sum + s.$2 - s.$1);
+}
+
+/// The median of each series over the counted minutes (30 or more seconds with a reading) that
+/// overlap the `half` seconds either side of `t`.
+Map<String, double> around(List<Minute> minutes, double t, {double half = 150}) {
+  final near = [for (final m in minutes) if (m.nGood >= 30 && m.t + 60 > t - half && m.t < t + half) m];
+  final out = <String, double>{};
+  for (final key in {for (final m in near) ...m.values.keys}) {
+    final xs = [for (final m in near) if (m.values[key] != null) m.values[key]!]..sort();
+    if (xs.isEmpty) continue;
+    final mid = xs.length ~/ 2;
+    out[key] = xs.length.isOdd ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
+  }
+  return out;
 }
 
 /// One pattern of the weeks-long view (`patterns` reply; journal/patterns.py): from random
@@ -451,6 +567,8 @@ class MonitorState {
     this.model,
     this.tone = true,
     this.forgetting = false,
+    this.answers = const [],
+    this.day,
   });
 
   final bool connected;
@@ -478,6 +596,8 @@ class MonitorState {
   final ModelStatus? model; // the chat model, while first run or settings watch it
   final bool tone; // the soft tone with a change prompt (setting `prompt_tone`)
   final bool forgetting; // Delete everything is under way: the engine stops and removes it all
+  final List<String> answers; // the check-in answers (`hello`), which tag a journal note
+  final Day? day; // the day Look back shows, once asked
 
   static const kept = 500;
 
@@ -487,6 +607,18 @@ class MonitorState {
 
   /// A sensor's contact: the last status, else the last second.
   String? contact(String sensor) => sensors[sensor] ?? last?.contact[sensor];
+
+  /// Whether `sensor` counts now: the forehead always; an ear in the newest second it read clean.
+  bool counts(String sensor) => isForehead(sensor) || (last?.counts(sensor) ?? false);
+
+  /// The ears' mean share of `band` over the last `span` seconds they read clean; null with none.
+  double? recentEars(String band, [double span = 10]) {
+    final xs = [for (final s in recent(span)) if (s.ears?[band] != null) s.ears![band]!];
+    return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
+  }
+
+  /// How many of the last `span` seconds the ears read clean.
+  int earSeconds([double span = 10]) => recent(span).where((s) => s.ears?['alpha'] != null).length;
 
   /// The seconds of the last `span` seconds, ending at the newest.
   List<Second> recent([double span = 10]) {
@@ -609,6 +741,8 @@ class MonitorState {
     ModelStatus? Function()? model,
     bool? tone,
     bool? forgetting,
+    List<String>? answers,
+    Day? Function()? day,
   }) =>
       MonitorState(
         connected: connected ?? this.connected,
@@ -636,6 +770,8 @@ class MonitorState {
         model: model != null ? model() : this.model,
         tone: tone ?? this.tone,
         forgetting: forgetting ?? this.forgetting,
+        answers: answers ?? this.answers,
+        day: day != null ? day() : this.day,
       );
 
   static List<T> _capped<T>(List<T> all) => all.length > kept ? all.sublist(all.length - kept) : all;
@@ -653,6 +789,7 @@ MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
         ended: false,
         recording: m['recording'] != null,
         tone: m['tone'] is bool ? m['tone'] as bool : s.tone,
+        answers: m['answers'] is List ? [for (final a in m['answers'] as List) '$a'] : s.answers,
       );
     case 'forgetting':
       return s.copyWith(forgetting: true);

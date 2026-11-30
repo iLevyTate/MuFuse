@@ -248,7 +248,9 @@ List<List<(double, double)>> secondRuns(List<Second> seconds, double? Function(S
 }
 
 /// Stretches with no forehead reading among `seconds`: seconds without shares, and missing ones.
-List<(double, double)> noReading(List<Second> seconds) {
+/// With `missing`, the seconds it picks instead (the ears' seconds without a clean reading).
+List<(double, double)> noReading(List<Second> seconds, {bool Function(Second s)? missing}) {
+  final gap = missing ?? (Second s) => s.quality == SecondQuality.none;
   final out = <(double, double)>[];
   void add(double a, double b) {
     if (out.isNotEmpty && a - out.last.$2 <= 1e-6) {
@@ -261,7 +263,7 @@ List<(double, double)> noReading(List<Second> seconds) {
   Second? prev;
   for (final s in seconds) {
     if (prev != null && s.t - prev.t > 1.5) add(prev.t, s.t - 1);
-    if (s.quality == SecondQuality.none) add(s.t - 1, s.t);
+    if (gap(s)) add(s.t - 1, s.t);
     prev = s;
   }
   return out;
@@ -376,18 +378,21 @@ class TwoMinutePainter extends CustomPainter {
   bool shouldRepaint(TwoMinutePainter old) => true;
 }
 
-/// A rhythm's last 2 minutes inside its usual range (the shaded band), as on Live › Signals.
+/// A rhythm's last 2 minutes inside its usual range (the shaded band), as on Live › Signals: the
+/// forehead's share, or with `value` another series of the seconds (the ears', 018).
 class SparkPainter extends CustomPainter {
-  SparkPainter({required this.seconds, required this.band, this.usual});
+  SparkPainter({required this.seconds, required this.band, this.usual, this.value});
   final List<Second> seconds;
   final String band;
   final (double, double)? usual;
+  final double? Function(Second s)? value;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     const bandTop = 13.0, bandH = 20.0;
-    final runs = secondRuns(seconds, (s) => s.shares[band]);
+    final get = value ?? (Second s) => s.shares[band];
+    final runs = secondRuns(seconds, get);
     final values = [for (final r in runs) for (final p in r) p.$2];
     final range = usual ??
         (values.isEmpty
@@ -410,7 +415,7 @@ class SparkPainter extends CustomPainter {
       }
     }
     // hatched where there was no reading
-    for (final (a, b) in noReading(seconds)) {
+    for (final (a, b) in noReading(seconds, missing: value == null ? null : (s) => get(s) == null)) {
       hatch(canvas, Rect.fromLTRB(math.max(0, x(a)), bandTop - 4, math.min(w, x(b)), bandTop + bandH + 4));
     }
     drawText(canvas, '2 min ago', Offset(0, size.height), chartMono(10.5));
@@ -603,8 +608,8 @@ void _qualityCell(Canvas canvas, Rect r, double ratio) {
   }
 }
 
-void _events(Canvas canvas, TimelineData d, double x0, double x1, double y, double Function(double) x, {required double end}) {
-  canvas.drawLine(Offset(x0, y), Offset(x1, y), stroke(paper(.15), 1, round: false));
+void _events(Canvas canvas, TimelineData d, double x0, double x1, double y, double Function(double) x, {required double end, bool line = true}) {
+  if (line) canvas.drawLine(Offset(x0, y), Offset(x1, y), stroke(paper(.15), 1, round: false));
   for (final o in d.observations) {
     final a = x(o.start), b = x(o.end ?? end);
     canvas.drawRRect(
@@ -715,37 +720,7 @@ class LookbackPainter extends CustomPainter {
 
     // heart and alpha: minute medians inside the usual range (shaded), the band's span on the right
     for (final (row, series, colour) in [('HEART', 'hr_bpm', ink), ('ALPHA', 'alpha_share', alphaColour)]) {
-      final y0 = rows[row]!;
-      final usual = data.usual?[series];
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTRB(x0, y0 - 14, w, y0 + 14), const Radius.circular(14)),
-        fill(paper(usual != null ? .06 : .03)),
-      );
-      final counted = [for (final m in data.minutes) if (m.nGood >= 30 && m.values[series] != null) m];
-      if (counted.isEmpty) continue;
-      final values = [for (final m in counted) m.values[series]!];
-      final range = usual ?? (values.reduce(math.min) - 1e-3, values.reduce(math.max) + 1e-3);
-      drawText(canvas, rowRange(series, range), Offset(size.width, y0 + 4), chartMono(10.5), anchor: Anchor.end);
-      final r = range.$2 - range.$1;
-      double y(double v) => (y0 + 14 - (r > 0 ? (v - range.$1) / r : .5) * 28).clamp(y0 - 30 * k, y0 + 30 * k);
-      final runs = <List<Offset>>[];
-      Minute? prev;
-      for (final m in counted) {
-        final p = Offset(x(m.t + 30), y(m.values[series]!));
-        if (prev == null || m.t - prev.t > 60) {
-          runs.add([p]);
-        } else {
-          runs.last.add(p);
-        }
-        prev = m;
-      }
-      for (final run in runs) {
-        if (run.length == 1) {
-          canvas.drawCircle(run.single, 2, fill(colour));
-        } else {
-          glowLine(canvas, smoothPath(run), stroke(colour, 1.6), blur: 2.5);
-        }
-      }
+      _usualRow(canvas, data.minutes, series, colour, y0: rows[row]!, k: k, x: x, spans: [(x0, w)], right: size.width, usual: data.usual?[series]);
     }
 
     // events
@@ -761,6 +736,338 @@ class LookbackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(LookbackPainter old) => true;
+}
+
+/// One series' minute medians inside its usual range (the shaded band, one per span of x), with
+/// what the band spans on the right; the line breaks where a minute is missing. Look back's HEART
+/// and ALPHA rows, and the Day's HEART.
+void _usualRow(
+  Canvas canvas,
+  List<Minute> minutes,
+  String series,
+  Color colour, {
+  required double y0,
+  required double k,
+  required double Function(double t) x,
+  required List<(double, double)> spans,
+  required double right,
+  (double, double)? usual,
+}) {
+  for (final (a, b) in spans) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTRB(a, y0 - 14, b, y0 + 14), Radius.circular(math.min(14, (b - a) / 2))),
+      fill(paper(usual != null ? .06 : .03)),
+    );
+  }
+  final counted = [for (final m in minutes) if (m.nGood >= 30 && m.values[series] != null) m];
+  if (counted.isEmpty) return;
+  final values = [for (final m in counted) m.values[series]!];
+  final range = usual ?? (values.reduce(math.min) - 1e-3, values.reduce(math.max) + 1e-3);
+  drawText(canvas, rowRange(series, range), Offset(right, y0 + 4), chartMono(10.5), anchor: Anchor.end);
+  final r = range.$2 - range.$1;
+  double y(double v) => (y0 + 14 - (r > 0 ? (v - range.$1) / r : .5) * 28).clamp(y0 - 30 * k, y0 + 30 * k);
+  _minuteLines(canvas, counted, series, colour, x, y);
+}
+
+/// A series' minute medians as lines, broken where a minute is missing; a lone minute is a dot.
+void _minuteLines(Canvas canvas, List<Minute> minutes, String series, Color colour, double Function(double t) x, double Function(double v) y,
+    {bool glow = true, double width = 1.6}) {
+  final runs = <List<Offset>>[];
+  Minute? prev;
+  for (final m in minutes) {
+    final v = m.values[series];
+    if (v == null) continue;
+    final p = Offset(x(m.t + 30), y(v));
+    if (prev == null || m.t - prev.t > 60) {
+      runs.add([p]);
+    } else {
+      runs.last.add(p);
+    }
+    prev = m;
+  }
+  for (final run in runs) {
+    if (run.length == 1) {
+      canvas.drawCircle(run.single, 2, fill(colour));
+    } else if (glow) {
+      glowLine(canvas, smoothPath(run), stroke(colour, width), blur: 2.5);
+    } else {
+      canvas.drawPath(smoothPath(run), stroke(colour, width));
+    }
+  }
+}
+
+/// A day's stretches on one line (019): each stretch gets its share of the width (at least
+/// `least`) and each gap between them a fixed `gap`, drawn empty: the hours between sittings are
+/// never stretched across the chart.
+class DayAxis {
+  DayAxis(List<(double, double)> segments, double x0, double x1, {double gap = 28, double least = 24})
+      : parts = _layout(segments, x0, x1, gap, least);
+
+  /// Each stretch: its start and end on the engine clock, then on the chart.
+  final List<(double a, double b, double xa, double xb)> parts;
+
+  static List<(double, double, double, double)> _layout(List<(double, double)> segs, double x0, double x1, double gap, double least) {
+    if (segs.isEmpty) return const [];
+    final room = math.max(0.0, x1 - x0 - gap * (segs.length - 1));
+    final lengths = [for (final (a, b) in segs) math.max(0.0, b - a)];
+    final total = lengths.fold(0.0, (s, d) => s + d);
+    var widths = [for (final d in lengths) total > 0 ? d / total * room : room / segs.length];
+    final small = [for (final w in widths) w < least];
+    if (small.contains(true) && small.contains(false)) {
+      final fixed = small.where((s) => s).length * least;
+      final big = [for (final (i, d) in lengths.indexed) if (!small[i]) d].fold(0.0, (s, d) => s + d);
+      widths = [for (final (i, d) in lengths.indexed) small[i] ? least : d / big * (room - fixed)];
+    }
+    final out = <(double, double, double, double)>[];
+    var x = x0;
+    for (final (i, (a, b)) in segs.indexed) {
+      out.add((a, b, x, x + widths[i]));
+      x += widths[i] + gap;
+    }
+    return out;
+  }
+
+  /// Where `t` falls on the chart; a time between stretches is held at the end of the one before.
+  double x(double t) {
+    if (parts.isEmpty) return 0;
+    if (t <= parts.first.$1) return parts.first.$3;
+    for (final (i, (a, b, xa, xb)) in parts.indexed) {
+      if (t > b) continue;
+      if (t < a) return parts[i - 1].$4;
+      return xa + (b > a ? (t - a) / (b - a) : 0) * (xb - xa);
+    }
+    return parts.last.$4;
+  }
+}
+
+/// A note's flag text on the Day: its first line, cut at a word near `most` characters.
+String flagText(String text, {int most = 34}) {
+  final line = text.split('\n').first.trim();
+  if (line.length <= most) return line;
+  final cut = line.lastIndexOf(' ', most);
+  return '${line.substring(0, cut > most ~/ 2 ? cut : most).trimRight()}…';
+}
+
+/// The Day view (019): YOU (notes as flags, check-ins, marks), SIGNAL, RHYTHMS (theta, alpha and
+/// beta of the forehead, or of the ears, against the usual alpha), HEART, BLOOD OXYGEN
+/// (Experimental: far and near, relative) and EVENTS, across the day's sittings, with the gaps
+/// between sittings left empty.
+class DayPainter extends CustomPainter {
+  DayPainter(this.day, {this.ears = false, this.lit});
+  final Day day;
+  final bool ears; // the rhythms of the ears instead of the forehead
+  final int? lit; // the note whose card is open, its flag in the accent
+
+  static const x0 = 104.0;
+  static const scale = 84.0; // room on the right for each row's range
+  static const laneGap = 16.0;
+  static final checkinStyle = chartSans(12, inkBody);
+  static final noteStyle = chartSans(12, ink);
+
+  /// The notes in time order; a note's index everywhere is its place here.
+  late final List<JournalNote> notes = [...day.notes]..sort((a, b) => a.t.compareTo(b.t));
+
+  DayAxis axis(Size size) => DayAxis(day.segments, x0, size.width - scale);
+
+  static double _k(Size size) => size.height / 440;
+  static double notesY(Size size) => 22 * _k(size);
+  static double _youY(Size size) => 56 * _k(size);
+
+  List<LaneLabel> _noteLabels(Size size) => laneLabels(
+        [for (final n in notes) CheckinSeen(n.t, answer: flagText(n.text))],
+        axis(size).x,
+        size.width - scale,
+        noteStyle,
+        pad: 13,
+      );
+
+  /// The check-in answers; the marks on the same line stop them as another dot would.
+  List<LaneLabel> _checkinLabels(Size size) => [
+        for (final l in laneLabels(
+          [...day.checkins, for (final m in day.marks) CheckinSeen(m.t, answer: '')],
+          axis(size).x,
+          size.width - scale,
+          checkinStyle,
+          pad: 11,
+        ))
+          if (l.text.isNotEmpty) l,
+      ];
+
+  /// Where each note's flag and words can be hovered or clicked, by its index in `notes`.
+  List<(Rect, int)> noteHits(Size size) {
+    final y = notesY(size);
+    final labels = _noteLabels(size);
+    return [
+      for (final (i, l) in labels.indexed)
+        (Rect.fromLTRB(l.dot - 6, y - 12, math.max(l.dot + 12, l.x + l.width), y + (l.lane == 1 ? laneGap : 0) + 8), i),
+    ];
+  }
+
+  /// Where hovering shows a cut check-in answer in full.
+  List<(Rect, String)> hovers(Size size) => _hovers(_checkinLabels(size), _youY(size), 5);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = _k(size);
+    final ax = axis(size);
+    final x = ax.x;
+    final right = size.width - scale;
+    final spans = [for (final p in ax.parts) (p.$3, p.$4)];
+    final rows = {'SIGNAL': 100 * k, 'RHYTHMS': 174 * k, 'HEART': 254 * k, 'BLOOD OXYGEN': 320 * k, 'EVENTS': 386 * k};
+    final notesAt = notesY(size), youAt = _youY(size);
+
+    drawText(canvas, 'YOU', Offset(0, (notesAt + youAt) / 2 + 4), chartMono(10.5));
+    for (final e in rows.entries) {
+      drawText(canvas, e.key, Offset(0, e.value + 4), chartMono(10.5));
+    }
+    drawText(canvas, ears ? 'behind the ears' : 'forehead', Offset(0, rows['RHYTHMS']! + 19), chartSans(11, caption));
+    drawText(canvas, 'Experimental', Offset(0, rows['BLOOD OXYGEN']! + 19), chartSans(11, accentText));
+
+    // the person's own: notes as flags, then check-ins and marks
+    for (final (a, b) in spans) {
+      canvas.drawLine(Offset(a, youAt), Offset(b, youAt), stroke(paper(.08), 1, round: false));
+    }
+    for (final (i, l) in _noteLabels(size).indexed) {
+      final colour = i == lit ? accent : ink;
+      final y = notesAt;
+      canvas.drawLine(Offset(l.dot, y + 7), Offset(l.dot, y - 9), stroke(colour, 1.3));
+      canvas.drawPath(
+        Path()
+          ..moveTo(l.dot, y - 9)
+          ..lineTo(l.dot + 8, y - 6)
+          ..lineTo(l.dot, y - 3)
+          ..close(),
+        fill(colour),
+      );
+      if (l.width >= 18) drawText(canvas, l.text, Offset(l.x, y + l.lane * laneGap + 4), noteStyle, maxWidth: l.width);
+    }
+    for (final m in day.marks) {
+      final c = Offset(x(m.t), youAt);
+      if (m.label == mismatch) {
+        canvas.drawPath(diamondPath(c, 6), fill(canvasDeep));
+        canvas.drawPath(diamondPath(c, 6), stroke(accent, 1.4));
+      } else {
+        canvas.drawPath(diamondPath(c, 6), fill(accent));
+      }
+    }
+    _checkins(canvas, _checkinLabels(size), youAt, laneGap, 5, checkinStyle);
+    if (notes.isEmpty && day.checkins.isEmpty && day.marks.isEmpty) {
+      drawText(canvas, 'no notes or check-ins this day', Offset(x0 + 8, youAt + 4), chartSans(11, caption));
+    }
+
+    // the signal, minute by minute
+    final signal = rows['SIGNAL']!;
+    for (final m in day.minutes) {
+      _qualityCell(canvas, Rect.fromLTRB(x(m.t) + .6, signal - 4, x(m.t + 60) - .6, signal + 4), m.nGood / 60);
+    }
+
+    _rhythms(canvas, rows['RHYTHMS']!, k, x, spans, size.width);
+    _usualRow(canvas, day.minutes, 'hr_bpm', ink, y0: rows['HEART']!, k: k, x: x, spans: spans, right: size.width, usual: day.usual?['hr_bpm']);
+    _oxygen(canvas, rows['BLOOD OXYGEN']!, x, spans, size.width);
+
+    final events = rows['EVENTS']!;
+    for (final (a, b) in spans) {
+      canvas.drawLine(Offset(a, events), Offset(b, events), stroke(paper(.15), 1, round: false));
+    }
+    final last = ax.parts.isEmpty ? day.end : ax.parts.last.$2;
+    _events(canvas, TimelineData(start: day.start, end: last, observations: day.observations), x0, right, events, x, end: last, line: false);
+
+    _ticks(canvas, ax, size.height - 2);
+  }
+
+  /// Theta, alpha and beta of the forehead (or the ears) on one scale, the usual alpha shaded.
+  void _rhythms(Canvas canvas, double y0, double k, double Function(double) x, List<(double, double)> spans, double width) {
+    final half = 34 * k;
+    final prefix = ears ? 'ears_' : '';
+    final usual = day.usual?['${prefix}alpha_share'];
+    for (final (a, b) in spans) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(a, y0 - half, b, y0 + half), Radius.circular(math.min(12, (b - a) / 2))),
+        fill(paper(.03)),
+      );
+    }
+    final counted = [for (final m in day.minutes) if (m.nGood >= 30) m];
+    final values = [
+      for (final m in counted)
+        for (final band in countedBands)
+          if (m.values['$prefix${band}_share'] != null) m.values['$prefix${band}_share']!,
+      if (usual != null) ...[usual.$1, usual.$2],
+    ];
+    if (values.length <= (usual == null ? 0 : 2)) {
+      drawText(canvas, ears ? 'no clean ear readings this day' : 'no rhythm readings this day', Offset(x0 + 8, y0 + 4), chartSans(11, caption));
+      return;
+    }
+    final lo = math.max(0.0, ((values.reduce(math.min) - .01) * 20).floorToDouble() / 20);
+    final hi = ((values.reduce(math.max) + .01) * 20).ceilToDouble() / 20;
+    double y(double v) => y0 + half - (v - lo) / (hi - lo) * 2 * half;
+    if (usual != null) {
+      for (final (a, b) in spans) {
+        canvas.drawRect(Rect.fromLTRB(a, y(usual.$2), b, y(usual.$1)), fill(alphaColour.withValues(alpha: .08)));
+      }
+    }
+    for (final band in const ['theta', 'beta', 'alpha']) {
+      _minuteLines(canvas, counted, '$prefix${band}_share', bandColours[band]!, x, y, glow: band == 'alpha', width: band == 'alpha' ? 1.8 : 1.3);
+    }
+    drawText(canvas, '${(lo * 100).round()}–${(hi * 100).round()}%', Offset(width, y0 - half + 10), chartMono(10.5), anchor: Anchor.end);
+    for (final (i, band) in const ['alpha', 'theta', 'beta'].indexed) {
+      drawText(canvas, band, Offset(width, y0 - half + 27 + i * 14), chartSans(11, bandColours[band]!), anchor: Anchor.end);
+    }
+  }
+
+  /// Blood oxygen: the far detectors as a line, the near ones (mostly scalp) fainter, around zero.
+  void _oxygen(Canvas canvas, double y0, double Function(double) x, List<(double, double)> spans, double width) {
+    for (final (a, b) in spans) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(a, y0 - 14, b, y0 + 14), Radius.circular(math.min(14, (b - a) / 2))),
+        fill(paper(.03)),
+      );
+      canvas.drawLine(Offset(a + 4, y0), Offset(b - 4, y0), stroke(hairline, 1));
+    }
+    final all = [
+      for (final m in day.minutes)
+        for (final s in const ['hbo_far', 'hbo_near'])
+          if (m.values[s] != null) m.values[s]!.abs(),
+    ];
+    if (all.isEmpty) {
+      drawText(canvas, 'no light readings this day', Offset(x0 + 8, y0 + 4), chartSans(11, caption));
+      return;
+    }
+    final top = math.max(0.05, all.reduce(math.max) * 1.1);
+    double y(double v) => (y0 - v / top * 13).clamp(y0 - 14, y0 + 14);
+    _minuteLines(canvas, day.minutes, 'hbo_near', inkSoft, x, y, glow: false, width: 1.1);
+    _minuteLines(canvas, day.minutes, 'hbo_far', ink, x, y, width: 1.4);
+    drawText(canvas, 'far', Offset(width, y0 - 2), chartMono(10.5, ink), anchor: Anchor.end);
+    drawText(canvas, 'near', Offset(width, y0 + 11), chartMono(10.5, inkSoft), anchor: Anchor.end);
+  }
+
+  /// Clock times under the stretches: each one's start, the last one's end, then whole hours
+  /// where they fit; a label that would touch another is left out.
+  void _ticks(Canvas canvas, DayAxis ax, double y) {
+    final style = chartMono(10.5);
+    final taken = <(double, double)>[];
+    void label(double t, double at, Anchor anchor) {
+      final text = clockOf(t);
+      final w = textWidth(text, style);
+      final a = switch (anchor) { Anchor.start => at, Anchor.end => at - w, Anchor.middle => at - w / 2 };
+      if (taken.any((r) => a < r.$2 + 10 && a + w > r.$1 - 10)) return;
+      taken.add((a, a + w));
+      drawText(canvas, text, Offset(at, y), style, anchor: anchor);
+    }
+
+    if (ax.parts.isEmpty) return;
+    label(ax.parts.last.$2, ax.parts.last.$4, Anchor.end);
+    for (final (a, _, xa, _) in ax.parts) {
+      label(a, xa, Anchor.start);
+    }
+    for (final (a, b, _, _) in ax.parts) {
+      for (var h = (a / 3600).ceilToDouble() * 3600; h < b; h += 3600) {
+        if (h - a > 600 && b - h > 600) label(h, ax.x(h), Anchor.middle);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(DayPainter old) => true;
 }
 
 /// A Look back row's scale (ux pass B2): what its band spans, "58–72 bpm" or "15–31%".

@@ -35,6 +35,23 @@ class FakeLink implements EngineLink {
   void close() {}
 }
 
+/// A replayed engine for the strip that keeps a note, with the crisis reply when asked for.
+class NoteLink extends FakeLink {
+  NoteLink({this.crisis = false});
+  final bool crisis;
+
+  @override
+  Future<Map<String, dynamic>> command(Map<String, Object?> body) async => {
+        'v': 1,
+        'type': 'ok',
+        if (crisis && body['type'] == 'journal_add')
+          'crisis': "It sounds like things are very hard right now, and I'm glad you said it. MuFuse can't help "
+              'with this, but people can, right now:\n- In the United States: call or text 988 (Suicide & Crisis '
+              'Lifeline), any time.\n- If there is immediate danger: call 911.\n- Anywhere else: findahelpline.com '
+              "lists free, confidential lines by country.\nIf you can, tell someone near you how you're doing.",
+      };
+}
+
 /// Writes what `boundary` shows now to build/screens/`name`.png.
 Future<void> capture(WidgetTester tester, GlobalKey boundary, String name) async {
   await tester.pump(const Duration(milliseconds: 400)); // buttons that changed finish their colour change
@@ -197,6 +214,143 @@ void main() {
       await tester.tap(find.byKey(const Key('delete-everything')));
       await tester.pumpAndSettle();
       await capture(tester, boundary, 'settings-delete$suffix'); // the confirm, over the window
+    });
+  }
+
+  // 018 part b and 019 part b: the ears on screen, the journal and the Day
+  for (final (size, suffix) in const [(Size(1280, 830), ''), (Size(1024, 768), '-1024')]) {
+    final withDay = state.copyWith(day: () => Day.of(dayOf()));
+
+    testWidgets('look back: the day$suffix', (t) => shoot(t, 'look-back-day$suffix', withDay, MonitorTab.lookBack, size: size));
+
+    testWidgets('look back: the day with a note open$suffix', (tester) async {
+      final boundary = GlobalKey();
+      await Rig(withDay).pump(tester, tab: MonitorTab.lookBack, size: size, boundary: boundary, today: '2023-11-14');
+      await tester.tap(find.byKey(const Key('note-flag-1')));
+      await tester.pump();
+      await capture(tester, boundary, 'look-back-day-note$suffix');
+      await tester.tap(find.descendant(of: find.byKey(const Key('day-rhythms')), matching: find.text('Behind the ears')));
+      await tester.tap(find.byKey(const Key('note-card-close')));
+      await tester.pump();
+      await capture(tester, boundary, 'look-back-day-ears$suffix');
+    });
+
+    testWidgets('look back: an empty day$suffix', (t) => shoot(
+          t,
+          'look-back-day-empty$suffix',
+          state.copyWith(day: () => Day.of({'date': '2023-11-15', 'start': dayStart + 86400, 'end': dayStart + 2 * 86400, 'previous': '2023-11-14', 'next': '2023-11-16'})),
+          MonitorTab.lookBack,
+          size: size,
+        ));
+
+    testWidgets('write a note$suffix', (tester) async {
+      final boundary = GlobalKey();
+      final rig = Rig(replayedState())..crisis = 'It sounds like things are very hard right now, and I\'m glad you said it. MuFuse can\'t help '
+          'with this, but people can, right now:\n- In the United States: call or text 988 (Suicide & Crisis Lifeline), any time.\n'
+          '- If there is immediate danger: call 911.\n- Anywhere else: findahelpline.com lists free, confidential lines by country.\n'
+          "If you can, tell someone near you how you're doing.";
+      await rig.pump(tester, size: size, boundary: boundary);
+      await tester.tap(find.byKey(const Key('write-note')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('tag:planning')));
+      await tester.enterText(find.byKey(const Key('note-field')), 'Coffee, then straight into the planning call.');
+      await tester.pump();
+      await capture(tester, boundary, 'write-note$suffix');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await capture(tester, boundary, 'write-note-crisis$suffix');
+    });
+
+    testWidgets('live overview, the ears$suffix', (tester) async {
+      final boundary = GlobalKey();
+      await Rig(replayedState()).pump(tester, size: size, boundary: boundary);
+      await tester.tap(find.descendant(of: find.byKey(const Key('rhythms-sensors')), matching: find.text('Behind the ears')));
+      await tester.pump();
+      await capture(tester, boundary, 'live-overview-ears$suffix');
+    });
+
+    testWidgets('live signals, the ears$suffix', (tester) async {
+      final boundary = GlobalKey();
+      await Rig(replayedState()).pump(tester, live: LiveView.signals, size: size, boundary: boundary);
+      await tester.tap(find.descendant(of: find.byKey(const Key('lines-sensors')), matching: find.text('Behind the ears')));
+      await tester.pump();
+      await capture(tester, boundary, 'live-signals-ears$suffix');
+    });
+
+    testWidgets('fit, the ears reading$suffix', (t) => shoot(
+          t,
+          'fit-ears$suffix',
+          replayedState(contact: const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'good'}, gap: false),
+          MonitorTab.fit,
+          size: size,
+        ));
+
+    testWidgets('try it: eyes closed vs open with the ears$suffix', (tester) async {
+      final boundary = GlobalKey();
+      final rig = Rig(replayedState());
+      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
+      await tester.tap(find.byKey(const Key('guess-rise')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('try-start')));
+      await tester.pump();
+      for (var k = 1; k <= 120; k++) {
+        await rig.second(tester, now + k, alpha: eyesAlpha(k), earsAlpha: earsEyesAlpha(k));
+      }
+      await capture(tester, boundary, 'try-it-eyes-result-ears$suffix');
+    });
+  }
+
+  for (final crisis in [false, true]) {
+    testWidgets('the strip writing a note${crisis ? ', crisis words' : ''}', (tester) async {
+      tester.view.physicalSize = const Size(824, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final link = NoteLink(crisis: crisis);
+      final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link);
+      unawaited(c.run());
+      final boundary = GlobalKey();
+      await tester.pumpWidget(MaterialApp(
+        theme: stripTheme(),
+        home: Align(
+          alignment: Alignment.topCenter,
+          child: RepaintBoundary(
+            key: boundary,
+            child: ListenableBuilder(
+              listenable: c,
+              builder: (_, _) => StripView(
+                state: c.state,
+                engineRunning: c.engineRunning,
+                onCheckIn: () {},
+                onMark: () async => null,
+                onSnooze: () {},
+                onAnswer: (_, _, _) {},
+                onMonitor: () {},
+                writing: c.writing,
+                onWrite: c.toggleWrite,
+                onSaveNote: c.writeNote,
+              ),
+            ),
+          ),
+        ),
+      ));
+      link.messages
+        ..add(example('hello'))
+        ..add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}, 'elapsed': 1265.0, 'line': 'alpha higher than your last half hour'});
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('write')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('tag:on task')));
+      await tester.enterText(find.byKey(const Key('note-field')), crisis ? 'I want to disappear' : 'Back from lunch, the call ran long.');
+      await tester.pump();
+      if (crisis) {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+      }
+      await capture(tester, boundary, crisis ? 'strip-write-crisis' : 'strip-write');
+      c.dispose();
+      await link.messages.close();
+      await tester.pump();
     });
   }
 

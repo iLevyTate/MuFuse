@@ -53,5 +53,5 @@ reply. V: patterns across days stay random-check-ins-only (008). VII: test-first
 ## Done
 
 - [x] a engine: `journal_add`, `day`, minutes keep the slope and blood oxygen, the example
-- [ ] b window: Write on the strip and the monitor, the Day view in Look back, the ears on screen
+- [x] b window: Write on the strip and the monitor, the Day view in Look back, the ears on screen
   (018 part b)

@@ -1,16 +1,20 @@
 // The monitor window (015 stages 2b, 3b, 6): tabs Live (Overview | Signals), Fit, Try it, Look back
-// and Learn; Settings from the gear; first run until it has been finished once. Plain widgets:
-// state in, callbacks out; the controller (monitor_controller.dart) holds the connection and the
-// lease.
+// and Learn; Settings from the gear; first run until it has been finished once. Look back opens on
+// the whole day (019); a note can be written from any tab with the `n` key or Live's "Write a
+// note". Plain widgets: state in, callbacks out; the controller (monitor_controller.dart) holds the
+// connection and the lease.
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'first_run.dart';
+import 'journal.dart';
 import 'monitor_controller.dart';
+import 'monitor_day.dart';
 import 'monitor_fit.dart';
 import 'monitor_learn.dart';
 import 'monitor_live.dart';
@@ -24,6 +28,9 @@ import 'theme.dart';
 export 'monitor_settings.dart' show MonitorActions;
 
 enum LiveView { overview, signals }
+
+/// What Look back shows: the whole day, or one sitting.
+enum LookbackView { day, session }
 
 class MonitorView extends StatefulWidget {
   const MonitorView({
@@ -40,6 +47,8 @@ class MonitorView extends StatefulWidget {
     this.live = LiveView.overview,
     this.actions = const MonitorActions(),
     this.firstRun = false,
+    this.lookback = LookbackView.day,
+    this.today,
   });
 
   final MonitorActions actions;
@@ -54,6 +63,8 @@ class MonitorView extends StatefulWidget {
   final bool hasNext;
   final MonitorTab tab; // the tab it opens on
   final LiveView live;
+  final LookbackView lookback; // what Look back opens on
+  final String? today; // today's date for the Day view; this machine's when null
 
   @override
   State<MonitorView> createState() => _MonitorViewState();
@@ -62,8 +73,10 @@ class MonitorView extends StatefulWidget {
 class _MonitorViewState extends State<MonitorView> {
   late MonitorTab _tab = widget.tab;
   late LiveView _live = widget.live;
+  late LookbackView _lookback = widget.lookback;
   double? _fitSince; // the engine clock when Fit was opened
   bool _settings = false;
+  bool _writing = false; // the note box is open
   String _note = 'alpha'; // the note Learn opens on
   Experiment _experiment = Experiment.eyes; // the experiment Try it opens on
   int _tryOpened = 0; // a new Try it page each time a link opens one
@@ -74,7 +87,32 @@ class _MonitorViewState extends State<MonitorView> {
     super.initState();
     if (_tab == MonitorTab.fit) _fitSince = widget.state.now;
     if (_tab == MonitorTab.lookBack) widget.onOpenLookback?.call();
+    HardwareKeyboard.instance.addHandler(_key);
   }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_key);
+    super.dispose();
+  }
+
+  /// `n` opens the note box from anywhere in the window, unless words are being typed somewhere.
+  bool _key(KeyEvent e) {
+    if (e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape && _writing && mounted) {
+      setState(() => _writing = false); // Esc closes the note box wherever the focus went
+      return true;
+    }
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.keyN) return false;
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed || keys.isAltPressed || keys.isMetaPressed) return false;
+    if (!mounted || _writing || _settings || widget.firstRun || widget.state.forgetting) return false;
+    final typing = FocusManager.instance.primaryFocus?.context?.findAncestorStateOfType<EditableTextState>() != null;
+    if (typing) return false;
+    _write();
+    return true;
+  }
+
+  void _write() => setState(() => _writing = true);
 
   @override
   void didUpdateWidget(MonitorView old) {
@@ -91,6 +129,7 @@ class _MonitorViewState extends State<MonitorView> {
     setState(() {
       _tab = tab;
       if (tab == MonitorTab.fit) _fitSince = widget.state.now;
+      if (tab == MonitorTab.lookBack) _lookback = LookbackView.day; // Look back opens on the day
     });
     if (tab == MonitorTab.lookBack) widget.onOpenLookback?.call();
   }
@@ -162,6 +201,29 @@ class _MonitorViewState extends State<MonitorView> {
               ),
             ),
           ],
+          if (_writing && !widget.firstRun && !s.forgetting) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => _writing = false),
+                child: const ColoredBox(color: scrim),
+              ),
+            ),
+            Positioned(
+              top: 112,
+              left: 32,
+              right: 32,
+              child: Center(
+                child: SizedBox(
+                  width: 580,
+                  child: WriteSheet(
+                    tags: noteTags(s.answers),
+                    onSave: widget.actions.writeNote ?? (_, _) async => ('not connected', null),
+                    onClose: () => setState(() => _writing = false),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ]),
       ),
     );
@@ -215,12 +277,23 @@ class _MonitorViewState extends State<MonitorView> {
 
   Widget _page(MonitorState s) => switch (_tab) {
         MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), onFit: _onFit),
+        MonitorTab.lookBack when _lookback == LookbackView.day => DayPage(
+            day: s.day,
+            connected: widget.engineRunning,
+            today: widget.today,
+            onDay: (date) => widget.actions.day?.call(date),
+            onSession: (id) {
+              setState(() => _lookback = LookbackView.session);
+              widget.actions.session?.call(id);
+            },
+          ),
         MonitorTab.lookBack => LookbackPage(
             lookback: s.shown,
             connected: widget.engineRunning,
             patterns: s.patterns,
             onPrevious: widget.hasPrevious ? widget.onPrevious : null,
             onNext: widget.hasNext ? widget.onNext : null,
+            onDay: () => setState(() => _lookback = LookbackView.day),
           ),
         MonitorTab.tryIt => TryItPage(
             key: ValueKey('try-$_tryOpened'),
@@ -241,8 +314,8 @@ class _MonitorViewState extends State<MonitorView> {
             onTry: _try,
           ),
         _ => _live == LiveView.overview
-            ? LiveOverview(state: s, onMark: widget.onMark)
-            : LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn),
+            ? LiveOverview(state: s, onMark: widget.onMark, onWrite: _write)
+            : LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn, onWrite: _write),
       };
 
   /// The same pills on every tab (ux pass G1): the signal, recording, quiet; the gear follows.
@@ -340,6 +413,9 @@ class _MonitorAppState extends State<MonitorApp> {
             finishFirstRun: c.finishFirstRun,
             showFirstRun: c.showFirstRun,
             openFolder: (path) => unawaited(openInFiles(path)),
+            writeNote: c.writeNote,
+            day: c.openDay,
+            session: c.show,
           ),
         ),
       ),

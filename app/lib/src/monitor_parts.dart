@@ -207,15 +207,15 @@ class MButton extends StatelessWidget {
   }
 }
 
-/// A shape drawn at text size: a diamond, a square, a dot, a bar, or a drawn tick.
-enum Glyph { diamond, square, dot, bar, tick, ring }
+/// A shape drawn at text size: a diamond, a square, a dot, a bar, a drawn tick, or a note's flag.
+enum Glyph { diamond, square, dot, bar, tick, ring, flag }
 
 class GlyphMark extends StatelessWidget {
   const GlyphMark(this.glyph, {super.key, this.colour = ink, this.size = 10, this.dashed = false, this.hollow = false});
   final Glyph glyph;
   final Color colour;
   final double size;
-  final bool dashed; // a dashed ring round a dot: an ear sensor, shown raw, not counted yet
+  final bool dashed; // a dashed ring round a dot: an ear sensor in the seconds it does not read clean
   final bool hollow;
 
   @override
@@ -254,6 +254,17 @@ class GlyphPainter extends CustomPainter {
         drawTick(canvas, c + Offset(0, r * .3), colour, size: r * 2);
       case Glyph.ring:
         canvas.drawCircle(c, r, p);
+      case Glyph.flag:
+        final x = c.dx - r * .6;
+        canvas.drawLine(Offset(x, c.dy + r), Offset(x, c.dy - r), stroke(colour, 1.3));
+        canvas.drawPath(
+          Path()
+            ..moveTo(x, c.dy - r)
+            ..lineTo(x + r * 1.5, c.dy - r * .45)
+            ..lineTo(x, c.dy + r * .1)
+            ..close(),
+          fill(colour),
+        );
     }
     if (dashed) dashedCircle(canvas, c, r + 3, stroke(inkSoft, 1.2, round: false));
   }
@@ -417,11 +428,12 @@ class TopBar extends StatelessWidget {
 
 /// The caption, headline and line under it at the top of a page.
 class PageHead extends StatelessWidget {
-  const PageHead({super.key, required this.cap, required this.headline, this.trailing, this.beside});
+  const PageHead({super.key, required this.cap, required this.headline, this.trailing, this.beside, this.trailingTop = 40});
   final String cap;
   final Headline headline;
   final Widget? trailing;
   final Widget? beside; // small controls right after the caption (Look back's previous / next)
+  final double trailingTop; // how far down the trailing controls sit (two rows of them sit higher)
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -455,15 +467,17 @@ class PageHead extends StatelessWidget {
               Text(headline.more, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, color: inkSoft, height: 1.35)),
             ]),
           ),
-          if (trailing != null) ...[const SizedBox(width: 16), Padding(padding: const EdgeInsets.only(top: 40), child: trailing)],
+          if (trailing != null) ...[const SizedBox(width: 16), Padding(padding: EdgeInsets.only(top: trailingTop), child: trailing)],
         ]),
       );
 }
 
-/// "Mark this moment" and "Doesn't match how I feel": on every live view (015 decision 18).
+/// "Write a note" (019), "Mark this moment" and "Doesn't match how I feel": on every live view
+/// (015 decision 18). With the note button they wrap onto two lines, so the headline keeps its size.
 class MarkButtons extends StatefulWidget {
-  const MarkButtons({super.key, required this.onMark});
+  const MarkButtons({super.key, required this.onMark, this.onWrite});
   final Future<String?> Function(String label) onMark;
+  final VoidCallback? onWrite; // opens the note box; no button when null
 
   @override
   State<MarkButtons> createState() => _MarkButtonsState();
@@ -493,7 +507,14 @@ class _MarkButtonsState extends State<MarkButtons> {
   Widget build(BuildContext context) {
     final moment = _taken == 'moment';
     final felt = _taken == mismatch;
-    return Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.end, children: [
+    final buttons = Wrap(spacing: 8, runSpacing: 6, alignment: WrapAlignment.end, children: [
+      if (widget.onWrite != null)
+        MButton(
+          'Write a note',
+          key: const Key('write-note'),
+          leading: const GlyphMark(Glyph.flag, size: 9, colour: ink),
+          onPressed: widget.onWrite,
+        ),
       MButton(
         moment ? 'Marked' : 'Mark this moment',
         leading: GlyphMark(moment ? Glyph.tick : Glyph.diamond, size: 9, colour: moment ? scopeGreen : ink),
@@ -506,6 +527,7 @@ class _MarkButtonsState extends State<MarkButtons> {
         onPressed: () => _press(mismatch),
       ),
     ]);
+    return widget.onWrite == null ? buttons : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 330), child: buttons);
   }
 }
 

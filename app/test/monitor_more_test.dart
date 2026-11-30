@@ -7,6 +7,7 @@ import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
 import 'package:mufuse_strip/src/monitor_try.dart';
+import 'package:mufuse_strip/src/monitor_view.dart' show LookbackView;
 
 import 'examples.dart';
 import 'fonts.dart';
@@ -206,7 +207,7 @@ void main() {
   group('Look back patterns', () {
     testWidgets('each pattern with its n, its effect in points and "Hypothesis"', (tester) async {
       final s = replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now)), patterns: () => Patterns.of(example('patterns')));
-      await Rig(s).pump(tester, tab: MonitorTab.lookBack);
+      await Rig(s).pump(tester, tab: MonitorTab.lookBack, lookback: LookbackView.session);
       expect(
         find.text('When you answered “worry” after blink rate higher (n = 5): 3 of 5 times, +40 points against all your random check-ins.'),
         findsOneWidget,
@@ -217,7 +218,7 @@ void main() {
 
     testWidgets('with none yet it says how many random check-ins are answered', (tester) async {
       final s = replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now)), patterns: () => const Patterns(answered: 4));
-      await Rig(s).pump(tester, tab: MonitorTab.lookBack, size: const Size(1024, 768));
+      await Rig(s).pump(tester, tab: MonitorTab.lookBack, size: const Size(1024, 768), lookback: LookbackView.session);
       expect(find.text('Patterns appear after a few weeks of random check-ins (4 answered so far).'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

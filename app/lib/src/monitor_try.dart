@@ -51,8 +51,10 @@ const experiments = {
 final listed = [for (final e in Experiment.values) if (experiments[e]!.ready) e];
 
 /// Said before the guess: at the forehead the eyes-closed rise is often small or absent (016's
-/// rhythm check on public Muse data: about 1.1 times, rising in 18 of 63 sessions).
-const eyesSmall = 'At the forehead this change is often small, or none; both are common answers.';
+/// rhythm check on public Muse data: about 1.1 times, rising in 18 of 63 sessions); the ear sensors
+/// sit nearer the back of the head, where the rise is strongest (018).
+const eyesSmall = 'At the forehead this change is often small, or none; both are common answers. '
+    'Behind the ears, when they read clean, it is usually clearer.';
 
 /// Said before the guess for slow breathing: what the swing is (exercises/breathe.py, 009).
 const swingIs = 'The swing is how much the time between heartbeats changes within each breath, in milliseconds.';
@@ -102,6 +104,7 @@ class _TryItPageState extends State<TryItPage> {
   TryStep _step = TryStep.predict;
   String? _guess;
   TimedRun? _run;
+  TimedRun? _ears; // eyes closed vs open: the ears' alpha in the seconds they read clean (018)
   int? _block; // the block running when last seen, so its end rings once
   bool _chime = true;
   int? _counted; // the beats the person counted
@@ -126,6 +129,7 @@ class _TryItPageState extends State<TryItPage> {
     final run = _run;
     if (run == null) return;
     run.take(widget.state.seconds);
+    _ears?.take(widget.state.seconds);
     if (_step != TryStep.doIt) return;
     final block = run.at(_now);
     if (block != _block) {
@@ -172,6 +176,7 @@ class _TryItPageState extends State<TryItPage> {
     _step = TryStep.predict;
     _guess = null;
     _run = null;
+    _ears = null;
     _block = null;
     _counted = null;
     _count.clear();
@@ -190,6 +195,7 @@ class _TryItPageState extends State<TryItPage> {
         Experiment.breathing => breatheRun(_now),
         _ => eyesRun(_now),
       };
+      _ears = _shown == Experiment.eyes ? eyesRun(_now, ears: true) : null;
       _block = 0;
       _step = TryStep.doIt;
     });
@@ -516,12 +522,16 @@ class _TryItPageState extends State<TryItPage> {
           child: CustomPaint(
             key: const Key('rounds'),
             size: Size.infinite,
-            painter: RoundsPainter(run: run, now: _now, running: _step == TryStep.doIt),
+            painter: RoundsPainter(run: run, now: _now, running: _step == TryStep.doIt, ears: _ears),
           ),
         ),
         if (_step != TryStep.doIt) ...[
           const SizedBox(height: 12),
-          Text(eyesSummary(roundsOf(run)), key: const Key('eyes-summary'), style: const TextStyle(fontSize: 15, color: ink)),
+          Text(
+            eyesSummary(roundsOf(run), ears: _ears == null ? const [] : roundsOf(_ears!)),
+            key: const Key('eyes-summary'),
+            style: const TextStyle(fontSize: 15, color: ink, height: 1.4),
+          ),
           const SizedBox(height: 4),
           if (eyesCommon(roundsOf(run)) != null) ...[
             Text(eyesCommon(roundsOf(run))!, key: const Key('eyes-common'), style: const TextStyle(fontSize: 13, height: 1.45, color: inkBody)),
@@ -1027,19 +1037,27 @@ class SwingBars extends StatelessWidget {
 
 /// Alpha share in each block, open and closed side by side per round: a bar with its value, a
 /// dashed box while it is to come ("now" while it runs), "no reading" with too few seconds. The
-/// bars fill the chart's height: the largest share plus a fifth on top (ux pass T1).
+/// bars fill the chart's height: the largest share plus a fifth on top (ux pass T1). Once the run
+/// is over, when the ears read clean in any round, each round shows the ears' pair beside the
+/// forehead's (018), open and closed told apart by colour.
 class RoundsPainter extends CustomPainter {
-  RoundsPainter({required this.run, required this.now, this.running = true});
+  RoundsPainter({required this.run, required this.now, this.running = true, this.ears});
   final TimedRun run;
   final double now;
   final bool running;
+  final TimedRun? ears;
+
+  /// Whether the ears' bars are drawn: after the run, when they read clean in a round.
+  bool get withEars => !running && ears != null && roundsOf(ears!).any((r) => r.compared);
 
   /// The share at the chart's top: the largest finished block's plus 20%, at least 10%.
   double get top {
     var most = 0.0;
-    for (var i = 0; i < run.blocks.length; i++) {
-      final v = run.mean(i);
-      if (v != null && (!running || now >= run.blocks[i].end)) most = math.max(most, v);
+    for (final r in [run, if (withEars) ears!]) {
+      for (var i = 0; i < r.blocks.length; i++) {
+        final v = r.mean(i);
+        if (v != null && (!running || now >= r.blocks[i].end)) most = math.max(most, v);
+      }
     }
     return math.max(.1, most * 1.2);
   }
@@ -1048,38 +1066,71 @@ class RoundsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rounds = run.blocks.length ~/ 2;
     final base = size.height - 32;
-    final maxH = math.max(10.0, base - 20); // room for the value over the tallest bar
+    final pairs = withEars ? [run, ears!] : [run];
+    final legend = pairs.length == 2 ? 20.0 : 0.0; // "open · closed" above the bars
+    final maxH = math.max(10.0, base - 20 - legend); // room for the value over the tallest bar
     final top = this.top;
     canvas.drawLine(Offset(0, base), Offset(size.width, base), stroke(paper(.1), 1));
     final slot = size.width / rounds;
-    final bw = math.min(56.0, slot / 2 - 12);
+    // two pairs a round: 8 between a pair's bars, 12 between the pairs, at least 28 between rounds
+    final bw = pairs.length == 2 ? math.min(40.0, (slot - 16 - 12 - 28) / 4) : math.min(56.0, slot / 2 - 12);
+    final pairW = 2 * bw + 8;
     final current = running ? run.at(now) : null;
+    if (pairs.length == 2) {
+      var lx = 0.0;
+      for (final (word, colour) in [('open', inkSoft.withValues(alpha: .45)), ('closed', alphaColour.withValues(alpha: .9))]) {
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(lx, 3, 10, 10), const Radius.circular(3)), fill(colour));
+        lx += 15 + drawText(canvas, word, Offset(lx + 15, 12), chartMono(10.5)) + 14;
+      }
+    }
     for (var k = 0; k < rounds; k++) {
       final mid = slot * (k + .5);
       drawText(canvas, 'round ${k + 1}', Offset(mid, base + 29), chartMono(10.5), anchor: Anchor.middle);
-      for (var j = 0; j < 2; j++) {
-        final i = 2 * k + j;
-        final x = mid + (j == 0 ? -bw - 4 : 4);
-        final colour = j == 0 ? inkSoft : alphaColour;
-        drawText(canvas, j == 0 ? 'open' : 'closed', Offset(x + bw / 2, base + 14), chartMono(10.5), anchor: Anchor.middle);
-        final value = run.mean(i);
-        final finished = !running || now >= run.blocks[i].end;
-        if (value != null && finished) {
-          final h = (value / top).clamp(0.02, 1.0) * maxH;
-          final r = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - h, bw, h), const Radius.circular(8));
-          canvas.drawRRect(r, fill(colour.withValues(alpha: j == 0 ? .45 : .9)));
-          drawText(canvas, percent(value), Offset(x + bw / 2, base - h - 7), chartMono(11, colour), anchor: Anchor.middle);
-        } else {
-          final boxH = math.min(maxH * .66, 160.0);
-          final box = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - boxH, bw, boxH), const Radius.circular(8));
-          _dashedRRect(canvas, box);
-          final cy = base - boxH / 2;
-          if (finished) {
-            drawText(canvas, 'no', Offset(x + bw / 2, cy - 2), chartMono(10.5), anchor: Anchor.middle);
-            drawText(canvas, 'reading', Offset(x + bw / 2, cy + 11), chartMono(10.5), anchor: Anchor.middle);
-          } else if (i == current) {
-            drawText(canvas, 'now', Offset(x + bw / 2, cy + 3), chartMono(10.5), anchor: Anchor.middle);
-          }
+      for (final (p, r) in pairs.indexed) {
+        // one pair centred, or the forehead's and the ears' 16 px apart
+        final left = pairs.length == 1 ? mid - pairW / 2 : mid - pairW - 6 + p * (pairW + 12);
+        if (pairs.length == 2) {
+          drawText(canvas, p == 0 ? 'forehead' : 'ears', Offset(left + pairW / 2, base + 14), chartMono(10.5), anchor: Anchor.middle);
+        }
+        _pair(canvas, r, k, left, bw, base, maxH, top, current, labels: pairs.length == 1);
+      }
+    }
+  }
+
+  void _pair(Canvas canvas, TimedRun blocks, int k, double left, double bw, double base, double maxH, double top, int? current, {required bool labels}) {
+    final boxH = math.min(maxH * .66, 160.0);
+    final over = !running || now >= blocks.blocks[2 * k + 1].end;
+    if (!labels && over && blocks.mean(2 * k) == null && blocks.mean(2 * k + 1) == null) {
+      // neither block read clean: one box across the pair says so
+      final w = 2 * bw + 8;
+      _dashedRRect(canvas, RRect.fromRectAndRadius(Rect.fromLTWH(left, base - boxH, w, boxH), const Radius.circular(8)));
+      drawText(canvas, 'no', Offset(left + w / 2, base - boxH / 2 - 2), chartMono(10.5), anchor: Anchor.middle);
+      drawText(canvas, 'reading', Offset(left + w / 2, base - boxH / 2 + 11), chartMono(10.5), anchor: Anchor.middle);
+      return;
+    }
+    for (var j = 0; j < 2; j++) {
+      final i = 2 * k + j;
+      final x = left + j * (bw + 8);
+      final colour = j == 0 ? inkSoft : alphaColour;
+      if (labels) drawText(canvas, j == 0 ? 'open' : 'closed', Offset(x + bw / 2, base + 14), chartMono(10.5), anchor: Anchor.middle);
+      final value = blocks.mean(i);
+      final finished = !running || now >= blocks.blocks[i].end;
+      if (value != null && finished) {
+        final h = (value / top).clamp(0.02, 1.0) * maxH;
+        final r = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - h, bw, h), const Radius.circular(8));
+        canvas.drawRRect(r, fill(colour.withValues(alpha: j == 0 ? .45 : .9)));
+        drawText(canvas, percent(value), Offset(x + bw / 2, base - h - 7), chartMono(11, colour), anchor: Anchor.middle);
+      } else {
+        final box = RRect.fromRectAndRadius(Rect.fromLTWH(x, base - boxH, bw, boxH), const Radius.circular(8));
+        _dashedRRect(canvas, box);
+        final cy = base - boxH / 2;
+        if (finished && bw < 46) {
+          drawText(canvas, '–', Offset(x + bw / 2, cy + 4), chartMono(10.5), anchor: Anchor.middle); // too narrow for words
+        } else if (finished) {
+          drawText(canvas, 'no', Offset(x + bw / 2, cy - 2), chartMono(10.5), anchor: Anchor.middle);
+          drawText(canvas, 'reading', Offset(x + bw / 2, cy + 11), chartMono(10.5), anchor: Anchor.middle);
+        } else if (i == current) {
+          drawText(canvas, 'now', Offset(x + bw / 2, cy + 3), chartMono(10.5), anchor: Anchor.middle);
         }
       }
     }

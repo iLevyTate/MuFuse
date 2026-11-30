@@ -97,7 +97,24 @@ class StripController extends ChangeNotifier {
 
   void toggleChat() {
     chatOpen = !chatOpen;
+    if (chatOpen) writing = false;
     notifyListeners();
+  }
+
+  /// Whether the note box is open (019); it and the chat take turns below the bar.
+  bool writing = false;
+
+  void toggleWrite() {
+    writing = !writing;
+    if (writing) chatOpen = false;
+    notifyListeners();
+  }
+
+  /// Write a note: the reason it failed (null when the engine kept it) and the fixed crisis reply
+  /// when the words call for it (007), which the strip shows in full until it is closed.
+  Future<(String?, String?)> writeNote(String text, List<String> tags) async {
+    final (error, reply) = await _command({'type': 'journal_add', 'text': text, 'tags': tags});
+    return (error, error == null ? reply['crisis'] as String? : null);
   }
 
   /// Ask the engine. The wearer's line shows at once; the answer arrives as a `chat` event.
