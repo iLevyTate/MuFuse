@@ -336,7 +336,8 @@ class _SlowPulseState extends State<SlowPulse> with SingleTickerProviderStateMix
       );
 }
 
-/// The small drawings of first run (ux pass F1).
+/// The small pictures of first run (ux pass F1): the head and the band are the owner's renders
+/// (020, `_render`); only the lock is drawn.
 enum Drawing { head, lock, band }
 
 class DrawingPainter extends CustomPainter {
@@ -348,31 +349,6 @@ class DrawingPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final line = stroke(paper(.45), 1.4);
     switch (drawing) {
-      case Drawing.head: // the head from above: nose at the top, ears, the band and its sensors
-        final head = Rect.fromCenter(center: c + const Offset(0, 4), width: 72, height: 86);
-        canvas.drawOval(head, fill(paper(.03)));
-        canvas.drawOval(head, line);
-        canvas.drawPath(
-          Path()
-            ..moveTo(c.dx - 7, head.top + 1)
-            ..quadraticBezierTo(c.dx, head.top - 9, c.dx + 7, head.top + 1),
-          line,
-        );
-        for (final side in const [-1.0, 1.0]) {
-          final e = Offset(c.dx + side * 36, c.dy + 4);
-          canvas.drawPath(
-            Path()
-              ..moveTo(e.dx, e.dy - 10)
-              ..quadraticBezierTo(e.dx + side * 9, e.dy, e.dx, e.dy + 10),
-            line,
-          );
-        }
-        canvas.drawArc(head.deflate(5), math.pi * 1.08, math.pi * .84, false, stroke(paper(.22), 5, round: false));
-        for (final th in const [-112.0, -42.0, 42.0, 112.0]) {
-          final t = th * math.pi / 180;
-          final p = Offset(c.dx + 31 * math.sin(t), c.dy + 4 - 38 * math.cos(t));
-          canvas.drawCircle(p, 4, fill(th.abs() < 90 ? accent : paper(.5)));
-        }
       case Drawing.lock: // a lock: the shackle, the body, the keyhole
         final body = RRect.fromRectAndRadius(Rect.fromCenter(center: c + const Offset(0, 14), width: 64, height: 50), const Radius.circular(9));
         canvas.drawPath(
@@ -387,20 +363,8 @@ class DrawingPainter extends CustomPainter {
         canvas.drawRRect(body, line);
         canvas.drawCircle(c + const Offset(0, 9), 5, fill(accent));
         canvas.drawLine(c + const Offset(0, 12), c + const Offset(0, 23), stroke(accent, 3));
-      case Drawing.band: // a head from the front with the band across the forehead
-        final face = Rect.fromCenter(center: c + const Offset(0, 6), width: 66, height: 84);
-        canvas.drawOval(face, fill(paper(.03)));
-        canvas.drawOval(face, line);
-        for (final side in const [-1.0, 1.0]) {
-          canvas.drawOval(Rect.fromCenter(center: Offset(c.dx + side * 36, c.dy + 10), width: 10, height: 20), line);
-        }
-        final band = Path()
-          ..moveTo(face.left - 3, c.dy - 2)
-          ..quadraticBezierTo(c.dx, c.dy - 22, face.right + 3, c.dy - 2);
-        canvas.drawPath(band, stroke(accent.withValues(alpha: .85), 7));
-        for (final dx in const [-16.0, 16.0]) {
-          canvas.drawCircle(Offset(c.dx + dx, c.dy - 10), 3, fill(canvasDeep));
-        }
+      case Drawing.head || Drawing.band: // the owner's renders are shown instead (020)
+        break;
     }
   }
 
