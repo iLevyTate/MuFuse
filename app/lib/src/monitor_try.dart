@@ -207,10 +207,10 @@ class _TryItPageState extends State<TryItPage> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: on
-            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [alphaColour.withValues(alpha: .10), paper(.03)])
+            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [accent.withValues(alpha: .10), paper(.03)])
             : null,
         color: on ? null : paper(.03),
-        border: Border.all(color: on ? alphaColour.withValues(alpha: .35) : hairline),
+        border: Border.all(color: on ? accent.withValues(alpha: .35) : hairline),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
@@ -521,7 +521,7 @@ class _TryItPageState extends State<TryItPage> {
                   hintText: '0',
                   hintStyle: const TextStyle(color: caption),
                   enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: paper(.2))),
-                  focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: alphaColour)),
+                  focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: accent)),
                 ),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _submitCount(),
@@ -682,7 +682,7 @@ class StepBar extends StatelessWidget {
 
 /// The ring timer (the mockup's breathing ring): how far through the block, and the seconds left.
 class RingPainter extends CustomPainter {
-  RingPainter({required this.fraction, required this.big, required this.label, this.colour = alphaColour});
+  RingPainter({required this.fraction, required this.big, required this.label, this.colour = accent});
   final double fraction; // 0 to 1 through the block
   final String big;
   final String label;

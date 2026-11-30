@@ -715,11 +715,11 @@ class TimelineLegend extends StatelessWidget {
         item(GlyphMark(Glyph.square, colour: scopeGreen.withValues(alpha: .6), size: 8), 'signal quality'),
         const SizedBox(width: 14),
       ],
-      item(GlyphMark(Glyph.bar, colour: phosphorAmber.withValues(alpha: .7), size: 12), 'observation'),
+      item(GlyphMark(Glyph.bar, colour: accent.withValues(alpha: .7), size: 12), 'observation'),
       const SizedBox(width: 14),
-      item(const GlyphMark(Glyph.diamond, colour: phosphorAmber, size: 8), 'mark'),
+      item(const GlyphMark(Glyph.diamond, colour: accent, size: 8), 'mark'),
       const SizedBox(width: 14),
-      item(const GlyphMark(Glyph.diamond, colour: phosphorAmber, size: 8, hollow: true), "doesn't match"),
+      item(const GlyphMark(Glyph.diamond, colour: accent, size: 8, hollow: true), "doesn't match"),
     ]);
   }
 }

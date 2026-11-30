@@ -52,9 +52,9 @@ class _MuPainter extends CustomPainter {
       ..moveTo(52, 24)
       ..lineTo(52, 32);
 
-    canvas.drawPath(impulse, stroke(phosphorAmber, 4.5));
-    canvas.drawPath(baseline, stroke(benchPaper, 4.5));
-    canvas.drawPath(mu, stroke(benchPaper, 6));
+    canvas.drawPath(impulse, stroke(accent, 4.5));
+    canvas.drawPath(baseline, stroke(paperBase, 4.5));
+    canvas.drawPath(mu, stroke(paperBase, 6));
   }
 
   @override

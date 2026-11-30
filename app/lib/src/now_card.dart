@@ -127,7 +127,7 @@ class _Scale extends StatelessWidget {
             width: w * (dotShare(1) - dotShare(-1)),
             child: Container(height: 10, decoration: BoxDecoration(color: surface, borderRadius: BorderRadius.circular(6))),
           ),
-          Positioned(left: w / 2 - 0.75, child: Container(width: 1.5, height: 14, color: const Color(0x40F3F1EC))),
+          Positioned(left: w / 2 - 0.75, child: Container(width: 1.5, height: 14, color: paperBase.withValues(alpha: .25))),
           if (z != null)
             Positioned(
               left: w * dotShare(z!) - 5,
@@ -136,9 +136,9 @@ class _Scale extends StatelessWidget {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: shifting ? phosphorAmber : ink,
+                  color: shifting ? accent : ink,
                   shape: BoxShape.circle,
-                  boxShadow: shifting ? [BoxShadow(color: phosphorAmber.withValues(alpha: 0.7), blurRadius: 10)] : null,
+                  boxShadow: shifting ? [BoxShadow(color: accent.withValues(alpha: 0.7), blurRadius: 10)] : null,
                 ),
               ),
             ),

@@ -165,11 +165,11 @@ class HeadPainter extends CustomPainter {
     }
 
     // the light source and its four detectors
-    canvas.drawPath(diamondPath(at(0, .975), 5), fill(alphaColour));
+    canvas.drawPath(diamondPath(at(0, .975), 5), fill(ink));
     for (final th in const [-19.0, -6.5, 6.5, 19.0]) {
       final c = at(th, .975);
       final r = RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: 7, height: 7), const Radius.circular(1.5));
-      canvas.drawRRect(r, fill(const Color(0xFF1B1814)));
+      canvas.drawRRect(r, fill(canvasDeep));
       canvas.drawRRect(r, stroke(lit ? scopeGreen : inkSoft, 1.2));
     }
 

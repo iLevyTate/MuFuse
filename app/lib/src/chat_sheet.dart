@@ -95,14 +95,14 @@ class _Line extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text('MUFUSE', style: label.copyWith(color: const Color(0xFFC8902E))),
+          Text('MUFUSE', style: label.copyWith(color: accentText)),
           if (line.tag != null) ...[const SizedBox(width: 8), _Tag(line.tag!)],
           if (line.cloud) ...[const SizedBox(width: 8), const _CloudBadge()],
         ]),
         const SizedBox(height: 3),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 680),
-          child: SelectableText(line.text, style: const TextStyle(color: Color(0xFFE4DFD4), fontSize: 14.5, height: 1.45)),
+          child: SelectableText(line.text, style: const TextStyle(color: inkReading, fontSize: 14.5, height: 1.45)),
         ),
       ]),
     );
@@ -128,8 +128,8 @@ class _CloudBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         key: const Key('cloud-badge'),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(border: Border.all(color: phosphorAmber), borderRadius: BorderRadius.circular(99)),
-        child: const Text('cloud', style: TextStyle(fontFamily: mono, color: phosphorAmber, fontSize: 10.5)),
+        decoration: BoxDecoration(border: Border.all(color: accent), borderRadius: BorderRadius.circular(99)),
+        child: const Text('cloud', style: TextStyle(fontFamily: mono, color: accent, fontSize: 10.5)),
       );
 }
 
@@ -148,7 +148,7 @@ class _AskField extends StatelessWidget {
         decoration: BoxDecoration(
           color: surface,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: cloud ? phosphorAmber : Colors.transparent),
+          border: Border.all(color: cloud ? accent : Colors.transparent),
         ),
         child: Row(children: [
           Expanded(
@@ -163,7 +163,7 @@ class _AskField extends StatelessWidget {
               onSubmitted: (_) => onSend(),
             ),
           ),
-          Text(cloud ? 'cloud model' : 'local · this PC', style: TextStyle(fontFamily: mono, fontSize: 11, color: cloud ? phosphorAmber : caption)),
+          Text(cloud ? 'cloud model' : 'local · this PC', style: TextStyle(fontFamily: mono, fontSize: 11, color: cloud ? accent : caption)),
           Transform.scale(
             scale: 0.7,
             child: Switch(key: const Key('cloud-switch'), value: cloud, onChanged: onCloud),

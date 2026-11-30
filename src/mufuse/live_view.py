@@ -58,12 +58,12 @@ from mufuse.acquisition.optics import (
 )
 from mufuse.acquisition.supervisor import State, StreamSupervisor
 from mufuse.acquisition.types import Chunk, DeviceInfo, FloatArray, StreamKind
-from mufuse.banner import CLI_ORANGE
+from mufuse.banner import CLI_COBALT
 from mufuse.guide import Guide
 from mufuse.quality.answer import Blink, ContactState, Coverage, Movement, QualityAnswer
 from mufuse.quality.engine import QualityEngine
 
-# docs/BRAND.md: scope-green, fair-amber, clip-red; the CLI orange; muted greys for labels.
+# docs/BRAND.md: scope-green, fair-amber, clip-red; the CLI cobalt; muted greys for labels.
 GREEN, YELLOW, RED = "#22C55E", "#EAB308", "#EF4444"
 DIM, BORDER, INK = "#8B949E", "#6B7280", "#C9D1D9"
 
@@ -473,7 +473,7 @@ def _position_map(s: Screen, g: Glyphs) -> list[Text]:
             sp,
             led("LI"),
             sp,
-            (g.source, f"bold {CLI_ORANGE}"),
+            (g.source, f"bold {CLI_COBALT}"),
             sp,
             led("RI"),
             sp,
@@ -568,7 +568,7 @@ def _sensors_panel(s: Screen, g: Glyphs, width: int) -> Panel:
     parts: list[RenderableType] = [_readiness(s), Text(""), body]
     advice = tip(s.sensors)
     if advice:
-        parts += [Text(""), Text.assemble((f"{g.tip} ", f"bold {CLI_ORANGE}"), (advice, INK))]
+        parts += [Text(""), Text.assemble((f"{g.tip} ", f"bold {CLI_COBALT}"), (advice, INK))]
     legend = f"{g.good} good  {g.wait} settling/noisy  {g.none} no contact"
     return Panel(
         Group(*parts),
@@ -752,14 +752,14 @@ class GuideView:
         now.add_column(width=12, justify="right", no_wrap=True)
         now.add_row(
             Text.assemble(
-                (" NOW ", f"bold black on {CLI_ORANGE}"), " ", (text, f"bold {CLI_ORANGE}")
+                (" NOW ", f"bold black on {CLI_COBALT}"), " ", (text, f"bold {CLI_COBALT}")
             ),
             Text(_left(left), style="bold"),
         )
         bar = ProgressBar(
-            total=guide.duration, completed=min(elapsed, guide.duration), complete_style=CLI_ORANGE
+            total=guide.duration, completed=min(elapsed, guide.duration), complete_style=CLI_COBALT
         )
-        style = {"done": (g.done, "dim"), "now": (g.now, f"bold {CLI_ORANGE}")}
+        style = {"done": (g.done, "dim"), "now": (g.now, f"bold {CLI_COBALT}")}
         steps = Table.grid(padding=(0, 1))
         steps.add_column(no_wrap=True)
         steps.add_column(no_wrap=True)
@@ -773,7 +773,7 @@ class GuideView:
             subtitle=guide.clock(elapsed),
             title_align="left",
             subtitle_align="right",
-            border_style=CLI_ORANGE,
+            border_style=CLI_COBALT,
             box=box.SQUARE,
             width=self.width,
         )

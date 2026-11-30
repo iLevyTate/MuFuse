@@ -190,7 +190,7 @@ class ComparedCard extends StatelessWidget {
 }
 
 /// The colours of the time-compared bars, in their order.
-final comparedColours = [paper(.18), paper(.55), alphaColour];
+final comparedColours = [paper(.18), paper(.55), accent];
 
 /// "below · within · above" with a swatch each (ux pass B3).
 class ComparedKey extends StatelessWidget {

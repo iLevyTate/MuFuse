@@ -136,7 +136,7 @@ class _MonitorViewState extends State<MonitorView> {
           gradient: RadialGradient(
             center: Alignment(-0.2, -0.2),
             radius: 1.1,
-            colors: [Color(0xFF262017), Color(0xFF1B1814), Color(0xFF141210)],
+            colors: [windowGlow, canvasDeep, canvasEdge],
             stops: [0, .48, 1],
           ),
         ),
@@ -146,7 +146,7 @@ class _MonitorViewState extends State<MonitorView> {
             Positioned.fill(
               child: GestureDetector(
                 onTap: () => setState(() => _settings = false),
-                child: const ColoredBox(color: Color(0x8C0E0C0A)),
+                child: const ColoredBox(color: scrim),
               ),
             ),
             Positioned(

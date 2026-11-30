@@ -210,7 +210,7 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? const Color(0xFF1A1408) : (active ? ink : inkSoft);
+    final fg = filled ? onAccent : (active ? ink : inkSoft);
     return TextButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: 15),
@@ -218,7 +218,7 @@ class _Pill extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: fg,
         disabledForegroundColor: active ? ink : inkFaint,
-        backgroundColor: filled ? phosphorAmber : (active ? surfaceRaised : surface),
+        backgroundColor: filled ? accent : (active ? surfaceRaised : surface),
         disabledBackgroundColor: active ? surfaceRaised : surface,
         textStyle: const TextStyle(fontFamily: sans, fontSize: 13, fontWeight: FontWeight.w500),
         padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -240,7 +240,7 @@ class _Round extends StatelessWidget {
         icon: Icon(icon, size: 17),
         style: IconButton.styleFrom(
           foregroundColor: inkSoft,
-          disabledForegroundColor: phosphorAmber,
+          disabledForegroundColor: accent,
           backgroundColor: surface,
           disabledBackgroundColor: surface,
           fixedSize: const Size(34, 34),

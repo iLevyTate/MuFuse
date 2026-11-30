@@ -40,10 +40,10 @@ def test_banner_fits_an_80_column_terminal_in_under_8_lines() -> None:
     assert "MuseS-1A2B" in buf.getvalue()
 
 
-def test_banner_colours_impulse_orange_and_mu_white() -> None:
+def test_banner_colours_impulse_cobalt_and_mu_white() -> None:
     text = render_banner()
     styles = {str(span.style) for span in text.spans}
-    assert {"#F97316", "#FFFFFF"} <= styles
+    assert {"#6E9BFF", "#FFFFFF"} <= styles
 
 
 def test_banner_is_suppressed_when_output_is_not_a_terminal() -> None:

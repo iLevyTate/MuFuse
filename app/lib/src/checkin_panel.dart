@@ -49,11 +49,11 @@ class _CheckinPanelState extends State<CheckinPanel> {
             Container(
               width: 7,
               height: 7,
-              decoration: const BoxDecoration(color: phosphorAmber, shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: accent, shape: BoxShape.circle),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(c.prompt!, key: const Key('prompt'), style: const TextStyle(color: Color(0xFFCDC5B6), fontSize: 14, height: 1.4)),
+              child: Text(c.prompt!, key: const Key('prompt'), style: const TextStyle(color: inkBody, fontSize: 14, height: 1.4)),
             ),
             const SizedBox(width: 12),
             // the tone as a small speaker that says what it does (ux pass St1)
@@ -96,8 +96,8 @@ class _CheckinPanelState extends State<CheckinPanel> {
               key: Key('answer:$a'),
               onPressed: () => a == ownWords ? setState(() => _writing = true) : widget.onAnswer(c.id, a, null),
               style: OutlinedButton.styleFrom(
-                foregroundColor: a == ownWords && _writing ? phosphorAmber : const Color(0xFFDCD6CA),
-                backgroundColor: a == ownWords && _writing ? const Color(0x29F59E0B) : surface,
+                foregroundColor: a == ownWords && _writing ? accent : inkChip,
+                backgroundColor: a == ownWords && _writing ? accentWash : surface,
                 side: BorderSide.none,
                 shape: const StadiumBorder(),
                 textStyle: const TextStyle(fontFamily: sans, fontSize: 13.5),
@@ -162,8 +162,8 @@ class SendButton extends StatelessWidget {
         tooltip: 'send',
         icon: const Icon(Icons.arrow_forward_rounded, size: 18),
         style: IconButton.styleFrom(
-          backgroundColor: phosphorAmber,
-          foregroundColor: const Color(0xFF1A1408),
+          backgroundColor: accent,
+          foregroundColor: onAccent,
           fixedSize: const Size(34, 34),
           minimumSize: const Size(34, 34),
         ),

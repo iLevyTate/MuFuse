@@ -140,7 +140,7 @@ class Tier extends StatelessWidget {
     final (edge, fg) = switch (kind) {
       TierKind.plain => (paper(.14), inkSoft),
       TierKind.well => (paper(.3), ink),
-      TierKind.experimental => (phosphorAmber.withValues(alpha: .45), phosphorAmber),
+      TierKind.experimental => (accent.withValues(alpha: .45), accent),
       TierKind.faint => (paper(.07), caption),
     };
     return Container(
@@ -181,15 +181,15 @@ class MButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    final fg = filled ? const Color(0xFF1B1814) : (ghost ? inkSoft : ink);
-    final edge = filled && enabled ? phosphorAmber : (strong && enabled ? ink.withValues(alpha: .7) : paper(.14));
+    final fg = filled ? canvasDeep : (ghost ? inkSoft : ink);
+    final edge = filled && enabled ? accent : (strong && enabled ? ink.withValues(alpha: .7) : paper(.14));
     return TextButton(
       onPressed: onPressed,
       autofocus: autofocus,
       style: TextButton.styleFrom(
         foregroundColor: fg,
         disabledForegroundColor: caption,
-        backgroundColor: filled ? (enabled ? phosphorAmber : surfaceRaised) : Colors.transparent,
+        backgroundColor: filled ? (enabled ? accent : surfaceRaised) : Colors.transparent,
         shape: StadiumBorder(side: BorderSide(color: edge)),
         padding: small ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2) : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         minimumSize: Size(0, small ? 24 : 34),
@@ -444,7 +444,7 @@ class PageHead extends StatelessWidget {
                   key: const Key('headline'),
                   TextSpan(children: [
                     TextSpan(text: headline.lead),
-                    TextSpan(text: headline.emphasis, style: const TextStyle(color: alphaColour)),
+                    TextSpan(text: headline.emphasis, style: const TextStyle(color: accent)),
                     TextSpan(text: headline.tail),
                   ]),
                   maxLines: 1,
@@ -537,12 +537,12 @@ class Choice extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(
-              color: selected ? alphaColour.withValues(alpha: .12) : paper(.04),
+              color: selected ? accent.withValues(alpha: .12) : paper(.04),
               borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: selected ? alphaColour.withValues(alpha: .55) : paper(.12)),
+              border: Border.all(color: selected ? accent.withValues(alpha: .55) : paper(.12)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (selected) ...[const GlyphMark(Glyph.tick, colour: alphaColour, size: 9), const SizedBox(width: 8)],
+              if (selected) ...[const GlyphMark(Glyph.tick, colour: accent, size: 9), const SizedBox(width: 8)],
               Text(label, style: TextStyle(fontSize: 13.5, color: selected ? ink : inkSoft)),
             ]),
           ),
@@ -562,7 +562,7 @@ class ThinBar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: FractionallySizedBox(
           widthFactor: value.clamp(0.0, 1.0),
-          child: Container(decoration: BoxDecoration(color: alphaColour, borderRadius: BorderRadius.circular(3))),
+          child: Container(decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(3))),
         ),
       );
 }
