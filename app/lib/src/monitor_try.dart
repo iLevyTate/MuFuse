@@ -2,11 +2,14 @@
 // each in four steps, Predict → Do → See → What else?, with no points and no streaks. Timed runs go
 // by the engine's clock (`status`), take each `monitor_second` as it comes (try_it_logic.dart),
 // and ask the engine to ring its tone as each block ends. "No difference is a real result too."
+// Slow breathing (017) paces with a growing and shrinking circle, then asks the engine for the
+// beat-to-beat swing of each part (`breathe_measure`, 009's measure).
 
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'monitor_charts.dart';
@@ -32,23 +35,31 @@ class ExperimentInfo {
   final String tier;
 }
 
-const later = 'coming in a later update';
-
-// each with how long it takes (ux pass T3)
+// each with how long it takes (ux pass T3). Blood-oxygen blocks and before/after are not built:
+// they are not listed, and nothing on screen says "coming later" (017 decision 3).
 const experiments = {
   Experiment.tour: ExperimentInfo('Eyes, jaw and movement', '1 min · what is not your brain'),
   Experiment.eyes: ExperimentInfo('Eyes closed vs open', '2 min · the best-known rhythm'),
   Experiment.heart: ExperimentInfo('Count your heartbeat', '1 min · guess, then see'),
-  Experiment.breathing: ExperimentInfo('Slow breathing', '5 min · $later', ready: false),
-  Experiment.oxygen: ExperimentInfo('Blood oxygen blocks', '6 min · $later', ready: false, experimental: true),
-  Experiment.beforeAfter: ExperimentInfo('Before and after', '2 × 2 min · $later', ready: false),
+  // the beat-to-beat note's tier (learn/notes/beat-to-beat.md)
+  Experiment.breathing: ExperimentInfo('Slow breathing', '5 min · your pulse with your breath', experimental: true, tier: 'Experimental'),
+  Experiment.oxygen: ExperimentInfo('Blood oxygen blocks', '6 min', ready: false, experimental: true),
+  Experiment.beforeAfter: ExperimentInfo('Before and after', '2 × 2 min', ready: false),
 };
+
+/// The experiments in the list: only those that can be started.
+final listed = [for (final e in Experiment.values) if (experiments[e]!.ready) e];
 
 /// Said before the guess: at the forehead the eyes-closed rise is often small or absent (016's
 /// rhythm check on public Muse data: about 1.1 times, rising in 18 of 63 sessions).
 const eyesSmall = 'At the forehead this change is often small, or none; both are common answers.';
 
+/// Said before the guess for slow breathing: what the swing is (exercises/breathe.py, 009).
+const swingIs = 'The swing is how much the time between heartbeats changes within each breath, in milliseconds.';
+
 const _eyesGuesses = {'rise': 'it will rise', 'fall': 'it will fall', 'same': 'no change'};
+const _breatheGuesses = {'grow': 'it will grow', 'shrink': 'it will shrink', 'same': 'no change'};
+const _breatheParts = {'before': 'before', 'pace': 'while pacing', 'after': 'after'};
 const _tourGuesses = {'blink': 'blinking', 'clench': 'clenching the jaw', 'turn': 'turning the head'};
 const _heartGuesses = {'yes': 'yes', 'sometimes': 'sometimes', 'no': 'not really'};
 
@@ -69,6 +80,7 @@ class TryItPage extends StatefulWidget {
     required this.state,
     this.connected = true,
     this.onChime,
+    this.onBreathe,
     this.initial = Experiment.eyes,
     this.done = const {},
     this.onDone,
@@ -76,6 +88,7 @@ class TryItPage extends StatefulWidget {
   final MonitorState state;
   final bool connected;
   final Future<String?> Function()? onChime;
+  final Future<(String?, Map<String, dynamic>)> Function(Map<String, Object?> body)? onBreathe; // breathe_measure
   final Experiment initial;
   final Set<Experiment> done; // done today, kept by the window across tabs
   final ValueChanged<Experiment>? onDone;
@@ -95,6 +108,9 @@ class _TryItPageState extends State<TryItPage> {
   final _count = TextEditingController();
   final _done = <Experiment>{};
   int? _lastGap;
+  BreatheResult? _breathe; // the engine's swing per part, once measured
+  String? _breatheError;
+  bool _measuring = false;
 
   double get _now => widget.state.now;
 
@@ -116,7 +132,32 @@ class _TryItPageState extends State<TryItPage> {
       if (_block != null && _chime) unawaited(widget.onChime?.call());
       _block = block;
     }
-    if (run.over(_now) && _shown != Experiment.heart) _step = TryStep.see; // the heart asks for the count first
+    if (run.over(_now) && _shown != Experiment.heart) {
+      _step = TryStep.see; // the heart asks for the count first
+      if (_shown == Experiment.breathing) _measure();
+    }
+  }
+
+  /// Ask the engine for the swing in each part of the finished breathing run.
+  void _measure() {
+    final run = _run;
+    final ask = widget.onBreathe;
+    _breathe = null;
+    _breatheError = null;
+    _measuring = ask != null && run != null;
+    if (!_measuring) {
+      _breatheError = 'not connected';
+      return;
+    }
+    unawaited(() async {
+      final (error, reply) = await ask!(breatheCommand(run!));
+      if (!mounted || _run != run) return; // stopped or started again meanwhile
+      setState(() {
+        _measuring = false;
+        _breatheError = error;
+        _breathe = error == null ? BreatheResult.of(reply) : null;
+      });
+    }());
   }
 
   void _pick(Experiment e) {
@@ -134,6 +175,9 @@ class _TryItPageState extends State<TryItPage> {
     _block = null;
     _counted = null;
     _count.clear();
+    _breathe = null;
+    _breatheError = null;
+    _measuring = false;
   }
 
   bool get _canStart => widget.connected && _now > 0;
@@ -143,6 +187,7 @@ class _TryItPageState extends State<TryItPage> {
       _run = switch (_shown) {
         Experiment.tour => tourRun(_now),
         Experiment.heart => heartRun(_now),
+        Experiment.breathing => breatheRun(_now),
         _ => eyesRun(_now),
       };
       _block = 0;
@@ -190,7 +235,7 @@ class _TryItPageState extends State<TryItPage> {
         const SizedBox(height: 10),
         Expanded(
           child: ListView(children: [
-            for (final e in Experiment.values) _tile(e),
+            for (final e in listed) _tile(e),
           ]),
         ),
       ]);
@@ -298,6 +343,18 @@ class _TryItPageState extends State<TryItPage> {
         return seen == null
             ? ('You counted $_counted. ', 'No heart reading', ' in those 30 seconds.')
             : ('You counted $_counted. The headband saw ', '$seen', '.');
+      case (Experiment.breathing, TryStep.predict):
+        return ('When you breathe slowly, the ', 'beat-to-beat swing', ' will…');
+      case (Experiment.breathing, TryStep.doIt):
+        final b = run?.at(_now);
+        if (b == null) return ('', 'Starting', '…');
+        return switch (run!.blocks[b].kind) {
+          'pace' => ('2 of 3. ', 'Breathe with the circle', ', six breaths a minute.'),
+          'after' => ('3 of 3. ', 'Breathe as you usually do', ' again.'),
+          _ => ('1 of 3. ', 'Breathe as you usually do', '.'),
+        };
+      case (Experiment.breathing, TryStep.see):
+        return ('What the ', 'beat-to-beat swing', ' did.');
       case (_, TryStep.whatElse):
         return ('What else could ', 'explain it', '?');
       default:
@@ -333,6 +390,12 @@ class _TryItPageState extends State<TryItPage> {
             const SizedBox(height: 14),
             _next('What else could explain it ›'),
           ]),
+        (Experiment.breathing, TryStep.doIt) => pacing(_run!, _now) == null ? _ringCard() : _guideCard(),
+        (Experiment.breathing, TryStep.see) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _swingCard()),
+            const SizedBox(height: 14),
+            _next('What else could explain it ›'),
+          ]),
         (_, TryStep.whatElse) => _whatElse(),
         _ => const SizedBox.shrink(),
       };
@@ -346,6 +409,11 @@ class _TryItPageState extends State<TryItPage> {
     final (question, guesses) = switch (_shown) {
       Experiment.tour => ('Pick one, then do each for 10 seconds while you watch the line.', _tourGuesses),
       Experiment.heart => ('Then sit still for 30 seconds and count the beats you feel.', _heartGuesses),
+      Experiment.breathing => (
+          'A minute breathing as you usually do, three minutes at six breaths a minute (5 s in, 5 s out), '
+              'then a minute as usual again.',
+          _breatheGuesses,
+        ),
       _ => ('Three rounds: 20 seconds with your eyes open, then 20 seconds closed.', _eyesGuesses),
     };
     return MCard(
@@ -355,6 +423,10 @@ class _TryItPageState extends State<TryItPage> {
         const SizedBox(height: 14),
         if (_shown == Experiment.eyes) ...[
           const Text(eyesSmall, key: Key('eyes-small'), style: TextStyle(fontSize: 13.5, height: 1.5, color: ink)),
+          const SizedBox(height: 14),
+        ],
+        if (_shown == Experiment.breathing) ...[
+          const Text(swingIs, key: Key('swing-is'), style: TextStyle(fontSize: 13.5, height: 1.5, color: ink)),
           const SizedBox(height: 14),
         ],
         Wrap(spacing: 10, runSpacing: 10, children: [
@@ -385,6 +457,7 @@ class _TryItPageState extends State<TryItPage> {
       'closed' => 'seconds, eyes closed',
       'open' => 'seconds, eyes open',
       'count' => 'seconds, counting',
+      'before' || 'after' => 'seconds, breathing as usual',
       null => 'starting',
       _ => 'seconds',
     };
@@ -398,12 +471,19 @@ class _TryItPageState extends State<TryItPage> {
               fraction: block == null ? 0 : (_now - block.start) / length,
               big: block == null ? '' : '$left',
               label: label,
-              colour: block?.kind == 'open' ? inkSoft : alphaColour,
+              colour: switch (block?.kind) {
+                'open' || 'before' || 'after' => inkSoft,
+                _ => alphaColour,
+              },
             ),
           ),
         ),
         Text(
-          _shown == Experiment.heart ? "Don't touch your pulse. The chime marks the end." : "You don't need to watch. The chime marks the end of each block.",
+          switch (_shown) {
+            Experiment.heart => "Don't touch your pulse. The chime marks the end.",
+            Experiment.breathing => 'No need to change anything. The chime marks the end of each part.',
+            _ => "You don't need to watch. The chime marks the end of each block.",
+          },
           textAlign: TextAlign.center,
           style: smallCaption,
         ),
@@ -562,10 +642,86 @@ class _TryItPageState extends State<TryItPage> {
     );
   }
 
+  /// Pacing: the guide, the time left, and a way out.
+  Widget _guideCard() => MCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: BreathGuide(run: _run!, now: _now)),
+          const SizedBox(height: 6),
+          const Text(
+            '5 s in, 5 s out. If it feels strained, breathe as you usually do.',
+            textAlign: TextAlign.center,
+            style: smallCaption,
+          ),
+          const SizedBox(height: 6),
+          Center(child: MButton('Stop', ghost: true, onPressed: () => setState(_reset))),
+        ]),
+      );
+
+  /// The swing in each part, as the engine measured it (009's measure), and one sentence.
+  Widget _swingCard() {
+    final guess = _breatheGuesses[_guess];
+    final r = _breathe;
+    final Widget content;
+    if (_measuring) {
+      content = const Center(child: Text('Measuring the swing in each part…', key: Key('breathe-measuring'), style: muted));
+    } else if (r == null) {
+      content = Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('The engine could not measure it (${_breatheError ?? 'no reply'}).', key: const Key('breathe-error'), textAlign: TextAlign.center, style: bodyText),
+          const SizedBox(height: 12),
+          MButton('Measure again', key: const Key('breathe-again'), onPressed: () => setState(_measure)),
+        ]),
+      );
+    } else {
+      content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: SwingBars(result: r)),
+        const SizedBox(height: 12),
+        // a number keeps its unit on its line
+        Text(breatheSummary(r).replaceAll(' ms', ' ms'), key: const Key('breathe-summary'), style: const TextStyle(fontSize: 15, color: ink, height: 1.4)),
+        const SizedBox(height: 4),
+        const Text(
+          'Each bar is the middle of the swings in each 10-second breath, from the light on your forehead. '
+          'Seconds with movement are left out.',
+          style: smallCaption,
+        ),
+      ]);
+    }
+    return MCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const Expanded(
+            child: Row(children: [
+              Flexible(child: Cap('Beat-to-beat swing')),
+              SizedBox(width: 10),
+              Tier('Experimental', key: Key('breathe-tier'), kind: TierKind.experimental),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          if (guess != null)
+            Text.rich(
+              TextSpan(children: [
+                const TextSpan(text: 'you guessed: '),
+                TextSpan(text: guess, style: const TextStyle(color: ink)),
+              ]),
+              maxLines: 1,
+              style: const TextStyle(fontSize: 11.5, color: caption),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        Expanded(child: content),
+      ]),
+    );
+  }
+
   Widget _whatElse() {
     final (String text, Note? n) = switch (_shown) {
       Experiment.tour => ('', noteById(widget.state.notes, 'not-your-brain')),
       Experiment.heart => ('', noteById(widget.state.notes, 'heartbeat-counting')),
+      Experiment.breathing => (
+          'Breathing slowly makes the heartbeat speed up a little on each breath in and slow down on each '
+              'breath out: that is the swing the bars show. Moving, talking or a loose band change it too.',
+          null,
+        ),
       _ => (
           'Feeling drowsy also raises alpha. Opening your eyes makes a spike, which is left out. '
               'Some people show only a small rise.',
@@ -617,6 +773,8 @@ class _TryItPageState extends State<TryItPage> {
           'signal shows why some seconds are left out.',
       Experiment.heart => 'Noticing your own body is a skill that can be practised. The headband sees each beat in '
           'the light on your forehead, so you can check your count against it.',
+      Experiment.breathing => 'Your heartbeat does not keep perfect time: it speeds up a little as you breathe in and '
+          'slows as you breathe out. Slow breathing makes that swing easy to see on your own pulse.',
       _ => 'First seen by Hans Berger in 1929, at the back of the head. The forehead sees only its edge, '
           'so the change may be small; trying it teaches you what “alpha” on the Live tab means.',
     };
@@ -706,6 +864,165 @@ class RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RingPainter old) => old.fraction != fraction || old.big != big || old.label != label || old.colour != colour;
+}
+
+/// The pacing guide (017): a circle that grows over 5 s breathing in and shrinks over 5 s breathing
+/// out, with the word and the seconds left in this half breath, and the time left of pacing. It
+/// runs on the engine clock; between the engine's seconds it carries on by the wall clock for at
+/// most a second, so it moves smoothly and never drifts from the engine.
+class BreathGuide extends StatefulWidget {
+  const BreathGuide({super.key, required this.run, required this.now});
+  final TimedRun run;
+  final double now; // the engine clock at its last second
+  @override
+  State<BreathGuide> createState() => _BreathGuideState();
+}
+
+class _BreathGuideState extends State<BreathGuide> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  Duration _elapsed = Duration.zero;
+  Duration _at = Duration.zero; // when `now` last changed
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker((e) => setState(() => _elapsed = e))..start();
+  }
+
+  @override
+  void didUpdateWidget(BreathGuide old) {
+    super.didUpdateWidget(old);
+    if (old.now != widget.now) _at = _elapsed;
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  double get _t {
+    final since = ((_elapsed - _at).inMicroseconds / 1e6).clamp(0.0, 1.0);
+    final i = widget.run.at(widget.now);
+    final end = i == null ? widget.now : widget.run.blocks[i].end - 1e-6;
+    return math.min(widget.now + since, end); // never past the pacing block
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pacing(widget.run, _t) ?? const Pacing(inhale: true, size: 0, left: 5, paceLeft: 0);
+    final paceLeft = p.paceLeft.ceil();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Expanded(
+        child: LayoutBuilder(builder: (context, box) {
+          final r = BreathPainter.radius(box.biggest);
+          return Stack(fit: StackFit.expand, children: [
+            CustomPaint(key: const Key('breath-guide'), painter: BreathPainter(size: p.size)),
+            Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  p.inhale ? 'Breathe in' : 'Breathe out',
+                  key: const Key('breath-word'),
+                  maxLines: 1,
+                  style: TextStyle(fontSize: (r * .17).clamp(14.0, 22.0), color: ink, height: 1.2),
+                ),
+                const SizedBox(height: 2),
+                Text('${p.left.ceil()}', key: const Key('breath-left'), style: const TextStyle(fontFamily: mono, fontSize: 13, color: inkBody)),
+              ]),
+            ),
+          ]);
+        }),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        '${paceLeft ~/ 60}:${(paceLeft % 60).toString().padLeft(2, '0')} of pacing left',
+        key: const Key('pace-left'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontFamily: mono, fontSize: 12, color: inkSoft),
+      ),
+    ]);
+  }
+}
+
+/// The breathing circle: the full size a breath in reaches (a faint ring), and the circle now.
+class BreathPainter extends CustomPainter {
+  BreathPainter({required this.size});
+  final double size; // 0 small to 1 full
+
+  static double radius(Size s) => math.max(24.0, math.min(130.0, s.shortestSide / 2 - 8));
+
+  @override
+  void paint(Canvas canvas, Size area) {
+    final c = area.center(Offset.zero);
+    final full = radius(area);
+    final r = full * (.5 + .5 * size.clamp(0.0, 1.0));
+    canvas.drawCircle(c, full, stroke(paper(.10), 1.5));
+    canvas.drawCircle(c, r, fill(accent.withValues(alpha: .10 + .10 * size))..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
+    canvas.drawCircle(c, r, fill(accent.withValues(alpha: .14)));
+    canvas.drawCircle(c, r, stroke(accent, 2.5));
+  }
+
+  @override
+  bool shouldRepaint(BreathPainter old) => old.size != size;
+}
+
+/// The swing in each part of slow breathing: a bar with its value in ms, or, for a part with too
+/// little clean pulse, a dashed box that says so. Pacing in the accent, the parts around it plain.
+class SwingBars extends StatelessWidget {
+  const SwingBars({super.key, required this.result});
+  final BreatheResult result;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final values = {for (final n in _breatheParts.keys) n: result.swing(n)};
+        final most = values.values.whereType<double>().fold(0.0, math.max);
+        final top = math.max(50.0, most * 1.15);
+        final maxH = math.max(16.0, box.maxHeight - 50); // the value over a bar, the label under it
+        final bw = math.min(88.0, box.maxWidth / 3 - 24);
+        return Stack(children: [
+          Positioned(left: 0, right: 0, bottom: 25, child: Container(height: 1, color: paper(.1))),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (final MapEntry(key: n, value: v) in values.entries)
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  if (v != null) ...[
+                    Text('${v.round()} ms', key: Key('swing-$n'), style: TextStyle(fontFamily: mono, fontSize: 12, color: n == 'pace' ? accentText : inkSoft)),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: bw,
+                      height: (v / top).clamp(.02, 1.0) * maxH,
+                      decoration: BoxDecoration(
+                        color: n == 'pace' ? accent.withValues(alpha: .85) : inkSoft.withValues(alpha: .45),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                      ),
+                    ),
+                  ] else
+                    Container(
+                      width: bw,
+                      height: math.min(maxH + 22, math.max(76.0, maxH * .5)),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: paper(.14)),
+                      ),
+                      child: Text(
+                        'not enough clean pulse in that part',
+                        key: Key('swing-$n-none'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: minSans, color: caption, height: 1.35),
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 15,
+                    child: Text(_breatheParts[n]!, key: Key('part-$n'), maxLines: 1, style: const TextStyle(fontFamily: mono, fontSize: minMono, color: caption)),
+                  ),
+                ]),
+              ),
+          ]),
+        ]);
+      });
 }
 
 /// Alpha share in each block, open and closed side by side per round: a bar with its value, a

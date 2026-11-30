@@ -2,6 +2,8 @@
 // blocks on the engine clock, the values of each block's seconds as they arrive, and the numbers
 // each experiment shows. No points, no streaks, no scores. Pure Dart.
 
+import 'dart:math' as math;
+
 import 'monitor_state.dart';
 
 /// Fewer values than this in a block and it has no reading.
@@ -128,3 +130,105 @@ TimedRun tourRun(double start, {double each = 10}) => TimedRun(
 
 /// Seconds of a tour block that were not a clean reading.
 int leftOut(TimedRun tour, int block) => tour.sum(block).round();
+
+/// Slow breathing (017, the 009 measure): breaths a minute while pacing, 5 s in and 5 s out.
+const breathsPerMinute = 6.0;
+
+/// Slow breathing: `usual` seconds breathing as you usually do, `pace` seconds paced, then
+/// `usual` as usual again. Its seconds keep the heart rate; the swing is measured by the engine.
+TimedRun breatheRun(double start, {double usual = 60, double pace = 180}) => TimedRun(
+      [
+        Block('before', start, start + usual),
+        Block('pace', start + usual, start + usual + pace),
+        Block('after', start + usual + pace, start + 2 * usual + pace),
+      ],
+      (s) => s.bpm,
+    );
+
+/// Where the pacing guide is at a moment: breathing in or out, its size (0 small to 1 full,
+/// eased at both ends), the seconds left in this half breath and in the whole pacing block.
+class Pacing {
+  const Pacing({required this.inhale, required this.size, required this.left, required this.paceLeft});
+  final bool inhale;
+  final double size;
+  final double left;
+  final double paceLeft;
+}
+
+/// The guide at `now` on the engine clock; null outside the pacing block.
+Pacing? pacing(TimedRun run, double now, {double rate = breathsPerMinute}) {
+  final i = run.at(now);
+  if (i == null || run.blocks[i].kind != 'pace') return null;
+  final block = run.blocks[i];
+  final half = 30 / rate;
+  final into = (now - block.start) % (2 * half);
+  final inhale = into < half;
+  final x = inhale ? into / half : 2 - into / half; // 0 → 1 → 0 over one breath
+  return Pacing(
+    inhale: inhale,
+    size: (.5 - .5 * math.cos(math.pi * x)).clamp(0.0, 1.0),
+    left: half - into % half,
+    paceLeft: block.end - now,
+  );
+}
+
+/// The `breathe_measure` command for a finished run: each phase by its times on the engine clock.
+Map<String, Object?> breatheCommand(TimedRun run, {double rate = breathsPerMinute}) => {
+      'type': 'breathe_measure',
+      'rate': rate,
+      'phases': [
+        for (final b in run.blocks) {'name': b.kind, 'start': b.start, 'end': b.end},
+      ],
+    };
+
+/// One phase of the engine's `breathe` reply: the median swing of the beat interval within each
+/// breath window, in ms (null with too little clean pulse).
+class BreathePhase {
+  const BreathePhase({required this.name, this.swingMs, this.hrBpm, this.windows = 0, this.movingS = 0});
+  final String name;
+  final double? swingMs;
+  final double? hrBpm;
+  final int windows;
+  final double movingS;
+
+  static BreathePhase of(Map<String, dynamic> m) => BreathePhase(
+        name: '${m['name'] ?? ''}',
+        swingMs: _finite(m['swing_ms']),
+        hrBpm: _finite(m['hr_bpm']),
+        windows: (m['windows'] as num?)?.toInt() ?? 0,
+        movingS: _finite(m['moving_s']) ?? 0,
+      );
+}
+
+double? _finite(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
+
+/// The engine's `breathe` reply, by phase name.
+class BreatheResult {
+  const BreatheResult(this.phases);
+  final Map<String, BreathePhase> phases;
+
+  double? swing(String name) => phases[name]?.swingMs;
+
+  static BreatheResult of(Map<String, dynamic> reply) {
+    final list = reply['phases'];
+    return BreatheResult({
+      if (list is List)
+        for (final p in list)
+          if (p is Map<String, dynamic>) '${p['name']}': BreathePhase.of(p),
+    });
+  }
+}
+
+/// Within this share of the swing before pacing, the two are "about the same".
+const sameWithin = .1;
+
+/// What the swing did, in one sentence about the pulse (never about the person).
+String breatheSummary(BreatheResult r) {
+  final before = r.swing('before'), pace = r.swing('pace');
+  if (pace == null) return 'There was not enough clean pulse while pacing to compare.';
+  final p = '${pace.round()} ms';
+  if (before == null) return 'While pacing the beat-to-beat swing was $p; there was not enough clean pulse before to compare.';
+  final b = '${before.round()} ms';
+  if ((pace - before).abs() < sameWithin * before) return 'The beat-to-beat swing was about the same while pacing ($p) as before ($b).';
+  return 'The beat-to-beat swing was ${pace > before ? 'larger' : 'smaller'} while pacing ($p) than before ($b).';
+}

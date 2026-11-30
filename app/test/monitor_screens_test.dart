@@ -132,6 +132,25 @@ void main() {
       await capture(tester, boundary, 'try-it-eyes-small-result$suffix');
     });
 
+    testWidgets('try it: slow breathing, the guide while pacing and the swing per part$suffix', (tester) async {
+      final boundary = GlobalKey();
+      final rig = Rig(replayedState());
+      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
+      await tester.tap(find.byKey(const Key('experiment-breathing')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('guess-grow')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('try-start')));
+      await tester.pump();
+      final t0 = rig.state.value.now;
+      for (var k = 1; k <= 300; k++) {
+        await rig.second(tester, t0 + k);
+        if (k == 93) await capture(tester, boundary, 'try-it-breathe$suffix'); // pacing, breathing in
+      }
+      await tester.pump();
+      await capture(tester, boundary, 'try-it-breathe-result$suffix');
+    });
+
     testWidgets('first run: every page, the model before and during its download$suffix', (tester) async {
       final boundary = GlobalKey();
       final offer = ModelStatus.of({...example('model'), 'fetching': false, 'progress': null});

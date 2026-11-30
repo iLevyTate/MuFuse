@@ -529,8 +529,8 @@ void main() {
     testWidgets('T3 each experiment its duration; done today, ticked, kept across tabs', (tester) async {
       final rig = Rig(replayedState());
       await rig.pump(tester, tab: MonitorTab.tryIt);
-      for (final info in experiments.values) {
-        expect(info.meta, matches(RegExp(r'^\d.* min · ')), reason: info.title);
+      for (final e in listed) {
+        expect(experiments[e]!.meta, matches(RegExp(r'^\d.* min · ')), reason: experiments[e]!.title);
       }
       await tester.tap(find.byKey(const Key('experiment-heart')));
       await tester.pump();

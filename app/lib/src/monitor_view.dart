@@ -227,6 +227,7 @@ class _MonitorViewState extends State<MonitorView> {
             state: s,
             connected: widget.engineRunning,
             onChime: widget.actions.chime,
+            onBreathe: widget.actions.breathe,
             initial: _experiment,
             done: _doneToday,
             onDone: (e) => setState(() => _tried[e] = DateTime.now()),
@@ -329,6 +330,7 @@ class _MonitorAppState extends State<MonitorApp> {
           firstRun: c.firstRun,
           actions: MonitorActions(
             chime: c.chime,
+            breathe: c.breathe,
             setTone: c.setTone,
             watchModel: c.watchModel,
             fetchModel: c.fetchModel,

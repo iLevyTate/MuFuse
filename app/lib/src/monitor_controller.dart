@@ -110,15 +110,15 @@ class MonitorController extends ChangeNotifier {
 
   Future<void> _lease(bool on) => _command({'type': 'monitor', 'on': on});
 
-  /// The reason it failed (null when it went through) and the engine's reply.
-  Future<(String?, Map<String, dynamic>)> _command(Map<String, Object?> body) async {
+  /// The reason it failed (null when it went through) and the engine's reply, whose type is `ok`.
+  Future<(String?, Map<String, dynamic>)> _command(Map<String, Object?> body, {String ok = 'ok'}) async {
     final link = _link;
     if (link == null) return ('not connected', <String, dynamic>{});
     var reply = <String, dynamic>{};
     String? error;
     try {
       reply = await link.command(body);
-      error = reply['type'] == 'ok' ? null : '${reply['error'] ?? 'refused'}';
+      error = reply['type'] == ok ? null : '${reply['error'] ?? 'refused'}';
     } catch (e) {
       error = 'not connected';
     }
@@ -219,6 +219,10 @@ class MonitorController extends ChangeNotifier {
 
   /// Ring the tone once: Try it marks each change of block with it.
   Future<String?> chime() async => (await _command({'type': 'chime'})).$1;
+
+  /// Try it's slow breathing: `breathe_measure` (try_it_logic.dart's `breatheCommand`), answered
+  /// with a `breathe` message holding the swing of each phase.
+  Future<(String?, Map<String, dynamic>)> breathe(Map<String, Object?> body) => _command(body, ok: 'breathe');
 
   /// Export everything in plain form: the reason it failed, or the folder it went to.
   Future<(String?, String?)> export() async {

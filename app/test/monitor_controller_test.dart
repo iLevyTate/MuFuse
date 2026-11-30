@@ -249,6 +249,27 @@ void moreTests() {
     c.dispose();
   });
 
+  test("slow breathing asks the engine for the swing per phase; its 'breathe' reply is no error", () async {
+    link.replies['breathe_measure'] = example('breathe');
+    unawaited(c.run());
+    await settle();
+    final body = {
+      'type': 'breathe_measure',
+      'rate': 6.0,
+      'phases': [
+        {'name': 'before', 'start': 1.0, 'end': 61.0},
+      ],
+    };
+    final (error, reply) = await c.breathe(body);
+    expect(error, isNull);
+    expect(c.lastError, isNull);
+    expect(link.sent.last, body);
+    expect(reply['type'], 'breathe');
+    link.replies['breathe_measure'] = {'v': 1, 'type': 'error', 'error': 'unknown command'};
+    expect((await c.breathe(body)).$1, 'unknown command');
+    c.dispose();
+  });
+
   test('first run shows until it is finished, then the marker keeps it away', () async {
     expect(c.firstRun, isTrue);
     c.finishFirstRun();

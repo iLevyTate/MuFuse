@@ -51,12 +51,11 @@ void main() {
   });
 
   group('Try it', () {
-    testWidgets('the list: three to start, three for later and not startable', (tester) async {
+    testWidgets('the list: four to start and nothing for later (017 decision 3)', (tester) async {
       final rig = Rig(replayedState());
       await rig.pump(tester, tab: MonitorTab.tryIt);
-      expect(find.textContaining('coming in a later update'), findsNWidgets(3));
-      await tester.tap(find.byKey(const Key('experiment-breathing')));
-      await tester.pump();
+      expect(find.textContaining('later update'), findsNothing);
+      expect(listed, [Experiment.tour, Experiment.eyes, Experiment.heart, Experiment.breathing]);
       expect(find.text('EYES CLOSED VS OPEN · WELL ESTABLISHED'), findsOneWidget);
       for (final word in ['points', 'streak', 'score']) {
         expect(find.textContaining(word), findsNothing);

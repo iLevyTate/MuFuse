@@ -72,7 +72,10 @@ IX: blood oxygen stays Experimental.
 - [x] a palette, logo, icon, banners, title bar, BRAND.md (every colour a token in `theme.dart`;
   UI highlights moved off alpha's cream so data colours only mark data)
 - [ ] b crisis phrases and the "add" filter fix
-- [ ] c Try it: slow breathing in, placeholders hidden
+- [x] c Try it: slow breathing in, placeholders hidden (a minute as usual, three paced at six a
+  minute with a growing and shrinking circle on the engine clock, a minute as usual; then
+  `breathe_measure` and the swing per part as three bars with one sentence about the pulse,
+  Experimental; blood-oxygen blocks and before/after no longer listed)
 - [ ] d one sitting for the owner (`hw_acceptance.py --finish`)
 - [ ] e docs: README, roadmap, 015, CLAUDE.md
 - [ ] f v0.1.0 release with the installer
