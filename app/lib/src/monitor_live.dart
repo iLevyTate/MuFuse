@@ -101,7 +101,7 @@ class SourceCard extends StatefulWidget {
   State<SourceCard> createState() => _SourceCardState();
 }
 
-const mapNote = 'Map of 4 sensor points, against your usual · not a brain image';
+const mapNote = 'Each patch is what one of the 4 sensors measured, against your usual. The middle is not measured.';
 
 /// Each sensor's share of `band` over the last 10 s and its word against your usual: the forehead
 /// against the forehead's usual, an ear against the ears' (018). No number without clean seconds.
@@ -117,7 +117,7 @@ Map<String, ActivityMark> activityOf(MonitorState state, String band) {
         }
         final share = values.reduce((a, b) => a + b) / values.length;
         final range = usual?[isForehead(sensor) ? '${band}_share' : 'ears_${band}_share'];
-        return ActivityMark(share: share, word: usualWord(share, range));
+        return ActivityMark(share: share, word: usualWord(share, range), score: usualScore(share, range));
       }(),
   };
 }
@@ -155,6 +155,7 @@ class _SourceCardState extends State<SourceCard> {
             note: _map ? mapNote : headNote,
             activity: _map ? activityOf(state, _band) : null,
             activityColour: bandColours[_band]!,
+            band: _band,
           ),
         ),
         if (_map) ...[
@@ -168,6 +169,8 @@ class _SourceCardState extends State<SourceCard> {
               small: true,
             ),
           ),
+          const SizedBox(height: 6),
+          const Center(child: MapLegend(key: Key('map-legend'))),
           const SizedBox(height: 4),
         ],
         Text(_map ? mapNote : headNote, key: const Key('head-note'), textAlign: TextAlign.center, style: smallCaption),

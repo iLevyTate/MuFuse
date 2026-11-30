@@ -20,6 +20,16 @@ colours, never status colours (tested). It renders at 1280 x 830 and 1024 x 768.
    - An ear without clean seconds shows a dashed ring and "not clean right now".
 3. **Caption:** "Map of 4 sensor points, against your usual · not a brain image".
 
+4. **Colour by a scale, not size** (2026-11-30, the owner: "colour it like this… make sure it is
+   understandable"):
+   - each sensor's area gets a patch on one scale: blue lower than your usual, grey your usual,
+     pink higher, clipped to the scalp and fading out;
+   - a legend sits under the head, and each label is in words ("alpha 26%", "higher than usual");
+   - the caption says the middle is not measured.
+
+   A qEEG-style map smoothed over the whole head was offered and not built: with 4 sensors it
+   would be mostly invented, and its rainbow uses the status colours.
+
 ## Constitution Check
 
 II: describes the signal against the person's own usual and says what the picture is. IX: the

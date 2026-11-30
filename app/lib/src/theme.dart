@@ -85,3 +85,15 @@ ThemeData stripTheme() {
     ),
   );
 }
+
+// The brain map's one colour scale (022): lower than your usual, your usual, higher. Never the
+// status colours (they grade signal quality only) and never good or bad.
+const mapLower = Color(0xFF3FA7F5);
+const mapUsual = Color(0xFF9AA0A8);
+const mapHigher = Color(0xFFE84FA6);
+
+/// The map colour for `score`: 0 is the middle of your usual, ±1 its edges, beyond is outside it.
+Color mapColour(double score) {
+  final t = (score / 2.5).clamp(-1.0, 1.0);
+  return t < 0 ? Color.lerp(mapUsual, mapLower, -t)! : Color.lerp(mapUsual, mapHigher, t)!;
+}
