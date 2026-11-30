@@ -1,6 +1,12 @@
 <!--
 Sync Impact Report
-- Version change: 1.2.0 → 1.3.0 (2026-11-30, MINOR: Principles II and IX materially expanded)
+- Version change: 1.3.0 → 1.4.0 (2026-11-30, MINOR: Principle II's brain map redefined)
+- The owner asked for the map to fill the head like a qEEG map ("more inside the brain").
+  II now allows a map estimated between the sensors, on three conditions: it says the colour
+  between sensors is estimated, each sensor's own reading is shown at its place, and a sensor
+  without a clean reading pulls its area to neutral instead of lending it another's colour.
+  Status colours stay out of it. Specs affected: 022.
+- Earlier: 1.2.0 → 1.3.0 (2026-11-30, MINOR: Principles II and IX materially expanded)
 - Principles changed:
   - II gains the brain map: activity may be drawn on the head at each sensor's place, against the
     person's own usual, as sensor points, never as filled-in regions.
@@ -53,10 +59,11 @@ and ethically more sensitive than most personal data.
   and MUST invite the user's own account. The user's self-report always overrides the model.
 - Mind-reading, diagnostic, or clinical language MUST be blocked by a deterministic output
   filter before any text or speech reaches the user.
-- A brain map MAY show activity on the head: each measure drawn at the place of the sensor
-  that measured it, against the person's own usual. It MUST say that it shows a few sensor
-  points, MUST NOT fill in or colour the regions between sensors as if they were measured, and
-  MUST NOT use the status colours, which grade signal quality only.
+- A brain map MAY show activity on the head against the person's own usual, filled between
+  the sensors by estimation. It MUST say plainly that the colour between sensors is estimated
+  from them, MUST show each sensor's own reading at its place, MUST let a sensor without a clean
+  reading pull its area to neutral rather than to another sensor's colour, and MUST NOT use the
+  status colours, which grade signal quality only.
 
 Rationale: no validated scalp marker exists for anxiety, rumination, or spontaneous craving;
 labels create nocebo effects and probe-wording bias.
@@ -159,4 +166,4 @@ labels create nocebo effects and probe-wording bias.
 - Reviews MUST verify compliance; violations require an explicit, documented justification
   in the design note.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-30
+**Version**: 1.4.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-30

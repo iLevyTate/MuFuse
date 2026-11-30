@@ -27,8 +27,14 @@ colours, never status colours (tested). It renders at 1280 x 830 and 1024 x 768.
    - a legend sits under the head, and each label is in words ("alpha 26%", "higher than usual");
    - the caption says the middle is not measured.
 
-   A qEEG-style map smoothed over the whole head was offered and not built: with 4 sensors it
-   would be mostly invented, and its rainbow uses the status colours.
+5. **Filled inside the head** (2026-11-30, the owner: "more inside the brain, not radiating
+   outward"; constitution 1.4.0).
+   - The scalp is filled on the same scale, estimated between the sensors by inverse-distance
+     weighting and softened.
+   - A sensor without a clean reading or a usual pulls its area to grey.
+   - The caption says the colour between sensors is estimated, and each sensor's own reading
+     stays written beside it.
+   - The rainbow of qEEG maps is still not used, since it holds the status colours.
 
 ## Constitution Check
 

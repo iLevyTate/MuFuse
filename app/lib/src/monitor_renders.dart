@@ -4,6 +4,7 @@
 // measured on the renders with status dots (`mufuse-blender-renders/with-status`).
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -37,7 +38,7 @@ const renderSpecs = <HeadView, RenderSpec>{
       'TP10': Offset(.8301, .7346),
     },
     light: Offset(.5007, .0889),
-    scalp: Rect.fromLTRB(.14, .04, .86, .98),
+    scalp: Rect.fromLTRB(.155, .085, .845, .97),
   ),
   HeadView.front: RenderSpec(
     'assets/renders/band-front.webp',
@@ -202,25 +203,47 @@ class RenderMarksPainter extends CustomPainter {
   /// The brain map: at each sensor point a glow whose size follows the rhythm's share there, the
   /// share and the word against the person's usual beside it. Nothing between the points.
   void _map(Canvas canvas, Map<String, ActivityMark> map, Offset Function(Offset) at, double side, double dot) {
-    // each sensor's area in the one colour scale, fading out; the middle of the head stays plain
+    // the head filled on one colour scale, estimated between the sensors (inverse-distance
+    // weighting); a sensor without a clean reading or a usual pulls its area to grey, so nothing
+    // borrows colour it was not measured to have (constitution 1.4.0, II)
     final scalp = spec.scalp;
+    final known = <(Offset, double)>[];
+    final unknown = <Offset>[];
+    for (final MapEntry(key: name, value: f) in spec.sensors.entries) {
+      final score = map[name]?.share == null ? null : map[name]?.score;
+      if (score != null) {
+        known.add((f, score));
+      } else {
+        unknown.add(f);
+      }
+    }
     canvas.save();
     if (scalp != null) {
       canvas.clipPath(Path()..addOval(Rect.fromPoints(at(scalp.topLeft), at(scalp.bottomRight))));
     }
-    for (final MapEntry(key: name, value: f) in spec.sensors.entries) {
-      final score = map[name]?.score;
-      if (map[name]?.share == null) continue;
-      final colour = score == null ? mapUsual : mapColour(score);
-      final c = at(f);
-      final r = side * .2;
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..shader = RadialGradient(colors: [colour.withValues(alpha: .82), colour.withValues(alpha: .45), colour.withValues(alpha: 0)], stops: const [0, .45, 1])
-              .createShader(Rect.fromCircle(center: c, radius: r)),
-      );
+    if (known.isNotEmpty) {
+      const n = 44;
+      final cell = side / n;
+      final origin = at(Offset.zero);
+      canvas.saveLayer(null, Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: cell * 1.4, sigmaY: cell * 1.4));
+      for (var i = 0; i < n; i++) {
+        for (var j = 0; j < n; j++) {
+          final p = Offset((i + .5) / n, (j + .5) / n);
+          if (scalp != null && !_inOval(p, scalp.inflate(.03))) continue;
+          var num = 0.0, den = 0.0, unk = 0.0;
+          for (final (q, score) in known) {
+            final w = _weight(p, q);
+            num += w * score;
+            den += w;
+          }
+          for (final q in unknown) {
+            unk += _weight(p, q);
+          }
+          final colour = Color.lerp(mapColour(num / den), mapUsual, unk / (den + unk))!;
+          canvas.drawRect(Rect.fromLTWH(origin.dx + i * cell, origin.dy + j * cell, cell + .8, cell + .8), fill(colour.withValues(alpha: .8)));
+        }
+      }
+      canvas.restore();
     }
     canvas.restore();
     for (final MapEntry(key: name, value: f) in spec.sensors.entries) {
@@ -249,6 +272,13 @@ class RenderMarksPainter extends CustomPainter {
         drawText(canvas, mapWords(a?.word).replaceFirst('your usual', 'usual'), Offset(x, c.dy + 28), style, anchor: anchor);
       }
     }
+  }
+
+  static double _weight(Offset p, Offset q) => 1 / math.pow((p - q).distanceSquared + .004, 1.5);
+
+  static bool _inOval(Offset p, Rect r) {
+    final dx = (p.dx - r.center.dx) / (r.width / 2), dy = (p.dy - r.center.dy) / (r.height / 2);
+    return dx * dx + dy * dy <= 1;
   }
 
   @override
