@@ -276,6 +276,7 @@ const bandNames = {'delta': 'Delta', 'theta': 'Theta', 'alpha': 'Alpha', 'beta':
 class MonitorState {
   const MonitorState({
     this.connected = false,
+    this.recording = false,
     this.now = 0,
     this.started = 0,
     this.link = '',
@@ -297,6 +298,7 @@ class MonitorState {
   });
 
   final bool connected;
+  final bool recording; // the engine is recording this session (sealed, on this machine)
   final double now; // the engine clock at the last status
   final double started; // the session start, on the engine clock
   final String link;
@@ -343,16 +345,36 @@ class MonitorState {
       recent(span).where((s) => s.words[series] == word).length;
 
   /// Seconds in a row, up to now, with both forehead sensors good.
-  int get goodStreak {
+  int get goodStreak => _streak((s) => forehead.every((f) => s.contact[f] == 'good'));
+
+  /// Seconds in a row, up to now, with `sensor` good.
+  int streak(String sensor) => _streak((s) => s.contact[sensor] == 'good');
+
+  int _streak(bool Function(Second s) good) {
     var n = 0;
     for (final s in seconds.reversed) {
-      if (forehead.every((f) => s.contact[f] == 'good')) {
-        n++;
-      } else {
-        break;
-      }
+      if (!good(s)) break;
+      n++;
     }
     return n;
+  }
+
+  /// Ready to start: both forehead sensors read well for 10 seconds in a row.
+  bool get fitted => goodStreak >= 10;
+
+  static const _rank = {'none': 0, 'noisy': 1, 'settling': 2, 'good': 3};
+
+  /// The headline on Fit: the forehead sensor to fix first, or that the reading is ready.
+  Headline get fitHeadline {
+    const more = 'Ready when both forehead sensors read well for 10 seconds in a row.';
+    if (fitted) return const Headline('', 'Both forehead sensors are reading', '.', 'Start when you are ready.');
+    final worst = forehead.reduce((a, b) => (_rank[contact(a)] ?? -1) <= (_rank[contact(b)] ?? -1) ? a : b);
+    return switch (contact(worst)) {
+      null => const Headline('', 'Waiting for a reading', '.', more),
+      'none' => Headline('', worst, ' is not touching yet.', more),
+      'good' => const Headline('Almost there. ', 'Hold still', ' for a few seconds.', more),
+      _ => Headline('Almost there. ', worst, ' is touching but not reading cleanly yet.', more),
+    };
   }
 
   Headline get headline {
@@ -395,6 +417,7 @@ class MonitorState {
 
   MonitorState copyWith({
     bool? connected,
+    bool? recording,
     double? now,
     double? started,
     String? link,
@@ -416,6 +439,7 @@ class MonitorState {
   }) =>
       MonitorState(
         connected: connected ?? this.connected,
+        recording: recording ?? this.recording,
         now: now ?? this.now,
         started: started ?? this.started,
         link: link ?? this.link,
@@ -446,7 +470,7 @@ MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
   if (m['v'] != 1) return s;
   switch (m['type']) {
     case 'hello':
-      return s.copyWith(connected: true, ended: false);
+      return s.copyWith(connected: true, ended: false, recording: m['recording'] != null);
     case 'status':
       final t = _num(m['t']);
       final elapsed = _num(m['elapsed']);

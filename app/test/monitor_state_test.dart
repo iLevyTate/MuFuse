@@ -203,6 +203,34 @@ void main() {
     expect(rows.last.ended, isNull);
   });
 
+  test('hello says whether the session is being recorded', () {
+    expect(reduceMonitor(const MonitorState(), example('hello')).recording, isTrue);
+    expect(reduceMonitor(const MonitorState(), {...example('hello'), 'recording': null}).recording, isFalse);
+  });
+
+  test('Fit counts good seconds in a row per sensor, and is fitted after 10 on both', () {
+    var s = const MonitorState();
+    for (var i = 0; i < 12; i++) {
+      s = reduceMonitor(s, second(100.0 + i, contact: {'AF7': 'good', 'AF8': i < 4 ? 'settling' : 'good'}));
+    }
+    expect(s.streak('AF7'), 12);
+    expect(s.streak('AF8'), 8);
+    expect(s.fitted, isFalse);
+    expect(s.fitHeadline.text, 'Almost there. Hold still for a few seconds.');
+    s = reduceMonitor(s, second(112, contact: {'AF7': 'good', 'AF8': 'good'}));
+    s = reduceMonitor(s, second(113, contact: {'AF7': 'good', 'AF8': 'good'}));
+    expect(s.fitted, isTrue);
+    expect(s.fitHeadline.text, 'Both forehead sensors are reading.');
+  });
+
+  test('Fit names the forehead sensor that is not reading cleanly yet', () {
+    final s = reduceMonitor(const MonitorState(), second(5, contact: {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'none'}));
+    expect(s.fitHeadline.text, 'Almost there. AF8 is touching but not reading cleanly yet.');
+    expect(s.fitHeadline.emphasis, 'AF8');
+    final off = reduceMonitor(const MonitorState(), second(5, contact: {'AF7': 'none', 'AF8': 'noisy'}));
+    expect(off.fitHeadline.text, 'AF7 is not touching yet.');
+  });
+
   test('the session ending is kept', () {
     final s = reduceMonitor(const MonitorState(), example('session'));
     expect(s.ended, isTrue);
