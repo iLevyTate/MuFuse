@@ -55,6 +55,7 @@ from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, 
 from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
 from mufuse.features.usual import MinuteFolder, progress, usual_range
+from mufuse.fnirs.live import LiveOxygen
 from mufuse.journal import patterns
 from mufuse.learn.notes import find, load_notes, note_message
 from mufuse.observe.interpreters import Interpreter, load_all, window
@@ -162,6 +163,9 @@ class Engine:
         self._lock = threading.RLock()  # steps run on the main thread, commands on server threads
         self._sup = StreamSupervisor(self.factory, clock=self.clock)
         self._features = FeatureEngine()
+        self._oxygen = (
+            LiveOxygen()
+        )  # fed always, so its 30 s baseline is ready when the window opens
         self._answer: QualityAnswer | None = None
         self._frame: FeatureFrame | None = None
         self._focus = False
@@ -367,6 +371,9 @@ class Engine:
                 self.writer.write(chunks)
             if now < self._monitor_until:
                 self._monitor_raw(chunks, now)
+            for chunk in chunks:
+                if chunk.kind is StreamKind.OPTICS and chunk.n_samples:
+                    self._oxygen.feed(chunk.timestamps, chunk.data)
             for frame in self._features.feed(chunks):
                 self._on_frame(frame)
             self._answer = self._features.latest_answer or self._answer
@@ -411,9 +418,11 @@ class Engine:
     def _on_frame(self, frame: FeatureFrame) -> None:
         for minute in self._minutes.add(frame):
             self.store.add_minute(self.session, minute)
+        moving = self._answer is not None and self._answer.movement == "moving"
+        oxygen = self._oxygen.second(frame.t, moving=moving).message()  # also drops old samples
         if self.monitoring():
             blinks = self._features.blinks(frame.t)
-            body = second_message(frame, self._answer, self._usual, self._progress, blinks)
+            body = second_message(frame, self._answer, self._usual, self._progress, blinks, oxygen)
             self.hub.publish(self._message("monitor_second", **body))
         self._frame = frame
         self._recent.append(frame)

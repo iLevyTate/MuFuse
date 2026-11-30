@@ -52,6 +52,13 @@ List<Map<String, dynamic>> replay({
       'heart': {'bpm': bpm, 'rmssd_ms': 41.0},
       'blinks_per_min': 6.0,
       'blinks': [for (final b in blinks) if (b > t - 10 && b <= t) b], // the two in the raw trace
+      'oxygen': {
+        'state': 'reading',
+        'settle_left_s': 0.0,
+        'outer': {'hbo': none ? null : .04 * _wobble(i, .15) + .05 * rise * math.exp(-(i - 88).clamp(0, 99) / 20), 'hbr': null},
+        'inner': {'hbo': none ? null : .02 * _wobble(i, .15, 3), 'hbr': null},
+        'unit': 'relative',
+      },
       'usual': usual ? range : null,
       'words': none
           ? <String, String>{}

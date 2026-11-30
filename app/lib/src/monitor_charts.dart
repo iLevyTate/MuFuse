@@ -421,6 +421,48 @@ class SparkPainter extends CustomPainter {
   bool shouldRepaint(SparkPainter old) => true;
 }
 
+/// Blood oxygen's last 2 minutes (016 stage d2): the far detectors as a line, the near ones (mostly
+/// scalp) fainter beside it, around a zero line. Relative units: the scale follows the data.
+class OxygenPainter extends CustomPainter {
+  OxygenPainter(this.seconds);
+  final List<Second> seconds;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width - 34, h = size.height - 14; // the line ends name themselves on the right
+    final far = secondRuns(seconds, (s) => s.oxygen.outer);
+    final near = secondRuns(seconds, (s) => s.oxygen.inner);
+    final all = [for (final r in [...far, ...near]) for (final p in r) p.$2.abs()];
+    final top = math.max(0.05, all.isEmpty ? 0.05 : all.reduce(math.max) * 1.15);
+    double y(double v) => (h / 2 - v / top * (h / 2)).clamp(1, h - 1);
+    final end = seconds.isEmpty ? 0.0 : seconds.last.t;
+    double x(double t) => (t - (end - secondsSpan)) / secondsSpan * w;
+    canvas.drawLine(Offset(0, h / 2), Offset(w, h / 2), stroke(hairline, 1));
+    Offset? nearEnd, farEnd;
+    for (final run in near) {
+      final pts = [for (final (t, v) in run) Offset(x(t), y(v))];
+      if (pts.length > 1) canvas.drawPath(smoothPath(pts), stroke(inkSoft, 1.1));
+      if (pts.isNotEmpty) nearEnd = pts.last;
+    }
+    for (final run in far) {
+      final pts = [for (final (t, v) in run) Offset(x(t), y(v))];
+      if (pts.length > 1) glowLine(canvas, smoothPath(pts), stroke(ink, 1.6), blur: 2);
+      if (pts.isNotEmpty) farEnd = pts.last;
+    }
+    if (farEnd != null) {
+      var fy = farEnd.dy + 4, ny = (nearEnd?.dy ?? -99) + 4;
+      if ((fy - ny).abs() < 12) (fy, ny) = fy <= ny ? (ny - 12, ny) : (fy, fy - 12); // never on top of each other
+      drawText(canvas, 'far', Offset(w + 6, fy), chartMono(10.5, ink));
+      if (nearEnd != null) drawText(canvas, 'near', Offset(w + 6, ny), chartMono(10.5, inkSoft));
+    }
+    drawText(canvas, '2 min ago', Offset(0, size.height), chartMono(10.5));
+    drawText(canvas, 'now', Offset(w, size.height), chartMono(10.5), anchor: Anchor.end);
+  }
+
+  @override
+  bool shouldRepaint(OxygenPainter old) => true;
+}
+
 /// One stretch of the SIGNAL row: [a, b) and the share of it with a forehead reading.
 typedef QualityCell = (double a, double b, double ratio);
 

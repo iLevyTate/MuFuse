@@ -91,7 +91,9 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `fnirs/` — feature 004 (EXPERIMENTAL): `mbll.py` (base-10 OD, Prahl ε, Scholkmann-Wolf DPF,
   estimated distances outer 3 cm / inner 1 cm, `FNIRS_VERSION`), `pipeline.py` (glare and moving
   seconds left out, 0.01-0.2 Hz zero-phase band-pass per piece, SQI, optional short-channel
-  regression), `protocol.py` (guided validation, `f:` cues, scorer on outer detectors).
+  regression), `protocol.py` (guided validation, `f:` cues, scorer on outer detectors), `live.py`
+  (016: the causal estimate `serve` sends in `monitor_second.oxygen` for the window's Signals card;
+  on ds007554 the offline method rose at task start no more often than chance, and the card says so).
 - `exercises/` — feature 009: `breathe.py` (paced-breathing guide, per-phase beat-interval swing as
   the primary measure, RMSSD experimental), `library.py` + `scripts/*.toml` (exercise scripts);
   the simulator's `Wearer.rsa` puts breathing into the pulse.

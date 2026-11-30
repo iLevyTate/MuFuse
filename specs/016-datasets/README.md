@@ -60,9 +60,8 @@ interpreters in shadow mode (constitution V).
 9. **Blood oxygen (stage d).** The 004 pipeline on ds007554's prefrontal channels (distances from
    the dataset, not the Athena's estimate); the live estimate in the window uses a causal 0.01-0.2
    Hz filter on the outer detectors with the inner (scalp) beside it, relative units, Experimental.
-   **On hold (2026-11-30):** the check on ds007554 failed (52% of blocks up). A live trace would
-   show a number that, on research-grade data, did not track the task. It waits for the owner's
-   word, and preferably for 004's own sittings on the Athena.
+   **Owner's decision (2026-11-30):** the check on ds007554 failed (52% of blocks up). The owner
+   chose to show the trace anyway, Experimental, with that result stated beside it.
 10. **Workload interpreter (stage e).** Forehead-only features from UNIVERSE's Muse S recordings,
     logistic regression, frozen; an interpreter manifest in `observe/manifests/` with tier
     "Speculative"; shadow mode, evaluated on random check-ins only, promoted only by 006's rules.
@@ -113,5 +112,10 @@ IX: fNIRS stays Experimental; cross-person models are not trusted for the person
   `datasets/openneuro_nirs.py`, `scripts/datasets/fnirs_check.py`, 760 nm in `mbll.py`. Result:
   **fail**. HbO rose in 122 of 234 blocks (52%, chance) by 004's own rule; the average shows no
   clear response (`docs/research/2026-11-30-fnirs-check.md`). The blood-oxygen note says so.
-- [ ] d2 live estimate in the window: **on hold, the owner's decision** (see decision 9)
-- [ ] e workload interpreter in shadow mode
+- [x] d2 live estimate in the window, on the owner's word (2026-11-30: "Show it, Experimental"):
+  `fnirs/live.py` (`LiveOxygen`: I0 from the first 30 s, forward-only band-pass, same solve),
+  fed from every optics chunk in `serve`, an `oxygen` block in `monitor_second`. The Signals card
+  shows the far and near detectors' last 2 minutes, Experimental and relative, with the ds007554
+  result beside the trace. The trace shows changes, not levels: a lasting change fades in ~20 s.
+- [ ] e workload interpreter: **skipped for now** on the owner's word (20 GB download, cross-person
+  models expected near chance)
