@@ -603,6 +603,9 @@ def serve(
     hotkey: Annotated[
         str, typer.Option(help="Global key that marks a moment from any window; 'none' for off")
     ] = "ctrl+alt+m",
+    parent_pid: Annotated[
+        int | None, typer.Option(help="Stop when this process ends (the app that started it)")
+    ] = None,
 ) -> None:
     """Run the engine for the desk strip: check-ins, features, on this computer only."""
     import numpy as np
@@ -656,7 +659,7 @@ def serve(
         line = f"{text} marks a moment from any window." if why is None else f"{why}."
         console.print(line, markup=False, highlight=False)
     try:
-        _serve_loop(engine, duration)
+        _serve_loop(engine, duration, wanted=parent_watch(parent_pid))
     finally:
         if keys is not None:
             keys.stop()
@@ -727,21 +730,38 @@ def forget(
     _forget_and_report(keep_models=not models)
 
 
+WANTED_EVERY_S = 2.0  # how often serve looks for the app that started it
+
+
+def parent_watch(pid: int | None) -> Callable[[], bool]:
+    """True while the app that started the engine is running (always, without one; 015 dec. 31)."""
+    if pid is None:
+        return lambda: True
+    from mufuse.security.forget import process_alive
+
+    return lambda: process_alive(pid)
+
+
 def _serve_loop(
     engine: object,
     duration: float | None,
     *,
     clock: Callable[[], float] = time.time,
     sleep: Callable[[float], None] = time.sleep,
+    wanted: Callable[[], bool] = lambda: True,
 ) -> None:
     from mufuse.companion.serve import Engine
 
     assert isinstance(engine, Engine)
-    started, last = clock(), -math.inf
+    started, last, looked = clock(), -math.inf, clock()
     with _stop_on_ctrl_c() as stop:
         while not stop.is_set() and (duration is None or clock() - started < duration):
             if engine.forget_requested:
                 break
+            if clock() - looked >= WANTED_EVERY_S:
+                looked = clock()
+                if not wanted():
+                    break
             engine.step()
             now = clock()
             if now - last >= STATUS_EVERY_S:

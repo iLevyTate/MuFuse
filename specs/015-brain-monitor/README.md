@@ -180,7 +180,8 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
 
 31. **The engine as a standalone folder** (PyInstaller one-folder, BrainFlow's DLLs included), no
     Python needed on the machine. The app starts it in the background if `serve.json` shows none
-    running, and stops it on exit unless the strip is still open.
+    running, with `--parent-pid` set to the window that started it; `serve` stops by itself once
+    that window has gone.
 32. **Installer:** Inno Setup, per user (`%LOCALAPPDATA%\Programs\MuFuse`), no admin rights;
     Start menu entry; uninstall offers Delete everything. Unsigned at first (SmartScreen warns;
     say so on the download page); signing later.

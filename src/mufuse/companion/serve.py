@@ -614,6 +614,11 @@ class Engine:
         kind = body.get("type")
         if kind == "ask":  # outside the lock: a slow model never holds up the headband loop
             return self._ask_cmd(body)
+        if kind == "export":  # outside the lock too: writing files never holds up the headband
+            now = self.clock()
+            folder = export_folder(now)
+            written = export_all(folder, self.store, paths.recordings_home())
+            return self._message("ok", t=now, folder=str(folder), files=len(written))
         with self._lock:
             now = self.clock()
             if kind == "mark":
@@ -658,10 +663,6 @@ class Engine:
             if kind == "chime":  # Try it marks each change of block with the tone (015 dec. 22)
                 tone()
                 return self._message("ok", t=now)
-            if kind == "export":  # Settings: everything in plain form (015 decision 6)
-                folder = export_folder(now)
-                written = export_all(folder, self.store, paths.recordings_home())
-                return self._message("ok", t=now, folder=str(folder), files=len(written))
             if kind == "patterns":  # weeks of random check-ins, for Look back (015 dec. 30)
                 since = float(body.get("since") or 0.0)
                 found = patterns.find(self.store, since=since)
