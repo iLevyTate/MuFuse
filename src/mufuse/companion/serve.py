@@ -411,7 +411,8 @@ class Engine:
         for minute in self._minutes.add(frame):
             self.store.add_minute(self.session, minute)
         if self.monitoring():
-            body = second_message(frame, self._answer, self._usual, self._progress)
+            blinks = self._features.blinks(frame.t)
+            body = second_message(frame, self._answer, self._usual, self._progress, blinks)
             self.hub.publish(self._message("monitor_second", **body))
         self._frame = frame
         self._recent.append(frame)

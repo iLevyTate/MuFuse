@@ -115,6 +115,10 @@ class FeatureEngine:
         newest = self._answers[-1] if self._answers else None
         return None if newest is None or newest.no_data else newest
 
+    def blinks(self, end: float, span: float = 10.0) -> list[float]:
+        """When the blinks of (end - span, end] began, oldest first (the monitor's Fit, 015)."""
+        return [b.t for b in self._blinks if end - span < b.t <= end]
+
     def feed(self, chunks: Sequence[Chunk]) -> list[FeatureFrame]:
         for chunk in chunks:
             if chunk.kind is StreamKind.EEG:

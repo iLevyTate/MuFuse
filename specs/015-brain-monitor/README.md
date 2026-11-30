@@ -72,7 +72,8 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
    - `monitor_raw`, 4 a second: AF7, AF8, TP9, TP10 at 128 Hz (256 Hz decimated with a causal
      anti-alias filter), 32 samples per channel, plus the second they belong to.
    - `monitor_second`, once a second: the five shares (pair and per forehead sensor), quality per
-     sensor, heart rate and the last beats, and (when on) the live blood-oxygen estimate.
+     sensor, heart rate and the last beats, the start times of the blinks seen on the forehead in
+     the last 10 s (`blinks`, for Fit's "blink twice"), and (when on) the live blood-oxygen estimate.
 10. **Five rhythms.** Shares stay fractions of 2–40 Hz power (`band_shares`); the frame gains
     `delta_share` (2–4 Hz) and `gamma_share` (30–40 Hz), and per-sensor `af7_*`/`af8_*` shares.
     `FEATURES_VERSION` goes up and the golden frames are made again
