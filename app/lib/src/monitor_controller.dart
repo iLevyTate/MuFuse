@@ -7,7 +7,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'controller.dart';
+import 'first_run.dart';
 import 'monitor_state.dart';
+import 'notes.dart';
 import 'serve_file.dart';
 
 /// Starts a repeating timer; `Timer.periodic` in the app, a hand-fired fake in tests.
@@ -20,12 +22,15 @@ class MonitorController extends ChangeNotifier {
     FindEngine? find,
     Connect? connect,
     Every? every,
+    FirstRunMarker? marker,
+    this.onForgotten,
     this.retry = const Duration(seconds: 3),
     this.renew = const Duration(seconds: 10),
     this.refresh = const Duration(minutes: 1),
   })  : _find = find ?? readServeFile,
         _connect = connect ?? ServeClientLink.new,
-        _every = every ?? _periodic;
+        _every = every ?? _periodic,
+        _marker = marker;
 
   final FindEngine _find;
   final Connect _connect;
@@ -33,13 +38,21 @@ class MonitorController extends ChangeNotifier {
   final Duration retry;
   final Duration renew; // well inside the engine's 30 s lease
   final Duration refresh; // how often the session timeline on Live is fetched again
+  final VoidCallback? onForgotten; // Delete everything went through and the engine has gone
+
+  FirstRunMarker? _marker;
+  FirstRunMarker get _firstRun => _marker ??= FirstRunMarker();
 
   MonitorState state = const MonitorState();
   bool engineRunning = false;
   String? lastError;
   EngineLink? _link;
   final List<Timer> _timers = [];
+  Timer? _modelPoll;
   bool _stopped = false;
+
+  /// Whether the window shows first run: until it is finished or skipped once (decision 33).
+  late bool firstRun = !_firstRun.done;
 
   /// Runs until `close`: connect, take the lease, follow; on any failure wait `retry` and start again.
   Future<void> run() async {
@@ -50,6 +63,7 @@ class MonitorController extends ChangeNotifier {
         _link = link;
         unawaited(_lease(true));
         unawaited(_refreshCurrent());
+        if (state.notes.isEmpty) unawaited(_loadNotes());
         _timers
           ..add(_every(renew, () => unawaited(_lease(true))))
           ..add(_every(refresh, () => unawaited(_refreshCurrent())));
@@ -68,6 +82,12 @@ class MonitorController extends ChangeNotifier {
             link.close();
             _link = null;
           }
+        }
+        if (state.forgetting && !_stopped) {
+          // The engine stopped to delete everything: nothing is left for this window to show.
+          _stopped = true;
+          onForgotten?.call();
+          break;
         }
       }
       if (_stopped) break;
@@ -133,8 +153,99 @@ class MonitorController extends ChangeNotifier {
     if (error != null) return error;
     state = state.copyWith(sessions: sessionsOf(reply));
     _notify();
+    unawaited(_loadPatterns());
     final id = session ?? (state.sessions.isEmpty ? null : state.sessions.last.id);
     return show(id);
+  }
+
+  /// The weeks-long patterns: random check-ins of the last 60 days (015 decision 30).
+  Future<void> _loadPatterns() async {
+    final now = state.now > 0 ? state.now : DateTime.now().millisecondsSinceEpoch / 1000;
+    final (error, reply) = await _command({'type': 'patterns', 'since': now - 60 * 86400});
+    if (error == null) {
+      state = state.copyWith(patterns: () => Patterns.of(reply));
+      _notify();
+    }
+  }
+
+  /// The knowledge base, for Learn and "What you're seeing" (015 decision 21).
+  Future<void> _loadNotes() async {
+    final (error, reply) = await _command({'type': 'notes'});
+    if (error == null) {
+      state = state.copyWith(notes: notesOf(reply));
+      _notify();
+    }
+  }
+
+  Future<void> _refreshModel() async {
+    final (error, reply) = await _command({'type': 'model'});
+    if (error == null) {
+      state = state.copyWith(model: () => ModelStatus.of(reply));
+      _notify();
+    }
+  }
+
+  /// Poll the chat model's status each second while first run or settings show it.
+  void watchModel(bool on) {
+    _modelPoll?.cancel();
+    _modelPoll = null;
+    if (!on || _stopped) return;
+    unawaited(_refreshModel());
+    _modelPoll = _every(const Duration(seconds: 1), () => unawaited(_refreshModel()));
+  }
+
+  /// Start the model download in the engine; it carries on in the background (decision 25).
+  Future<String?> fetchModel({bool small = false}) async {
+    final (error, _) = await _command({'type': 'model_fetch', 'small': small});
+    if (error == null) unawaited(_refreshModel());
+    return error;
+  }
+
+  /// Chat with one of the models in the models folder (decision 26).
+  Future<String?> useModel(String file) async {
+    final (error, _) = await _command({'type': 'model_use', 'file': file});
+    if (error == null) unawaited(_refreshModel());
+    return error;
+  }
+
+  /// The soft tone with a change prompt; the switch shows what the engine confirmed.
+  Future<String?> setTone(bool on) async {
+    final (error, reply) = await _command({'type': 'tone', 'on': on});
+    if (error == null && reply['tone'] is bool) {
+      state = state.copyWith(tone: reply['tone'] as bool);
+      _notify();
+    }
+    return error;
+  }
+
+  /// Ring the tone once: Try it marks each change of block with it.
+  Future<String?> chime() async => (await _command({'type': 'chime'})).$1;
+
+  /// Export everything in plain form: the reason it failed, or the folder it went to.
+  Future<(String?, String?)> export() async {
+    final (error, reply) = await _command({'type': 'export'});
+    return (error, error == null ? reply['folder'] as String? : null);
+  }
+
+  /// Delete everything (decision 5): the engine stops and removes it all, then the window goes.
+  Future<String?> forget() async {
+    final (error, _) = await _command({'type': 'forget'});
+    if (error == null) {
+      state = state.copyWith(forgetting: true);
+      _notify();
+    }
+    return error;
+  }
+
+  void finishFirstRun() {
+    _firstRun.write();
+    firstRun = false;
+    _notify();
+  }
+
+  void showFirstRun() {
+    firstRun = true;
+    _notify();
   }
 
   /// Show one session in Look back (the current one when null).
@@ -166,6 +277,7 @@ class MonitorController extends ChangeNotifier {
     if (_stopped) return;
     _stopped = true;
     _cancelTimers();
+    _modelPoll?.cancel();
     final link = _link;
     _link = null;
     if (link != null) {

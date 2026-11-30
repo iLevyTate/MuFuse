@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/controller.dart';
+import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_controller.dart';
 import 'package:mufuse_strip/src/serve_file.dart';
 
@@ -152,5 +154,123 @@ void main() {
     final lone = MonitorController(find: () async => null, every: (p, t) => FakeTimer(p, t));
     expect(await lone.mark('moment'), 'not connected');
     lone.dispose();
+  });
+
+  group('learn, settings and first run', moreTests);
+}
+
+void moreTests() {
+  late FakeLink link;
+  late List<FakeTimer> timers;
+  late MonitorController c;
+  late Directory dir;
+  var gone = 0;
+
+  setUp(() {
+    link = FakeLink();
+    timers = [];
+    gone = 0;
+    dir = Directory.systemTemp.createTempSync('monitor');
+    c = MonitorController(
+      find: () async => const ServeInfo(port: 1, token: 't', version: 1),
+      connect: (_) => link,
+      every: (period, tick) {
+        final t = FakeTimer(period, tick);
+        timers.add(t);
+        return t;
+      },
+      marker: FirstRunMarker('${dir.path}/first_run_done'),
+      onForgotten: () => gone++,
+      retry: const Duration(milliseconds: 1),
+    );
+  });
+
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+  test('the knowledge base is fetched once connected', () async {
+    link.replies['notes'] = {...example('notes'), 'type': 'ok'};
+    unawaited(c.run());
+    await settle();
+    await settle();
+    expect(c.state.notes.map((n) => n.id), contains('alpha'));
+    expect(link.sent.where((b) => b['type'] == 'notes'), hasLength(1));
+    c.dispose();
+  });
+
+  test('look back also asks for the patterns of the last 60 days', () async {
+    link.replies['patterns'] = {...example('patterns'), 'type': 'ok'};
+    unawaited(c.run());
+    await settle();
+    link.events$.add({...example('status'), 't': 1700000000.0});
+    await settle();
+    await c.openLookback();
+    final asked = link.sent.firstWhere((b) => b['type'] == 'patterns');
+    expect(asked['since'], 1700000000.0 - 60 * 86400);
+    expect(c.state.patterns!.rows.single.answer, 'worry');
+    c.dispose();
+  });
+
+  test('the model status is polled each second while a page watches it, and no longer', () async {
+    link.replies['model'] = {...example('model'), 'type': 'ok'};
+    unawaited(c.run());
+    await settle();
+    c.watchModel(true);
+    await settle();
+    expect(c.state.model!.progressText, '812 of 2497 MB');
+    final poll = timers.lastWhere((t) => t.period == const Duration(seconds: 1));
+    poll.fire();
+    poll.fire();
+    await settle();
+    expect(link.sent.where((b) => b['type'] == 'model'), hasLength(3));
+    c.watchModel(false);
+    expect(poll.cancelled, isTrue);
+    expect(await c.fetchModel(), isNull);
+    expect(link.sent.where((b) => b['type'] == 'model_fetch').single, {'type': 'model_fetch', 'small': false});
+    expect(await c.useModel('mine.gguf'), isNull);
+    expect(link.sent.where((b) => b['type'] == 'model_use').single, {'type': 'model_use', 'file': 'mine.gguf'});
+    c.dispose();
+  });
+
+  test('the tone switch, the chime and export go to the engine', () async {
+    link.replies['tone'] = {'v': 1, 'type': 'ok', 'tone': false};
+    link.replies['export'] = {...example('export'), 'type': 'ok'};
+    unawaited(c.run());
+    await settle();
+    expect(await c.setTone(false), isNull);
+    expect(link.sent.last, {'type': 'tone', 'on': false});
+    expect(c.state.tone, isFalse);
+    expect(await c.chime(), isNull);
+    expect(link.sent.last, {'type': 'chime'});
+    final (error, folder) = await c.export();
+    expect(error, isNull);
+    expect(folder, endsWith('MuFuse export 2023-11-14 22-15'));
+    c.dispose();
+  });
+
+  test('first run shows until it is finished, then the marker keeps it away', () async {
+    expect(c.firstRun, isTrue);
+    c.finishFirstRun();
+    expect(c.firstRun, isFalse);
+    expect(File('${dir.path}/first_run_done').existsSync(), isTrue);
+    expect(FirstRunMarker('${dir.path}/first_run_done').done, isTrue);
+    c.showFirstRun();
+    expect(c.firstRun, isTrue);
+    c.dispose();
+  });
+
+  test('Delete everything: the engine is asked, and the window goes once the engine has', () async {
+    unawaited(c.run());
+    await settle();
+    expect(await c.forget(), isNull);
+    expect(link.sent.last, {'type': 'forget'});
+    expect(c.state.forgetting, isTrue);
+    expect(gone, 0);
+    await link.events$.close(); // the engine stops
+    await settle();
+    await settle();
+    expect(gone, 1);
+    c.dispose();
   });
 }
