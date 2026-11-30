@@ -1,7 +1,8 @@
 """The check-in store: sessions, check-ins with their source, marks, and the wearer's answer list.
 
 One SQLite file in the user's own data folder (constitution I). A check-in's source never changes
-and hit rates are never counted across sources (005 decision 1).
+and hit rates are never counted across sources (005 decision 1). Every personal column is sealed
+with the data key (015 decision 4); ids, times and fixed codes stay plain so queries work.
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ from pathlib import Path
 from typing import Literal, get_args
 
 from platformdirs import user_data_path
+
+from mufuse.security.vault import Vault, default_vault
 
 Source = Literal["random", "shift", "self"]
 SOURCES: tuple[Source, ...] = get_args(Source)
@@ -83,6 +86,17 @@ CREATE TABLE IF NOT EXISTS interpreters (
 );
 """
 
+SCHEMA_VERSION = 2
+SEALED: dict[str, tuple[str, ...]] = {
+    "checkins": ("shown_order", "answer", "text"),
+    "marks": ("label",),
+    "settings": ("value",),
+    "scores": ("score",),
+    "observations": ("series",),
+    "journal": ("text", "tags"),
+    "context": ("tag", "label"),
+}
+
 
 def default_path() -> Path:
     return user_data_path("mufuse", appauthor=False) / "mufuse.db"
@@ -109,12 +123,62 @@ class Mark:
 
 
 class Store:
-    def __init__(self, path: Path | None = None) -> None:
+    def __init__(self, path: Path | None = None, *, vault: Vault | None = None) -> None:
         self.path = path or default_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._v = vault or default_vault()
         # The server answers requests on several threads; every write is one short statement.
         self._db = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._db.executescript(_SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Seal a database written before 015, once; give context its fingerprint column."""
+        (version,) = self._db.execute("PRAGMA user_version").fetchone()
+        if version >= SCHEMA_VERSION:
+            return
+        self._db.execute("BEGIN")
+        try:
+            columns = {row[1] for row in self._db.execute("PRAGMA table_info(context)")}
+            if "fp" not in columns:
+                self._db.execute("ALTER TABLE context ADD COLUMN fp TEXT NOT NULL DEFAULT ''")
+            for table, sealed_columns in SEALED.items():
+                for column in sealed_columns:
+                    rows = self._db.execute(
+                        f"SELECT rowid, {column} FROM {table}"
+                        f" WHERE typeof({column}) IN ('text', 'real', 'integer')"
+                    ).fetchall()
+                    for rowid, value in rows:
+                        sealed = (
+                            self._v.seal_float(float(value))
+                            if table == "scores"
+                            else self._s(str(value))
+                        )
+                        self._db.execute(
+                            f"UPDATE {table} SET {column} = ? WHERE rowid = ?",
+                            (sealed, rowid),
+                        )
+            rows = self._db.execute(
+                "SELECT rowid, tag, label FROM context WHERE fp = ''"
+            ).fetchall()
+            for rowid, tag, label in rows:
+                fp = self._v.fingerprint(self._o(tag) or "", self._o(label) or "")
+                self._db.execute("UPDATE context SET fp = ? WHERE rowid = ?", (fp, rowid))
+            self._db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS context_once"
+                " ON context(start_t, end_t, source, fp)"
+            )
+            self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            self._db.execute("COMMIT")
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+
+    def _s(self, text: str | None) -> bytes | None:
+        return self._v.seal_text(text)
+
+    def _o(self, value: object) -> str | None:
+        return self._v.open_text(value)
 
     def close(self) -> None:
         self._db.close()
@@ -133,14 +197,14 @@ class Store:
     def mark(self, session: int, *, t: float, label: str, source: str) -> None:
         self._db.execute(
             "INSERT INTO marks (session, t, label, source) VALUES (?, ?, ?, ?)",
-            (session, t, label, source),
+            (session, t, self._s(label), source),
         )
 
     def marks(self, session: int) -> list[Mark]:
         rows = self._db.execute(
             "SELECT t, label, source FROM marks WHERE session = ? ORDER BY t", (session,)
         )
-        return [Mark(float(t), str(label), str(source)) for t, label, source in rows]
+        return [Mark(float(t), self._o(label) or "", str(source)) for t, label, source in rows]
 
     # Check-ins ---------------------------------------------------------------------------------
 
@@ -149,7 +213,7 @@ class Store:
             raise ValueError(f"unknown source {source!r}: one of {', '.join(SOURCES)}")
         cur = self._db.execute(
             "INSERT INTO checkins (session, asked_t, source, shown_order) VALUES (?, ?, ?, ?)",
-            (session, t, source, json.dumps(list(order))),
+            (session, t, source, self._s(json.dumps(list(order)))),
         )
         return int(cur.lastrowid or 0)
 
@@ -157,7 +221,7 @@ class Store:
         cur = self._db.execute(
             "UPDATE checkins SET answer = ?, text = ?, answered_t = ?, closed_t = ?"
             " WHERE id = ? AND closed_t IS NULL",
-            (answer, text, t, t, checkin),
+            (self._s(answer), self._s(text), t, t, checkin),
         )
         if cur.rowcount == 0:
             raise ValueError(f"check-in {checkin} is closed or unknown")
@@ -184,9 +248,9 @@ class Store:
                     int(sess),
                     float(asked),
                     source,
-                    tuple(json.loads(order)),
-                    answer,
-                    text,
+                    tuple(json.loads(self._o(order) or "[]")),
+                    self._o(answer),
+                    self._o(text),
                     answered,
                     closed,
                 )
@@ -207,24 +271,24 @@ class Store:
 
     def answers(self) -> tuple[str, ...]:
         row = self._db.execute("SELECT value FROM settings WHERE key = 'answers'").fetchone()
-        return DEFAULT_ANSWERS if row is None else tuple(json.loads(row[0]))
+        return DEFAULT_ANSWERS if row is None else tuple(json.loads(self._o(row[0]) or "[]"))
 
     def setting(self, key: str) -> str | None:
         row = self._db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
-        return None if row is None else str(row[0])
+        return None if row is None else self._o(row[0])
 
     def set_setting(self, key: str, value: str) -> None:
         self._db.execute(
             "INSERT INTO settings (key, value) VALUES (?, ?)"
             " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (key, value),
+            (key, self._s(value)),
         )
 
     def set_answers(self, answers: Sequence[str]) -> None:
         self._db.execute(
             "INSERT INTO settings (key, value) VALUES ('answers', ?)"
             " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (json.dumps(list(answers)),),
+            (self._s(json.dumps(list(answers))),),
         )
 
     # Interpreters (006) ------------------------------------------------------------------------
@@ -241,8 +305,22 @@ class Store:
     ) -> None:
         self._db.execute(
             "INSERT OR REPLACE INTO scores VALUES (?, ?, ?, ?, ?, ?)",
-            (checkin, interpreter, version, score, int(fired), int(after_insight)),
+            (
+                checkin,
+                interpreter,
+                version,
+                self._v.seal_float(score),
+                int(fired),
+                int(after_insight),
+            ),
         )
+
+    def score_rows(self) -> list[tuple[str, float | None, bool, bool]]:
+        """Every stored score: (interpreter, score, fired, after_insight), in insert order."""
+        rows = self._db.execute(
+            "SELECT interpreter, score, fired, after_insight FROM scores ORDER BY rowid"
+        )
+        return [(str(i), self._v.open_float(sc), bool(f), bool(a)) for i, sc, f, a in rows]
 
     def scored(self, interpreter: str) -> list[Scored]:
         """Answered random check-ins with a score, in time order: what an evaluation reads.
@@ -256,7 +334,12 @@ class Store:
             " AND s.score IS NOT NULL AND s.after_insight = 0 ORDER BY c.asked_t",
             (interpreter,),
         )
-        return [Scored(float(t), float(score), str(answer)) for t, score, answer in rows]
+        out: list[Scored] = []
+        for t, score, answer in rows:
+            value = self._v.open_float(score)
+            if value is not None:
+                out.append(Scored(float(t), value, self._o(answer) or ""))
+        return out
 
     def interpreter(self, id_: str) -> InterpreterState:
         row = self._db.execute(
@@ -279,15 +362,17 @@ class Store:
     def observation_started(self, session: int, *, series: str, direction: str, t: float) -> int:
         cur = self._db.execute(
             "INSERT INTO observations (session, series, direction, start_t) VALUES (?, ?, ?, ?)",
-            (session, series, direction, t),
+            (session, self._s(series), direction, t),
         )
         return int(cur.lastrowid or 0)
 
     def observation_ended(self, session: int, *, series: str, t: float) -> None:
-        self._db.execute(
-            "UPDATE observations SET end_t = ? WHERE session = ? AND series = ? AND end_t IS NULL",
-            (t, session, series),
-        )
+        rows = self._db.execute(
+            "SELECT id, series FROM observations WHERE session = ? AND end_t IS NULL", (session,)
+        ).fetchall()
+        for id_, sealed in rows:
+            if self._o(sealed) == series:
+                self._db.execute("UPDATE observations SET end_t = ? WHERE id = ?", (t, id_))
 
     def observations(self, *, since: float = 0.0, session: int | None = None) -> list[Observed]:
         query = (
@@ -297,14 +382,14 @@ class Store:
         if session is not None:
             query, args = query + " AND session = ?", (since, session)
         rows = self._db.execute(query + " ORDER BY start_t", args)
-        return [Observed(int(a), str(b), str(c), float(d), e) for a, b, c, d, e in rows]
+        return [Observed(int(a), self._o(b) or "", str(c), float(d), e) for a, b, c, d, e in rows]
 
     def note(
         self, *, t: float, text: str, tags: Sequence[str] = (), session: int | None = None
     ) -> int:
         cur = self._db.execute(
             "INSERT INTO journal (session, t, text, tags) VALUES (?, ?, ?, ?)",
-            (session, t, text, json.dumps(list(tags))),
+            (session, t, self._s(text), self._s(json.dumps(list(tags)))),
         )
         return int(cur.lastrowid or 0)
 
@@ -313,14 +398,17 @@ class Store:
             "SELECT session, t, text, tags FROM journal WHERE t >= ? AND t <= ? ORDER BY t",
             (since, until if until != float("inf") else 1e18),
         )
-        return [Note(s, float(t), str(x), tuple(json.loads(g))) for s, t, x, g in rows]
+        return [
+            Note(s, float(t), self._o(x) or "", tuple(json.loads(self._o(g) or "[]")))
+            for s, t, x, g in rows
+        ]
 
     def add_context(self, *, start: float, end: float, tag: str, label: str, source: str) -> bool:
         """A time window with a tag; False when the same window was imported before."""
         cur = self._db.execute(
-            "INSERT OR IGNORE INTO context (start_t, end_t, tag, label, source)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (start, end, tag, label, source),
+            "INSERT OR IGNORE INTO context (start_t, end_t, tag, label, source, fp)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (start, end, self._s(tag), self._s(label), source, self._v.fingerprint(tag, label)),
         )
         return cur.rowcount > 0
 
@@ -330,7 +418,9 @@ class Store:
             " ORDER BY start_t",
             (since, until),
         )
-        return [Context(float(a), float(b), str(c), str(d)) for a, b, c, d in rows]
+        return [
+            Context(float(a), float(b), self._o(c) or "", self._o(d) or "") for a, b, c, d in rows
+        ]
 
     def sessions(self, *, since: float = 0.0) -> list[tuple[int, float, float | None]]:
         rows = self._db.execute(

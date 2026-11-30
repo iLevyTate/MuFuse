@@ -33,8 +33,8 @@ def test_every_check_in_stores_every_interpreters_score(tmp_path: Path) -> None:
     _run(engine, clock, 3.0)
     _feed(engine, clock, 40, blinks_per_min=2.0, alpha_share=1.0)
     engine.command({"type": "checkin"})
-    rows = engine.store._db.execute("SELECT interpreter, score, fired FROM scores").fetchall()  # pyright: ignore[reportPrivateUsage]
-    assert rows == [("attention_drift", 1.5, 1)]
+    rows = [(i, score, fired) for i, score, fired, _ in engine.store.score_rows()]
+    assert rows == [("attention_drift", 1.5, True)]
     engine.stop()
 
 
@@ -59,8 +59,8 @@ def test_with_early_feedback_on_an_insight_carries_the_tag_once_per_15_minutes(
     assert len(caught.of("insight")) == 1
     # A check-in soon after the insight is scored but kept out of the evaluation.
     engine.command({"type": "checkin"})
-    (after,) = engine.store._db.execute("SELECT after_insight FROM scores").fetchone()  # pyright: ignore[reportPrivateUsage]
-    assert after == 1
+    ((*_, after),) = engine.store.score_rows()
+    assert after is True
     engine.stop()
 
 
