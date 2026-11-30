@@ -879,6 +879,43 @@ def voice_fetch(
         console.print(f"  ready: {path}", markup=False, highlight=False)
 
 
+datasets_app = typer.Typer(
+    no_args_is_help=True, help="Public datasets for checking the processing (016)."
+)
+app.add_typer(datasets_app, name="datasets")
+
+
+@datasets_app.command("list")
+def datasets_list() -> None:
+    """The datasets MuFuse knows, their licence, and whether they are in the cache."""
+    from mufuse.datasets.fetch import cache_dir, installed
+    from mufuse.datasets.registry import DATASETS
+
+    console.print(f"Cache: {cache_dir()}", markup=False, highlight=False)
+    for d in DATASETS.values():
+        mark = "*" if installed(d) else " "
+        console.print(f"  {mark} {d.name}: {d.title} ({d.mb} MB, {d.licence})", markup=False)
+
+
+@datasets_app.command("fetch")
+def datasets_fetch(
+    name: Annotated[str, typer.Argument(help="A name from `mufuse datasets list`")],
+) -> None:
+    """Download one dataset into the cache, checked against the checksum its host publishes."""
+    from mufuse.datasets.fetch import ChecksumError, fetch
+    from mufuse.datasets.registry import DATASETS
+
+    if name not in DATASETS:
+        console.print(f"No dataset {name!r}; see `mufuse datasets list`.", markup=False)
+        raise typer.Exit(EXIT_BAD_ARGS)
+    try:
+        folder = fetch(DATASETS[name], say=lambda line: console.print(line, markup=False))
+    except (ChecksumError, OSError) as exc:
+        console.print(str(exc), markup=False, highlight=False)
+        raise typer.Exit(EXIT_WRITE) from exc
+    console.print(f"  ready: {folder}", markup=False, highlight=False)
+
+
 model_app = typer.Typer(no_args_is_help=True, help="The local language model for the chat (015).")
 app.add_typer(model_app, name="model")
 

@@ -98,8 +98,12 @@ class _Buffer:
 
 
 class FeatureEngine:
-    def __init__(self, params: Params = PARAMS) -> None:
+    def __init__(self, params: Params = PARAMS, *, ignore: frozenset[str] = frozenset()) -> None:
+        """`ignore`: reasons a second may have and still count as clean. Only for recordings that
+        cannot have them answered, such as public datasets without motion data (016); live and
+        replayed sessions of the headband leave it empty."""
         self._p = params
+        self._ignore = ignore
         self._quality = QualityEngine()
         self._eeg, self._optics = _Buffer(), _Buffer()
         self._answers: deque[QualityAnswer] = deque()  # judged, kept for the windows that read them
@@ -191,7 +195,7 @@ class FeatureEngine:
         exponents: list[float] = []
         for sensor in FOREHEAD:
             pairs = self._pairs[sensor]
-            if before is not None and answer.clean(sensor) and before.clean(sensor):
+            if before is not None and self._clean(answer, sensor) and self._clean(before, sensor):
                 _, x = self._eeg.between(before.start, answer.end)
                 if x.shape[0] == p.pair_n:
                     pairs.append(
@@ -232,6 +236,9 @@ class FeatureEngine:
         }
         return out
 
+    def _clean(self, answer: QualityAnswer, sensor: str) -> bool:
+        return not set(answer.reasons(sensor)) - self._ignore
+
     def _blink_rate(self, end: float) -> float | None:
         """Blinks per minute over the last minute, if the eye mark was available all through it."""
         window = self._p.blink_window_s
@@ -260,9 +267,11 @@ class FeatureEngine:
         return None if wave is None else heart(wave, OPTICS_HZ, p)
 
 
-def extract(session: LoadedSession, params: Params = PARAMS) -> list[FeatureFrame]:
+def extract(
+    session: LoadedSession, params: Params = PARAMS, *, ignore: frozenset[str] = frozenset()
+) -> list[FeatureFrame]:
     """The frames of a recorded session, the same as live (the recording is only read)."""
-    engine = FeatureEngine(params)
+    engine = FeatureEngine(params, ignore=ignore)
     frames: list[FeatureFrame] = []
     streams = [(kind, ts, data) for kind, (ts, data) in session.streams.items() if ts.size]
     if streams:
