@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_controller.dart';
-import 'package:mufuse_strip/src/monitor_head.dart';
+import 'package:mufuse_strip/src/monitor_renders.dart';
 import 'package:mufuse_strip/src/monitor_live.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
@@ -58,8 +58,8 @@ Future<Pressed> pumpMonitor(
   return pressed;
 }
 
-HeadPainter head(WidgetTester tester) =>
-    tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as HeadPainter;
+RenderMarksPainter head(WidgetTester tester) =>
+    tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter;
 
 MonitorState withShown(MonitorState s, Map<String, dynamic> lookback) => s.copyWith(shown: () => Lookback.of(lookback));
 

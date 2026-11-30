@@ -157,7 +157,11 @@ class _FirstRunPageState extends State<FirstRunPage> {
                         ),
                         if (drawing != null) ...[
                           const SizedBox(width: 28),
-                          CustomPaint(key: Key('drawing-${drawing.name}'), size: const Size(112, 112), painter: DrawingPainter(drawing)),
+                          if (_render[drawing] case final asset?)
+                            // the owner's renders (020): the band at three-quarters, and from the front
+                            Image.asset(asset, key: Key('drawing-${drawing.name}'), width: 150, height: 150, filterQuality: FilterQuality.medium)
+                          else
+                            CustomPaint(key: Key('drawing-${drawing.name}'), size: const Size(112, 112), painter: DrawingPainter(drawing)),
                         ],
                       ]),
                     ]),
@@ -429,3 +433,5 @@ String firstRunPath({required String os, required Map<String, String> env}) {
   final cut = serve.lastIndexOf(RegExp(r'[\\/]'));
   return cut < 0 ? 'first_run_done' : '${serve.substring(0, cut + 1)}first_run_done';
 }
+
+const _render = {Drawing.head: 'assets/renders/band-three.webp', Drawing.band: 'assets/renders/band-front.webp'};

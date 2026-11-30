@@ -22,41 +22,41 @@ class RenderSpec {
   final Map<String, double> reach; // a longer leader, as a fraction, where a label would sit on the strap
 }
 
-const _px = 1 / 1200;
-
+// Fractions of each render, cropped square around the head (positions measured on the owner's
+// status renders, then moved into the crop).
 const renderSpecs = <HeadView, RenderSpec>{
   HeadView.top: RenderSpec(
     'assets/renders/band-top.webp',
     'Above',
     {
-      'AF7': Offset(383 * _px, 312 * _px),
-      'AF8': Offset(815 * _px, 312 * _px),
-      'TP9': Offset(347 * _px, 700 * _px),
-      'TP10': Offset(852 * _px, 700 * _px),
+      'AF7': Offset(.2170, .2275),
+      'AF8': Offset(.7817, .2275),
+      'TP9': Offset(.1699, .7346),
+      'TP10': Offset(.8301, .7346),
     },
-    light: Offset(600 * _px, 206 * _px),
+    light: Offset(.5007, .0889),
   ),
   HeadView.front: RenderSpec(
     'assets/renders/band-front.webp',
     'Front',
-    {'AF8': Offset(385 * _px, 451 * _px), 'AF7': Offset(813 * _px, 450 * _px)},
+    {'AF8': Offset(.2458, .3242), 'AF7': Offset(.7542, .3230)},
   ),
   HeadView.left: RenderSpec(
     'assets/renders/band-left.webp',
     'Left',
-    {'AF7': Offset(358 * _px, 451 * _px), 'TP9': Offset(737 * _px, 538 * _px)},
-    reach: {'TP9': .17, 'AF7': .12},
+    {'AF7': Offset(.2432, .3280), 'TP9': Offset(.7088, .4349)},
+    reach: {'TP9': .2, 'AF7': .14},
   ),
   HeadView.back: RenderSpec(
     'assets/renders/band-back.webp',
     'Back',
-    {'TP9': Offset(358 * _px, 533 * _px), 'TP10': Offset(841 * _px, 533 * _px)},
+    {'TP9': Offset(.1929, .4378), 'TP10': Offset(.8058, .4378)},
   ),
   HeadView.right: RenderSpec(
     'assets/renders/band-right.webp',
     'Right',
-    {'AF8': Offset(840 * _px, 452 * _px), 'TP10': Offset(461 * _px, 539 * _px)},
-    reach: {'TP10': .17, 'AF8': .12},
+    {'AF8': Offset(.7574, .3300), 'TP10': Offset(.2906, .4372)},
+    reach: {'TP10': .2, 'AF8': .14},
   ),
 };
 
@@ -70,8 +70,12 @@ class HeadRender extends StatelessWidget {
     this.labels = true,
     this.hearing = false,
     this.lit = false,
+    this.note = '',
+    this.paintKey,
   });
 
+  final String note; // the caption the screen shows under the picture (kept here for tests)
+  final Key? paintKey; // the marks' CustomPaint, for tests (`Key('head')` on Live and Fit)
   final HeadView view;
   final List<SensorMark> marks;
   final bool labels;
@@ -96,7 +100,8 @@ class HeadRender extends StatelessWidget {
             ),
             Positioned.fill(
               child: CustomPaint(
-                painter: RenderMarksPainter(spec: spec, marks: marks, labels: labels, hearing: hearing, lit: lit),
+                key: paintKey,
+                painter: RenderMarksPainter(spec: spec, marks: marks, labels: labels, hearing: hearing, lit: lit, note: note),
               ),
             ),
           ]),
@@ -107,10 +112,12 @@ class HeadRender extends StatelessWidget {
 }
 
 class RenderMarksPainter extends CustomPainter {
-  RenderMarksPainter({required this.spec, required this.marks, required this.labels, required this.hearing, required this.lit});
+  RenderMarksPainter({required this.spec, required this.marks, required this.labels, required this.hearing, required this.lit, this.note = ''});
 
   final RenderSpec spec;
   final List<SensorMark> marks;
+  final String note;
+  List<SensorMark> get sensors => marks; // the same name the drawn head used
   final bool labels;
   final bool hearing;
   final bool lit;

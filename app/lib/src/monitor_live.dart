@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'monitor_charts.dart';
 import 'monitor_head.dart';
+import 'monitor_renders.dart';
 import 'monitor_paint.dart';
 import 'monitor_parts.dart';
 import 'monitor_state.dart';
@@ -103,16 +104,17 @@ class SourceCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const CardHead('Where it comes from'),
         Expanded(
-          child: CustomPaint(
-            key: const Key('head'),
-            size: Size.infinite,
-            painter: HeadPainter(
-              sensors: SensorMark.all(state.contact, counts: state.counts),
-              lit: pulse,
-              note: headNote,
-            ),
+          // the owner's render from above, each sensor's live mark drawn where it sits (020)
+          child: HeadRender(
+            view: HeadView.top,
+            paintKey: const Key('head'),
+            marks: SensorMark.all(state.contact, counts: state.counts),
+            hearing: true,
+            lit: pulse,
+            note: headNote,
           ),
         ),
+        const Text(headNote, textAlign: TextAlign.center, style: smallCaption),
         if (waiting != null) ...[const SizedBox(height: 4), WaitLine(waiting)],
         const SizedBox(height: 6),
         for (final (sensor, place) in const [

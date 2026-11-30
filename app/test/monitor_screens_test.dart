@@ -54,6 +54,13 @@ class NoteLink extends FakeLink {
 
 /// Writes what `boundary` shows now to build/screens/`name`.png.
 Future<void> capture(WidgetTester tester, GlobalKey boundary, String name) async {
+  // the renders (020) decode off the test clock: wait for every one on screen, then draw again
+  final images = find.byType(Image).evaluate().toList();
+  await tester.runAsync(() async {
+    for (final e in images) {
+      await precacheImage((e.widget as Image).image, e);
+    }
+  });
   await tester.pump(const Duration(milliseconds: 400)); // buttons that changed finish their colour change
   expect(tester.takeException(), isNull);
   await tester.runAsync(() async {
