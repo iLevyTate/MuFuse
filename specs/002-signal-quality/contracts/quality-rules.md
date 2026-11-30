@@ -1,4 +1,7 @@
-# Contract: Quality rules, version 1
+# Contract: Quality rules, version 2
+
+Version 2 (2026-11-30, feature 016 stage b) changes section 5 only: a learned clench detector may also
+mark tension. Everything else is as frozen for version 1.
 
 The definition a test or a port must reproduce. Frozen on 2026-11-27, before rules v1 was used for the gate
 score: the limits for blinks, tension and movement were checked on real data and stand as drafted (research
@@ -96,6 +99,14 @@ and `X = rfft(x * w)`:
 - Level of the stretch: the smaller of the two levels when both sensors are in use; the one level when one is.
 - Tension mark: `unavailable` when no forehead sensor is in use (the level is then none); else `yes` when the
   level is above 10 µV; else `no`.
+- Version 2: when both forehead sensors are in use, the stretch is also marked `yes` when the clench detector's
+  probability reaches its threshold (`src/mufuse/quality/clench.py`, weights in `clench_weights.py`, version
+  `clench-1`). It reads every stretch in time order. Its numbers per sensor are the peak-to-peak and line length
+  of the 1-10 Hz signal (4th-order Butterworth, zero phase, with the previous half second and the 64 samples
+  ahead as edges) and the level above. It also reads the correlation of the two sensors' 1-10 Hz signals, and
+  each number less its median over the last 60 stretches. A gap drops the filter's edge, not the last minute.
+  The detector never removes a mark and never changes the level. Training and evaluation:
+  `docs/research/2026-11-30-clench-detector.md`.
 
 ## 6 Movement
 
