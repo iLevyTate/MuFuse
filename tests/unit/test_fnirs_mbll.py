@@ -64,3 +64,19 @@ def test_one_micromolar_at_3_cm_moves_850_nm_by_the_expected_od() -> None:
     i730, i850 = intensities(np.array([1.0]), np.array([0.0]), 1.0, 1.0, 3.0)
     assert optical_density(i850, 1.0)[0] == pytest.approx(1058e-6 * 3.0 * dpf(850.0))
     assert optical_density(i730, 1.0)[0] == pytest.approx(390e-6 * 3.0 * dpf(730.0))
+
+
+def test_another_device_s_wavelengths_round_trip() -> None:
+    from mufuse.fnirs.mbll import concentrations, intensities
+
+    pair = (760.0, 850.0)
+    hbo, hbr = np.array([0.0, 1.5, -0.4]), np.array([0.0, -0.6, 0.2])
+    i760, i850 = intensities(hbo, hbr, 1.0, 2.0, 3.5, wavelengths=pair)
+    od760, od850 = -np.log10(i760 / 1.0), -np.log10(i850 / 2.0)
+    back_o, back_r = concentrations(od760, od850, 3.5, wavelengths=pair)
+    np.testing.assert_allclose(back_o, hbo, atol=1e-9)
+    np.testing.assert_allclose(back_r, hbr, atol=1e-9)
+    # at 760 nm deoxygenated haemoglobin absorbs more than oxygenated (Prahl)
+    from mufuse.fnirs.mbll import EPSILON
+
+    assert EPSILON[760.0][1] > EPSILON[760.0][0]
