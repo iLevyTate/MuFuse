@@ -16,6 +16,7 @@ from mufuse import paths
 from mufuse.acquisition.types import StreamKind
 from mufuse.datasets import registry
 from mufuse.datasets.fetch import ChecksumError, fetch, installed
+from mufuse.datasets.heroic import load_heroic, sessions, subject_of
 from mufuse.datasets.ravi import EEG_FILES, NO_MOTION, device_clock, load_ravi
 from mufuse.features.engine import extract
 
@@ -38,6 +39,9 @@ def _zip_with(name: str, data: bytes) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr(name, data)
+        z.writestr("__MACOSX/folder/._readme.md", b"mac")
+        z.writestr("folder/.DS_Store", b"mac")
+        z.writestr("../outside.txt", b"never")
     return buf.getvalue()
 
 
@@ -58,6 +62,9 @@ def test_fetch_checks_the_checksum_and_unpacks(home: Path) -> None:
 
     folder = fetch(d, download=download)
     assert (folder / "folder" / "readme.md").read_bytes() == b"hello"
+    assert not (folder / "__MACOSX").exists()
+    assert not (folder / "folder" / ".DS_Store").exists()
+    assert not (folder.parent / "outside.txt").exists()
     assert installed(d)
     assert json.loads((folder / "SOURCE.json").read_text())["licence"] == "CC0"
     assert fetch(d, download=lambda u, t: pytest.fail("fetched twice")) == folder
@@ -153,3 +160,39 @@ def test_without_motion_data_spectra_need_the_explicit_allowance(tmp_path: Path)
     assert not any(fr.values.get("alpha_share") is not None for fr in extract(session))
     allowed = extract(session, ignore=NO_MOTION)
     assert any(fr.values.get("alpha_share") is not None for fr in allowed)
+
+
+def _heroic_folder(root: Path) -> Path:
+    folder = root / "sub003" / "in_lab" / "20240114-114110_RemoteStudy_Participant"
+    folder.mkdir(parents=True)
+    noise = np.random.default_rng(2).normal(0.0, 4.0, size=(256 * 30, 4))
+    lines = ["timestamps,TP9,AF7,AF8,TP10,marker"]
+    for i in range(256 * 30):
+        t = 1_705_250_476.0 + (i // 12) * 0.047
+        second = i / 256
+        mark = 0
+        if i % 256 == 0 and 5 <= second < 15:
+            mark = 3
+        elif i % 256 == 0 and 15 <= second < 25:
+            mark = 4
+        x = noise[i]
+        lines.append(f"{t:.3f},{x[0]:.3f},{x[1]:.3f},{x[2]:.3f},{x[3]:.3f},{mark}")
+    (folder / "EEG.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return folder
+
+
+def test_heroic_marks_become_eyes_closed_and_open_blocks(tmp_path: Path) -> None:
+    folder = _heroic_folder(tmp_path)
+    assert sessions(tmp_path) == [folder]
+    assert subject_of(folder) == "sub003"
+    session = load_heroic(folder)
+    ts, data = session.streams[StreamKind.EEG]
+    assert data.shape == (256 * 30, 8)
+    assert np.all(np.diff(ts) > 0)
+    found = [(m.kind, m.label, round(m.t - float(ts[0]))) for m in session.markers]
+    assert found == [
+        ("block_start", "eyes_closed_rest", 5),
+        ("block_end", "eyes_closed_rest", 15),
+        ("block_start", "eyes_open_rest", 15),
+        ("block_end", "eyes_open_rest", 25),
+    ]

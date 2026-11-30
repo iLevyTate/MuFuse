@@ -75,6 +75,9 @@ IX: fNIRS stays Experimental; cross-person models are not trusted for the person
 
 ## Open questions
 
+- The ear sensors show the eyes-closed rise far better than the forehead on other people's
+  headbands. Once issue #12 is fixed, Try it's eyes round could read them; until then it may not.
+
 - UNIVERSE's companion code has no licence: read its paper, write our own loader.
 - Lee and Ahn's labels are cue beeps, not movement onsets (research R12): the detector is trained
   on windows around cues and checked on the wearer's own labelled session.
@@ -84,8 +87,13 @@ IX: fNIRS stays Experimental; cross-person models are not trusted for the person
 ## Done
 
 - [x] design note (this file)
-- [ ] a datasets layer
+- [x] a datasets layer: registry, checked fetch (Mac junk and paths outside the folder skipped),
+  `mufuse datasets list/fetch`, importers for Ravi (`ravi.py`, put on the device clock) and HEROIC
+  (`heroic.py`); `extract(..., ignore=NO_MOTION)` lets files without motion data be measured
 - [ ] b artefact detector and cleaned delta/gamma
-- [ ] c rhythm checks
+- [x] c rhythm checks: `scripts/datasets/rhythm_check.py`,
+  `docs/research/2026-11-30-rhythm-check.md`. Found: at the forehead, eyes closed raises alpha
+  x1.1 for the median of 14 people (the pair rose in 18 of 63 sessions), x2.3 behind the ears. The
+  alpha note no longer calls it reliable; Try it sets that expectation (app, with 015m)
 - [ ] d blood oxygen on ds007554 and live
 - [ ] e workload interpreter in shadow mode

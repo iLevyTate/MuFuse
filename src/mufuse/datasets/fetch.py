@@ -75,7 +75,8 @@ def fetch(
         with zipfile.ZipFile(archive) as z:
             for info in z.infolist():
                 dest = (folder / info.filename).resolve()
-                if info.is_dir() or not dest.is_relative_to(root):
+                junk = info.filename.startswith("__MACOSX/") or info.filename.endswith(".DS_Store")
+                if info.is_dir() or junk or not dest.is_relative_to(root):
                     continue
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(z.read(info))
