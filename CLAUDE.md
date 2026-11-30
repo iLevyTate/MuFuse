@@ -77,6 +77,13 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `exercises/` — feature 009: `breathe.py` (paced-breathing guide, per-phase beat-interval swing as
   the primary measure, RMSSD experimental), `library.py` + `scripts/*.toml` (exercise scripts);
   the simulator's `Wearer.rsa` puts breathing into the pulse.
+- `security/` + `paths.py` — feature 015 stage 1: `paths.py` names every folder (data, recordings,
+  models, state, logs, config); `keystore.py` (the data key in the OS credential store via `keyring`;
+  tests use `MemoryBackend`, set in `tests/conftest.py`), `vault.py` (AES-256-GCM seal/open, keyed
+  fingerprint), `forget.py` (Delete everything: folders, then the key), `export.py` (plain CSV + raw
+  samples). The store seals every personal column (ids, times, fixed codes stay plain; old databases
+  are sealed once, `user_version` 2); `serve` records sealed sessions into the data folder (rig
+  commands still write plain); `load_session` reads both.
 - `cli.py` — `devices / stream / record / inspect / features / serve / chat / timeline / journal /
   calendar / review / interpreters / breathe / exercise / quality / fnirs`; `banner.py` — header
   shown only on a TTY.

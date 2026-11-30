@@ -55,9 +55,10 @@ its notes in `research_notes/Brain monitor UI UX research/`. Screens (simulated 
    log folders (`serve.json`, run logs), and the key in the credential store, then lists what was
    removed. Downloaded models are kept unless the person ticks "models too" (they hold no personal
    data). Deleting the key is what makes stray copies unreadable.
-6. **Export** writes plain CSV (features per second, check-ins, marks, observations) and the raw
-   samples (`.f64` with the manifest) to a folder the person picks, after saying it will not be
-   encrypted. Free in every build; never a paywall.
+6. **Export** (`mufuse export DEST`) writes plain CSV (sessions, check-ins, marks, observations,
+   journal, context) and every recording as raw samples (`.f64`, JSONL and the manifest, rig
+   format 1) to a folder the person picks, after saying it will not be encrypted. Features per
+   second are remade from the exported recordings with `mufuse features`. Free in every build.
 7. **New Windows profile, new key.** First run says plainly that data is tied to this Windows
    account and cannot be read elsewhere. No key backup in this feature.
 8. Dependencies: `cryptography` (AESGCM) and `keyring`, both in the base install.
@@ -242,7 +243,8 @@ map; built in stages.
 
 - [x] research report and the five screens (approved 2026-11-29)
 - [x] design note (this file)
-- [ ] stage 1: data home, encryption, Delete everything, export
+- [x] stage 1: data home, encryption, Delete everything, export (`paths.py`, `security/`, sealed
+  store and recordings, `mufuse forget --all`, the `forget` command, `mufuse export`)
 - [ ] stage 2: monitor stream and window (Live, Fit, Look back)
 - [ ] stage 3: knowledge base, Learn, Try it
 - [ ] stage 4: local chat and model bench
