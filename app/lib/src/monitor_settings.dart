@@ -116,7 +116,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       key: const Key('settings-sheet'),
       color: const Color(0xFF1F1C18),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: hairline)),
-      elevation: 12,
+      elevation: 2,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(22, 14, 10, 4),

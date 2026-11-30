@@ -108,12 +108,14 @@ class NoteView extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Flexible(child: Cap('Learn · ${seriesLine(note)}')),
+              const Cap('Learn'),
               const SizedBox(width: 10),
               Tier(note.tier, kind: tierKind(note.tier)),
             ]),
             const SizedBox(height: 10),
             Text(note.title, key: const Key('note-title'), style: const TextStyle(fontSize: 27, letterSpacing: -.3, height: 1.25)),
+            const SizedBox(height: 4),
+            Text('explains ${seriesLine(note)}', style: const TextStyle(fontFamily: mono, fontSize: 11, color: caption)),
             const SizedBox(height: 14),
             for (final p in note.paragraphs) ...[
               ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: Text(p, style: bodyText.copyWith(fontSize: 14.5))),

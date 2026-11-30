@@ -112,7 +112,7 @@ class _MonitorViewState extends State<MonitorView> {
             Positioned.fill(
               child: GestureDetector(
                 onTap: () => setState(() => _settings = false),
-                child: const ColoredBox(color: Color(0x66000000)),
+                child: const ColoredBox(color: Color(0x8C0E0C0A)),
               ),
             ),
             Positioned(

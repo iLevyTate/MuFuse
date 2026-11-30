@@ -253,7 +253,7 @@ class _TryItPageState extends State<TryItPage> {
         final round = 'Round ${b ~/ 2 + 1} of ${run!.blocks.length ~/ 2}. ';
         return run.blocks[b].kind == 'closed' ? (round, 'Close your eyes', ' and rest.') : (round, 'Eyes open', ', look at the screen.');
       case (Experiment.eyes, TryStep.see):
-        return ('', eyesSummary(roundsOf(run!)), '');
+        return ('What ', 'alpha share', ' did, round by round.');
       case (Experiment.tour, TryStep.predict):
         return ('Which will show most on the ', 'forehead signal', '?');
       case (Experiment.tour, TryStep.doIt):
@@ -395,8 +395,9 @@ class _TryItPageState extends State<TryItPage> {
               : Text.rich(
                   TextSpan(children: [
                     const TextSpan(text: 'you guessed: '),
-                    TextSpan(text: '$guess with eyes closed', style: const TextStyle(color: ink)),
+                    TextSpan(text: guess, style: const TextStyle(color: ink)),
                   ]),
+                  maxLines: 1,
                   style: const TextStyle(fontSize: 11.5, color: caption),
                 ),
         ),
@@ -408,6 +409,12 @@ class _TryItPageState extends State<TryItPage> {
             painter: RoundsPainter(run: run, now: _now, running: _step == TryStep.doIt),
           ),
         ),
+        if (_step != TryStep.doIt) ...[
+          const SizedBox(height: 12),
+          Text(eyesSummary(roundsOf(run)), key: const Key('eyes-summary'), style: const TextStyle(fontSize: 15, color: ink)),
+          const SizedBox(height: 4),
+          const Text('Each bar is the mean of its block’s seconds; a block with fewer than 10 has no reading.', style: smallCaption),
+        ],
       ]),
     );
   }
@@ -701,7 +708,7 @@ class RoundsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rounds = run.blocks.length ~/ 2;
     final base = size.height - 30;
-    final maxH = math.max(10.0, base - 22);
+    final maxH = math.min(150.0, math.max(10.0, base - 22));
     canvas.drawLine(Offset(0, base), Offset(size.width, base), stroke(paper(.1), 1));
     final slot = size.width / rounds;
     final bw = math.min(56.0, slot / 2 - 12);

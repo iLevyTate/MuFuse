@@ -7,110 +7,13 @@ import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
 import 'package:mufuse_strip/src/monitor_try.dart';
-import 'package:mufuse_strip/src/monitor_view.dart';
-import 'package:mufuse_strip/src/theme.dart';
 
 import 'examples.dart';
 import 'fonts.dart';
 import 'monitor_fixture.dart';
+import 'monitor_rig.dart';
 
 const sizes = [Size(1280, 830), Size(1024, 768)];
-
-/// What the window asked for.
-class Asked {
-  var chimes = 0, finished = 0, shown = 0, forgets = 0, fetches = 0, exports = 0;
-  final tones = <bool>[];
-  final watching = <bool>[];
-  final used = <String>[];
-}
-
-/// The window, its state changed from the test as the engine would change it.
-class Rig {
-  Rig(MonitorState s, {bool firstRun = false}) : state = ValueNotifier(s), firstRun = ValueNotifier(firstRun);
-  final ValueNotifier<MonitorState> state;
-  final ValueNotifier<bool> firstRun;
-  final asked = Asked();
-  String? exportError;
-
-  MonitorActions get actions => MonitorActions(
-        chime: () async {
-          asked.chimes++;
-          return null;
-        },
-        setTone: (on) async {
-          asked.tones.add(on);
-          state.value = state.value.copyWith(tone: on);
-          return null;
-        },
-        watchModel: asked.watching.add,
-        fetchModel: ({bool small = false}) async {
-          asked.fetches++;
-          return null;
-        },
-        useModel: (file) async {
-          asked.used.add(file);
-          return null;
-        },
-        export: () async {
-          asked.exports++;
-          return (exportError, exportError == null ? r'C:\Users\a\Documents\MuFuse export 2026-11-29 12-00' : null);
-        },
-        forget: () async {
-          asked.forgets++;
-          state.value = state.value.copyWith(forgetting: true);
-          return null;
-        },
-        finishFirstRun: () {
-          asked.finished++;
-          firstRun.value = false;
-        },
-        showFirstRun: () {
-          asked.shown++;
-          firstRun.value = true;
-        },
-      );
-
-  Future<void> pump(WidgetTester tester, {MonitorTab tab = MonitorTab.live, Size size = const Size(1280, 830), Key? boundary}) async {
-    tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final actions = this.actions;
-    await tester.pumpWidget(MaterialApp(
-      theme: stripTheme(),
-      home: RepaintBoundary(
-        key: boundary,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: firstRun,
-          builder: (_, first, _) => ValueListenableBuilder<MonitorState>(
-            valueListenable: state,
-            builder: (_, s, _) => MonitorView(
-              state: s,
-              engineRunning: true,
-              tab: tab,
-              onMark: (_) async => null,
-              actions: actions,
-              firstRun: first,
-            ),
-          ),
-        ),
-      ),
-    ));
-    await tester.pump();
-  }
-
-  /// One second more, at `t`.
-  Future<void> second(WidgetTester tester, double t, {double? alpha = .3, double? bpm = 64, Map<String, String>? contact}) async {
-    state.value = tick(state.value, t, alpha: alpha, bpm: bpm, contact: contact);
-    await tester.pump();
-  }
-}
-
-/// The alpha share of each block of the eyes run: open .20, closed .40, round 3 closed without a reading.
-double? eyesAlpha(int k) {
-  final block = (k - 1) ~/ 20;
-  if (block == 5 && k > 100 + 5) return null; // only 5 seconds of round 3's closed block read
-  return block.isEven ? .2 : .4;
-}
 
 RoundsPainter rounds(WidgetTester tester) => tester.widget<CustomPaint>(find.byKey(const Key('rounds'))).painter! as RoundsPainter;
 
@@ -181,7 +84,8 @@ void main() {
       expect(rig.asked.chimes, 6); // the end of each 20 s block
       final run = rounds(tester).run;
       expect([for (var i = 0; i < 6; i++) run.mean(i)], [closeTo(.2, 1e-9), closeTo(.4, 1e-9), closeTo(.2, 1e-9), closeTo(.4, 1e-9), closeTo(.2, 1e-9), isNull]);
-      expect(headline(tester), 'Alpha share was higher with eyes closed in 2 of 2 rounds with a reading.');
+      expect(headline(tester), 'What alpha share did, round by round.');
+      expect(tester.widget<Text>(find.byKey(const Key('eyes-summary'))).data, 'Alpha share was higher with eyes closed in 2 of 2 rounds with a reading.');
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('What else could explain it ›'));
       await tester.pump();

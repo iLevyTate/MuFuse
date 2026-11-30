@@ -21,5 +21,25 @@ Future<void> loadFonts() async {
     }
     await loader.load();
   }
+  await _loadIcons();
   _loaded = true;
+}
+
+/// The Material icons (the gear, a close cross) from the Flutter SDK, when it can be found, so
+/// screenshots show them instead of boxes. Layout does not depend on it.
+Future<void> _loadIcons() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final candidates = [
+    if (root != null) '$root/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+    // flutter_tester sits in bin/cache/artifacts/engine/<platform>/
+    '${File(Platform.resolvedExecutable).parent.parent.parent.path}/material_fonts/materialicons-regular.otf',
+  ];
+  for (final path in candidates) {
+    final file = File(path);
+    if (file.existsSync()) {
+      final loader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      await loader.load();
+      return;
+    }
+  }
 }
