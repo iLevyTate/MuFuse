@@ -64,6 +64,18 @@ def _close_stores(monkeypatch: pytest.MonkeyPatch):
         store.close()
 
 
+@pytest.fixture(autouse=True)
+def _memory_key():
+    """Every test gets its own in-memory data key; the real credential store is never touched."""
+    from mufuse.security import keystore, vault
+
+    previous = keystore.use_backend(keystore.MemoryBackend())
+    vault.reset_default()
+    yield
+    keystore.use_backend(previous)
+    vault.reset_default()
+
+
 # Signal quality helpers ------------------------------------------------------------------------
 
 QUICK = Wearer(connect_s=0.0, first_data_s=0.0, scan_s=0.0, stop_s=0.0)  # data from second 0

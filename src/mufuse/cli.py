@@ -595,7 +595,9 @@ def serve(
     device: DeviceOpt = None,
     preset: PresetOpt = DEFAULT_PRESET,
     play: PlayOpt = None,
-    out: Annotated[Path, typer.Option(help="Recordings folder")] = Path("recordings"),
+    out: Annotated[
+        Path | None, typer.Option(help="Recordings folder; default: MuFuse's data folder")
+    ] = None,
     record: Annotated[bool, typer.Option(help="Record the session while serving")] = True,
     duration: DurationOpt = None,
     hotkey: Annotated[
@@ -608,6 +610,8 @@ def serve(
     from mufuse.companion.hotkey import Hotkey, parse
     from mufuse.companion.serve import Engine, Server
     from mufuse.companion.store import Store
+    from mufuse.paths import recordings_home
+    from mufuse.security.vault import default_vault
 
     try:
         combo = None if hotkey.strip().lower() == "none" else parse(hotkey)
@@ -616,7 +620,14 @@ def serve(
         raise typer.Exit(EXIT_BAD_ARGS) from exc
     factory, _ = _source_factory(source, device, preset, play)
     store = Store()
-    engine = Engine(factory, store, time.time, np.random.default_rng(), out=out if record else None)
+    engine = Engine(
+        factory,
+        store,
+        time.time,
+        np.random.default_rng(),
+        out=(out or recordings_home()) if record else None,
+        vault=default_vault() if record else None,  # app sessions are sealed (015 decision 3)
+    )
     try:
         engine.start()
     except SourceError as exc:
@@ -654,8 +665,66 @@ def serve(
         store.close()
         with contextlib.suppress(OSError):
             info.unlink()
-        if engine.writer is not None:
+        if engine.writer is not None and not engine.forget_requested:
             console.print(f"Saved session: {engine.writer.session_dir}", markup=False)
+    if engine.forget_requested:
+        _forget_and_report(keep_models=True)
+
+
+def _forget_and_report(*, keep_models: bool) -> None:
+    from mufuse.security.forget import forget_all
+
+    for path in forget_all(keep_models=keep_models):
+        console.print(f"removed {path}", markup=False, highlight=False)
+    console.print("Everything MuFuse kept on this computer is gone.", markup=False)
+
+
+@app.command()
+def export(
+    dest: Annotated[Path, typer.Argument(help="Folder to write into (made if missing)")],
+) -> None:
+    """Copy everything out in plain form: tables as CSV, recordings as raw samples."""
+    from mufuse.companion.store import Store
+    from mufuse.paths import recordings_home
+    from mufuse.security.export import export_all
+
+    console.print("These files are not encrypted: keep them somewhere private.", markup=False)
+    store = Store()
+    try:
+        written = export_all(dest, store, recordings_home())
+    finally:
+        store.close()
+    for path in written:
+        console.print(str(path), markup=False, highlight=False)
+
+
+@app.command()
+def forget(
+    everything: Annotated[
+        bool, typer.Option("--all", help="Everything MuFuse keeps on this computer")
+    ] = False,
+    models: Annotated[bool, typer.Option(help="Downloaded models too")] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask first")] = False,
+) -> None:
+    """Delete everything: recordings, check-ins, journal, chat, settings, logs and the key."""
+    from mufuse.security import forget as forgetting
+
+    if not everything:
+        console.print("Say --all: MuFuse deletes everything at once.", markup=False)
+        raise typer.Exit(EXIT_BAD_ARGS)
+    if forgetting.engine_running():
+        console.print(
+            "The engine is running: close the desk strip (or stop mufuse serve) and try again,"
+            " or use Delete everything in the app.",
+            markup=False,
+        )
+        raise typer.Exit(EXIT_BAD_ARGS)
+    if not yes and not typer.confirm(
+        "Delete every recording, check-in, note, chat, setting and log, and the key that"
+        " encrypts them? This cannot be undone."
+    ):
+        raise typer.Exit(0)
+    _forget_and_report(keep_models=not models)
 
 
 def _serve_loop(
@@ -671,6 +740,8 @@ def _serve_loop(
     started, last = clock(), -math.inf
     with _stop_on_ctrl_c() as stop:
         while not stop.is_set() and (duration is None or clock() - started < duration):
+            if engine.forget_requested:
+                break
             engine.step()
             now = clock()
             if now - last >= STATUS_EVERY_S:

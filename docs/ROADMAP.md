@@ -32,7 +32,7 @@ built on this one; that split is not made yet.
 **Open hardware issue (2026-11-26):** the ear sensors (TP9, TP10) do not hold contact reliably. 001's P0 and H8 checks each passed once on 2026-11-27 after cleaning, but the contact is fragile, so 002 and 003 must work on the forehead sensors alone. See `docs/KNOWN-ISSUES.md`.
 
 ## Phase 1: App (Flutter, desktop + phone)
-010 Dart Athena BLE decoder (matches the Python golden decode) · 011 Dart feature port (matches golden features) · 012 ONNX interpreters · 013 sherpa_onnx speech + on-device LLM · 014 app UX (connect, contact view, timeline, journal; the desk strip and chat arrive earlier, in 005 and 007, on top of the Python engine)
+010 Dart Athena BLE decoder (matches the Python golden decode) · 011 Dart feature port (matches golden features) · 012 ONNX interpreters · 013 sherpa_onnx speech + on-device LLM · 014 app UX (connect, contact view, timeline, journal; the desk strip and chat arrive earlier, in 005 and 007, on top of the Python engine) · 015 brain monitor on the Python engine: live view, Learn, Try it, Look back, local llama.cpp chat, encryption and Delete everything, Windows installer (`specs/015-brain-monitor/`)
 
 ## Phase 2: Phone as hub + wearables
 015 Phone-as-hub (Muse BLE + ring HID + bone-conduction audio) · 016 self-experiment engine (n-of-1 trials) · 017 context fusion · 018 CBT/ACT thought-work templates (scripted states, LLM fills the conversation)
