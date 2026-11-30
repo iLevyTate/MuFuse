@@ -232,3 +232,4 @@ data/
 *.parquet
 !tests/data/
 !tests/data/**
+.venv-pack/
