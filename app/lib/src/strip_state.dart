@@ -5,12 +5,13 @@
 enum Quality { waiting, good, fair, poor }
 
 class CheckinView {
-  const CheckinView({required this.id, required this.question, required this.answers, required this.source});
+  const CheckinView({required this.id, required this.question, required this.answers, required this.source, this.prompt});
 
   final int id;
   final String question;
   final List<String> answers;
   final String source;
+  final String? prompt; // a shift check-in's change prompt (015 decision 29), shown as sent
 }
 
 /// What happened when, on the engine clock: the horizon draws these (005d decision 5).
@@ -71,6 +72,7 @@ class StripState {
     this.ended = false,
     this.chat = const [],
     this.cloud = false,
+    this.tone = true,
     this.values = const {},
     this.z = const {},
     this.words = const {},
@@ -92,6 +94,7 @@ class StripState {
   final bool ended;
   final List<ChatLine> chat;
   final bool cloud; // whether the cloud model is switched on
+  final bool tone; // the soft tone with a change prompt (on by default)
   final Map<String, double?> values; // the last feature frame, in each measure's own unit
   final Map<String, double?> z; // against the wearer's baseline; null while it forms
   final Map<String, String?> words; // the engine's word for each z (describe.word)
@@ -160,6 +163,7 @@ class StripState {
     bool? ended,
     List<ChatLine>? chat,
     bool? cloud,
+    bool? tone,
     Map<String, double?>? values,
     Map<String, double?>? z,
     Map<String, String?>? words,
@@ -181,6 +185,7 @@ class StripState {
         ended: ended ?? this.ended,
         chat: chat ?? this.chat,
         cloud: cloud ?? this.cloud,
+        tone: tone ?? this.tone,
         values: values ?? this.values,
         z: z ?? this.z,
         words: words ?? this.words,
@@ -207,6 +212,7 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
         device: m['device'] as String?,
         question: (m['question'] as String?) ?? s.question,
         cloud: m['cloud'] is bool ? m['cloud'] as bool : s.cloud,
+        tone: m['tone'] is bool ? m['tone'] as bool : s.tone,
       );
     case 'status':
       final sensors = <String, String>{};
@@ -239,6 +245,7 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
               question: (m['question'] as String?) ?? s.question,
               answers: [for (final a in (m['answers'] as List? ?? const [])) '$a'],
               source: (m['source'] as String?) ?? '',
+              prompt: m['prompt'] as String?,
             ),
           );
     case 'features':

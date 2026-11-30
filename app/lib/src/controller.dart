@@ -119,6 +119,16 @@ class StripController extends ChangeNotifier {
     return error;
   }
 
+  /// Switch the soft tone with change prompts on or off; the switch shows what the engine confirmed.
+  Future<String?> setTone(bool on) async {
+    final (error, reply) = await _command({'type': 'tone', 'on': on});
+    if (error == null && reply['tone'] is bool) {
+      state = state.copyWith(tone: reply['tone'] as bool);
+      notifyListeners();
+    }
+    return error;
+  }
+
   Future<String?> checkIn() => send({'type': 'checkin'});
   /// Mark a moment; once the engine took it, it shows on the horizon at the engine's time.
   Future<String?> mark() async {

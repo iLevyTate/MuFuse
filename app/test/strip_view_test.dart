@@ -37,6 +37,15 @@ class CloudLink extends FakeLink {
   }
 }
 
+/// An engine that confirms the tone switch the way `mufuse serve` does.
+class ToneLink extends FakeLink {
+  @override
+  Future<Map<String, dynamic>> command(Map<String, Object?> body) async {
+    sent.add(body);
+    return {'v': 1, 'type': 'ok', if (body['type'] == 'tone') 'tone': body['on']};
+  }
+}
+
 Widget host(StripController c) => MaterialApp(
       home: Scaffold(
         body: ListenableBuilder(
@@ -53,6 +62,7 @@ Widget host(StripController c) => MaterialApp(
             onChat: c.toggleChat,
             onAsk: c.ask,
             onCloud: c.setCloud,
+            onTone: c.setTone,
           ),
         ),
       ),
@@ -136,6 +146,44 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull); // no "bottom overflowed"
     expect(tester.getRect(find.byKey(const Key('ask'))).bottom, lessThanOrEqualTo(251));
+    c.dispose();
+    await link.messages.close();
+    await tester.pump();
+  });
+
+  testWidgets('a shift check-in shows its prompt above the question, with the tone switch', (tester) async {
+    final link = ToneLink();
+    final c = StripController(
+      find: () async => const ServeInfo(port: 1, token: 't', version: 1),
+      connect: (_) => link,
+    );
+    unawaited(c.run());
+    await tester.pumpWidget(host(c));
+    const prompt = "Alpha has been higher than your last half hour for the last 15 seconds. What's going on?";
+    link.messages
+      ..add(example('hello'))
+      ..add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}})
+      ..add({...example('checkin'), 'source': 'shift', 'prompt': prompt});
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(prompt), findsOneWidget);
+    final question = example('checkin')['question'] as String;
+    expect(tester.getRect(find.text(prompt)).bottom, lessThanOrEqualTo(tester.getRect(find.text(question)).top));
+    expect(find.byType(OutlinedButton), findsNWidgets((example('checkin')['answers'] as List).length)); // the answers as before
+    final tone = find.byKey(const Key('tone-switch'));
+    expect(tester.widget<Switch>(tone).value, isTrue); // from hello
+    await tester.tap(tone);
+    await tester.pump();
+    await tester.pump();
+    expect(link.sent.last, {'type': 'tone', 'on': false});
+    expect(tester.widget<Switch>(tone).value, isFalse);
+    expect(tester.takeException(), isNull);
+
+    link.messages.add({...example('checkin'), 'id': 2}); // a random one: no prompt, no switch
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(prompt), findsNothing);
+    expect(find.byKey(const Key('tone-switch')), findsNothing);
     c.dispose();
     await link.messages.close();
     await tester.pump();

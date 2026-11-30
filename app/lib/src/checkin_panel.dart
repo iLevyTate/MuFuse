@@ -8,10 +8,12 @@ import 'theme.dart';
 const ownWords = 'own words';
 
 class CheckinPanel extends StatefulWidget {
-  const CheckinPanel({super.key, required this.checkin, required this.onAnswer});
+  const CheckinPanel({super.key, required this.checkin, required this.onAnswer, this.tone = true, this.onTone});
 
   final CheckinView checkin;
   final void Function(int id, String answer, String? text) onAnswer;
+  final bool tone; // the soft tone that comes with a change prompt
+  final void Function(bool on)? onTone;
 
   @override
   State<CheckinPanel> createState() => _CheckinPanelState();
@@ -40,6 +42,27 @@ class _CheckinPanelState extends State<CheckinPanel> {
       key: const Key('checkin'),
       padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        if (c.prompt != null) ...[
+          // The change prompt (015 decision 29): what moved, as the engine said it, then the question.
+          Row(children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(color: phosphorAmber, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(c.prompt!, key: const Key('prompt'), style: const TextStyle(color: Color(0xFFCDC5B6), fontSize: 14, height: 1.4)),
+            ),
+            const SizedBox(width: 12),
+            const Text('tone', style: TextStyle(fontFamily: mono, fontSize: 11, color: caption)),
+            Transform.scale(
+              scale: 0.7,
+              child: Switch(key: const Key('tone-switch'), value: widget.tone, onChanged: widget.onTone),
+            ),
+          ]),
+          const SizedBox(height: 8),
+        ],
         Text(c.question, style: const TextStyle(color: ink, fontSize: 20, letterSpacing: -0.2)),
         const SizedBox(height: 14),
         Wrap(spacing: 8, runSpacing: 8, children: [

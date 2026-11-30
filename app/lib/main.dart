@@ -71,6 +71,7 @@ class StripApp extends StatelessWidget {
               onChat: controller.toggleChat,
               onAsk: controller.ask,
               onCloud: controller.setCloud,
+              onTone: controller.setTone,
               onMonitor: onMonitor,
             ),
           ),
