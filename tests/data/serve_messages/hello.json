@@ -17,5 +17,6 @@
   "nothing much",
   "own words"
  ],
- "cloud": false
+ "cloud": false,
+ "tone": true
 }

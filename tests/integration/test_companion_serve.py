@@ -23,6 +23,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "data" / "serve_messages"
 RESTING = replace(QUICK, resting=True)
 # Need minutes of baseline, or the monitor window (015): checked in their own tests.
 RARE = {"observation", "insight", "monitor_raw", "monitor_second", "lookback"}
+REPLIES = {"notes", "patterns", "model", "export"}  # command replies: test_serve_settings.py
 
 
 class Caught:
@@ -204,7 +205,7 @@ def test_every_message_has_the_shape_of_its_stored_example(tmp_path: Path) -> No
     seen = {m["type"]: m for m in caught.drain()}
     for path in sorted(EXAMPLES.glob("*.json")):
         example = json.loads(path.read_text(encoding="utf-8"))
-        if example["type"] in RARE:
+        if example["type"] in RARE | REPLIES:
             continue  # checked where they can happen: tests/integration/test_observe_serve.py
         assert example["type"] in seen, path.name
         _same_shape(seen[example["type"]], example)

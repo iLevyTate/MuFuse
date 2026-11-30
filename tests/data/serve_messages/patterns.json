@@ -1,0 +1,18 @@
+{
+ "v": 1,
+ "type": "patterns",
+ "t": 1700000100.0,
+ "patterns": [
+  {
+   "when": "after blink rate higher",
+   "answer": "worry",
+   "hits": 3,
+   "n": 5,
+   "share": 0.6,
+   "base": 0.2,
+   "effect_pts": 40.0,
+   "label": "hypothesis"
+  }
+ ],
+ "random_answered": 23
+}
