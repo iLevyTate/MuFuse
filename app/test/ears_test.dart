@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_charts.dart';
 import 'package:mufuse_strip/src/monitor_head.dart';
+import 'package:mufuse_strip/src/monitor_renders.dart';
 import 'package:mufuse_strip/src/monitor_live.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_try.dart';
@@ -20,7 +21,7 @@ import 'monitor_rig.dart';
 const allGood = {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'good'};
 
 Map<String, SensorMark> marks(WidgetTester tester) => {
-      for (final m in (tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as HeadPainter).sensors) m.name: m,
+      for (final m in (tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter).sensors) m.name: m,
     };
 
 String word(WidgetTester tester, String sensor) => tester.widget<Text>(find.byKey(Key('word-$sensor'))).data!;
@@ -47,7 +48,7 @@ void main() {
     expect((m['TP9']!.dashed, m['TP9']!.word, m['TP9']!.colour), (true, 'not clean yet', fairAmber));
     expect(word(tester, 'TP9'), 'not clean yet');
     expect(find.text('raw only'), findsNothing);
-    expect((tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as HeadPainter).note, headNote);
+    expect((tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter).note, headNote);
   });
 
   testWidgets('Brain rhythms: the forehead first; behind the ears on the switch, against their own usual', (tester) async {

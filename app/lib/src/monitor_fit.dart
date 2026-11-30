@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'monitor_charts.dart';
 import 'monitor_head.dart';
+import 'monitor_renders.dart';
 import 'monitor_paint.dart';
 import 'monitor_parts.dart';
 import 'monitor_state.dart';
@@ -67,17 +68,11 @@ class FitPage extends StatelessWidget {
           Expanded(
             child: MCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                CardHead('Where the sensors sit · from above', trailing: note('shape · word · colour per sensor')),
+                CardHead('Where the sensors sit', trailing: note('shape · word · colour per sensor')),
                 Expanded(
-                  child: CustomPaint(
-                    key: const Key('head'),
-                    size: Size.infinite,
-                    painter: HeadPainter(
-                      sensors: SensorMark.all(state.contact, counts: state.counts, word: fitWord),
-                      labels: HeadLabels.leaders,
-                      lit: pulse,
-                      note: 'nose at the top · ◆ light · ▢ light detectors · dashed ring: not clean yet',
-                    ),
+                  child: FitHead(
+                    marks: SensorMark.all(state.contact, counts: state.counts, word: fitWord),
+                    lit: pulse,
                   ),
                 ),
               ]),
@@ -387,4 +382,32 @@ class _ProgressPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ProgressPainter old) => old.progress != progress;
+}
+
+const fitHeadNote = 'Dashed ring: not clean yet · turn the head to see each sensor';
+
+/// Fit's head (020): the owner's renders, from above by default, turned with Front, Left, Back and
+/// Right so each sensor can be seen where it sits; the live marks are drawn on top.
+class FitHead extends StatefulWidget {
+  const FitHead({super.key, required this.marks, required this.lit});
+  final List<SensorMark> marks;
+  final bool lit;
+
+  @override
+  State<FitHead> createState() => _FitHeadState();
+}
+
+class _FitHeadState extends State<FitHead> {
+  HeadView _view = HeadView.top;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: HeadRender(view: _view, paintKey: const Key('head'), marks: widget.marks, lit: widget.lit, note: fitHeadNote),
+        ),
+        const SizedBox(height: 6),
+        HeadViewSwitch(view: _view, onView: (v) => setState(() => _view = v)),
+        const SizedBox(height: 6),
+        const Text(fitHeadNote, textAlign: TextAlign.center, style: smallCaption),
+      ]);
 }
