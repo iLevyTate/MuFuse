@@ -9,17 +9,19 @@ import 'package:flutter/material.dart';
 
 import 'monitor_head.dart';
 import 'monitor_paint.dart';
+import 'monitor_parts.dart';
 import 'theme.dart';
 
 enum HeadView { top, front, left, back, right }
 
 class RenderSpec {
-  const RenderSpec(this.asset, this.label, this.sensors, {this.light, this.reach = const {}});
+  const RenderSpec(this.asset, this.label, this.sensors, {this.light, this.reach = const {}, this.scalp});
   final String asset;
   final String label; // the view's name, for the switch under the picture
   final Map<String, Offset> sensors; // sensor -> where it sits, as fractions of the render
   final Offset? light; // the light sensors' pod, when the view shows it
   final Map<String, double> reach; // a longer leader, as a fraction, where a label would sit on the strap
+  final Rect? scalp; // the scalp as an oval (fractions): the map's colour stays on it
 }
 
 // Fractions of each render, cropped square around the head (positions measured on the owner's
@@ -35,6 +37,7 @@ const renderSpecs = <HeadView, RenderSpec>{
       'TP10': Offset(.8301, .7346),
     },
     light: Offset(.5007, .0889),
+    scalp: Rect.fromLTRB(.14, .04, .86, .98),
   ),
   HeadView.front: RenderSpec(
     'assets/renders/band-front.webp',
@@ -73,8 +76,11 @@ class HeadRender extends StatelessWidget {
     this.note = '',
     this.activity,
     this.activityColour = ink,
+    this.band = '',
     this.paintKey,
   });
+
+  final String band; // the rhythm the map shows, named in each sensor's words
 
   final String note; // the caption the screen shows under the picture (kept here for tests)
   final Key? paintKey; // the marks' CustomPaint, for tests (`Key('head')` on Live and Fit)
@@ -116,6 +122,7 @@ class HeadRender extends StatelessWidget {
                   note: note,
                   activity: activity,
                   activityColour: activityColour,
+                  band: band,
                 ),
               ),
             ),
@@ -136,10 +143,12 @@ class RenderMarksPainter extends CustomPainter {
     this.note = '',
     this.activity,
     this.activityColour = ink,
+    this.band = '',
   });
 
   final Map<String, ActivityMark>? activity;
   final Color activityColour;
+  final String band; // the rhythm the map shows, named in each label
 
   final RenderSpec spec;
   final List<SensorMark> marks;
@@ -193,22 +202,35 @@ class RenderMarksPainter extends CustomPainter {
   /// The brain map: at each sensor point a glow whose size follows the rhythm's share there, the
   /// share and the word against the person's usual beside it. Nothing between the points.
   void _map(Canvas canvas, Map<String, ActivityMark> map, Offset Function(Offset) at, double side, double dot) {
+    // each sensor's area in the one colour scale, fading out; the middle of the head stays plain
+    final scalp = spec.scalp;
+    canvas.save();
+    if (scalp != null) {
+      canvas.clipPath(Path()..addOval(Rect.fromPoints(at(scalp.topLeft), at(scalp.bottomRight))));
+    }
+    for (final MapEntry(key: name, value: f) in spec.sensors.entries) {
+      final score = map[name]?.score;
+      if (map[name]?.share == null) continue;
+      final colour = score == null ? mapUsual : mapColour(score);
+      final c = at(f);
+      final r = side * .2;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(colors: [colour.withValues(alpha: .82), colour.withValues(alpha: .45), colour.withValues(alpha: 0)], stops: const [0, .45, 1])
+              .createShader(Rect.fromCircle(center: c, radius: r)),
+      );
+    }
+    canvas.restore();
     for (final MapEntry(key: name, value: f) in spec.sensors.entries) {
       final c = at(f);
       final a = map[name];
       final value = a?.share;
       if (value != null) {
-        final r = side * (.045 + .16 * (value / .5).clamp(0.0, 1.0));
-        canvas.drawCircle(
-          c,
-          r,
-          Paint()
-            ..shader = RadialGradient(colors: [activityColour.withValues(alpha: .62), activityColour.withValues(alpha: 0)])
-                .createShader(Rect.fromCircle(center: c, radius: r)),
-        );
-        canvas.drawCircle(c, dot * .9, fill(activityColour));
+        canvas.drawCircle(c, dot * .8, fill(ink));
       } else {
-        dashedCircle(canvas, c, dot * 1.6, stroke(paper(.35), 1.1));
+        dashedCircle(canvas, c, dot * 1.6, stroke(paper(.45), 1.1));
       }
       if (!labels) continue;
       final left = f.dx < .5;
@@ -217,8 +239,15 @@ class RenderMarksPainter extends CustomPainter {
       final x = end.dx + (left ? -6 : 6);
       final anchor = left ? Anchor.end : Anchor.start;
       drawText(canvas, name, Offset(x, c.dy - 2), const TextStyle(fontFamily: mono, fontSize: 12.5, fontWeight: FontWeight.w500, color: ink), anchor: anchor);
-      final words = value == null ? (a?.why ?? 'no reading') : '${(value * 100).round()}%${a?.word == null ? '' : ' · ${a!.word} usual'}';
-      drawText(canvas, words, Offset(x, c.dy + 14), TextStyle(fontFamily: sans, fontSize: 11.5, color: value == null ? caption : activityColour), anchor: anchor);
+      final colour = value == null ? caption : (a?.score == null ? inkSoft : mapColour(a!.score!));
+      final style = TextStyle(fontFamily: sans, fontSize: 11.5, color: colour);
+      if (value == null) {
+        drawText(canvas, a?.why ?? 'no reading', Offset(x, c.dy + 14), style, anchor: anchor);
+      } else {
+        // two short lines so a label fits beside the head: the share, then the plain word
+        drawText(canvas, '$band ${(value * 100).round()}%', Offset(x, c.dy + 14), style, anchor: anchor);
+        drawText(canvas, mapWords(a?.word).replaceFirst('your usual', 'usual'), Offset(x, c.dy + 28), style, anchor: anchor);
+      }
     }
   }
 
@@ -229,10 +258,55 @@ class RenderMarksPainter extends CustomPainter {
 /// One sensor on the brain map: its share of one rhythm (null without a clean reading), the word
 /// against the person's usual ("above", "within", "below"), and why there is no number.
 class ActivityMark {
-  const ActivityMark({this.share, this.word, this.why});
+  const ActivityMark({this.share, this.word, this.why, this.score});
   final double? share;
   final String? word;
   final String? why;
+  final double? score; // where the share sits against the usual: 0 its middle, ±1 its edges
+}
+
+/// The words for a sensor on the map, plain enough to read without a legend.
+String mapWords(String? word) => switch (word) {
+      'above' => 'higher than your usual',
+      'below' => 'lower than your usual',
+      'within' => 'within your usual',
+      _ => 'learning your usual',
+    };
+
+/// Where `value` sits against `range`: 0 the middle of the usual, ±1 its edges.
+double? usualScore(double? value, (double, double)? range) {
+  if (value == null || range == null) return null;
+  final half = (range.$2 - range.$1) / 2;
+  if (half <= 0) return null;
+  return (value - (range.$1 + half)) / half;
+}
+
+/// The map's scale under the picture: lower, your usual, higher, in the map's colours.
+class MapLegend extends StatelessWidget {
+  const MapLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          width: 220,
+          height: 8,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              gradient: const LinearGradient(colors: [mapLower, mapUsual, mapHigher]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        const SizedBox(
+          width: 260,
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('lower', style: smallCaption),
+            Text('your usual', style: smallCaption),
+            Text('higher', style: smallCaption),
+          ]),
+        ),
+      ]);
 }
 
 /// The view switch under the picture: Above, Front, Left, Back, Right.

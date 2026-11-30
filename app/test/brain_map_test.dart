@@ -57,16 +57,31 @@ void main() {
     expect(p.activity, isNotNull);
     expect(p.activityColour, bandColours['alpha']);
     expect(tester.widget<Text>(find.byKey(const Key('head-note'))).data, mapNote);
-    expect(mapNote, contains('sensor points'));
-    expect(mapNote, contains('not a brain image'));
+    expect(mapNote, contains('4 sensors'));
+    expect(mapNote, contains('not measured'));
+    expect(find.byKey(const Key('map-legend')), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const Key('map-band')), matching: find.text('Theta')));
     await tester.pump();
     expect(_painter(tester).activityColour, bandColours['theta']);
   });
 
-  test('the map uses the rhythm colours, never the status colours', () {
-    for (final c in bandColours.values) {
-      expect([scopeGreen, fairAmber, clipRed], isNot(contains(c)));
+  test('the map uses its own scale, never the status colours', () {
+    for (final score in [-3.0, -1.0, 0.0, 1.0, 3.0]) {
+      expect([scopeGreen, fairAmber, clipRed], isNot(contains(mapColour(score))));
     }
+    expect(mapColour(0), mapUsual);
+    expect(mapColour(-9), mapLower);
+    expect(mapColour(9), mapHigher);
+  });
+
+  test('a sensor reads in plain words, and its place against the usual is a score', () {
+    expect(mapWords('above'), 'higher than your usual');
+    expect(mapWords('below'), 'lower than your usual');
+    expect(mapWords('within'), 'within your usual');
+    expect(mapWords(null), 'learning your usual');
+    expect(usualScore(.25, (.2, .3)), closeTo(0, 1e-9)); // the middle of the usual
+    expect(usualScore(.3, (.2, .3)), closeTo(1, 1e-9)); // its upper edge
+    expect(usualScore(.4, (.2, .3)), closeTo(3, 1e-9)); // well above
+    expect(usualScore(.4, null), isNull);
   });
 }
