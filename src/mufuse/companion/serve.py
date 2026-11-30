@@ -272,6 +272,7 @@ class Engine:
             "installed": None if model is None else model.name,
             "offer": {"name": offer.name, "mb": offer.mb, "licence": offer.licence},
             "own": [p.name for p in own_models(llm_dir())],
+            "folder": str(llm_dir()),  # Settings opens it (015 ux pass Se1)
             "backend": self.store.setting("llm_backend"),
             "fetching": fetching,
             "progress": moving,
