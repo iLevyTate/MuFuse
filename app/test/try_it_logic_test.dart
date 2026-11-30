@@ -86,6 +86,24 @@ void main() {
     expect(eyesCommon(roundsOf(none)), isNotNull);
   });
 
+  test("the ears' run takes the ears' alpha, only in the seconds they read clean (018)", () {
+    // the ears read clean in rounds 1 and 2; round 3 they were not counted
+    Second ear(double t) => Second(t: t, shares: const {'alpha': .25}, ears: t <= 80 ? {'alpha': (t - 1) ~/ 20 % 2 == 0 ? .35 : .5} : null);
+    final seconds = [for (var t = 1.0; t <= 120; t++) ear(t)];
+    final ears = eyesRun(0, ears: true)..take(seconds);
+    final forehead = eyesRun(0)..take(seconds);
+    final rounds = roundsOf(ears);
+    expect(rounds.map((r) => r.compared), [true, true, false]);
+    expect(rounds.first.closed, closeTo(.5, 1e-9));
+    expect(
+      eyesSummary(roundsOf(forehead), ears: rounds),
+      'At the forehead alpha share was higher with eyes closed in 0 of 3 rounds; behind the ears, '
+      'in 2 of 2 rounds with a reading.',
+    );
+    // without a clean ear round the sentence is the forehead's alone, as before
+    expect(eyesSummary(roundsOf(forehead), ears: roundsOf(eyesRun(0, ears: true))), eyesSummary(roundsOf(forehead)));
+  });
+
   test('the beats the headband saw are the mean heart rate over the 30 s, times a half', () {
     final run = heartRun(0);
     expect(run.end, 30.0);

@@ -2,7 +2,8 @@
 // the head outline, ears and nose, the band, the brain's two halves with their main grooves, the
 // light source and its four detectors, and the four EEG sensors at their places. It is never
 // coloured by activity (four sensors cannot make a map): each sensor carries a shape, a word and a
-// colour that grades its signal. The ear sensors wear a dashed ring: shown raw, not counted.
+// colour that grades its signal. An ear sensor wears a dashed ring in the seconds it does not
+// read clean, and is drawn solid when the engine counts it (018).
 
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -30,31 +31,46 @@ String contactWord(String? contact) => switch (contact) {
       _ => 'waiting',
     };
 
-/// The word for any sensor on Live: the ear sensors say "raw only" when they touch.
-String sensorWord(String sensor, String? contact) {
-  if (isCounted(sensor)) return contactWord(contact);
+/// The word for any sensor on Live. An ear sensor says "reading" in the seconds it is counted, and
+/// "not clean yet" while it touches but is not (018).
+String sensorWord(String sensor, String? contact, [bool counted = false]) {
+  if (isForehead(sensor)) return contactWord(contact);
+  if (counted) return 'reading';
   return switch (contact) {
-    'good' => 'raw only',
+    'good' => 'not clean yet',
     'settling' || 'noisy' => 'dropping out',
     'none' => 'not touching',
     _ => 'waiting',
   };
 }
 
+/// The colour of a sensor as drawn: its contact, except that an ear sensor counted this second is
+/// clean, and one touching but not counted is not clean yet. It grades the signal only.
+Color sensorColour(String sensor, String? contact, [bool counted = false]) {
+  if (isForehead(sensor)) return contactColour(contact);
+  if (counted) return scopeGreen;
+  return contact == 'good' ? fairAmber : contactColour(contact);
+}
+
 /// One sensor as drawn: where it sits (degrees from the nose), its colour, word and ring.
 class SensorMark {
-  const SensorMark(this.name, this.theta, this.colour, this.word, {required this.dashed, this.wordColour});
+  const SensorMark(this.name, this.theta, this.colour, this.word, {required this.dashed});
 
-  /// The four EEG sensors as drawn for `contact` (sensor → contact state).
-  static List<SensorMark> all(String? Function(String sensor) contact, {String Function(String, String?)? word}) => [
+  /// The four EEG sensors as drawn for `contact` (sensor → contact state); `counts` says which
+  /// sensors count now (the forehead always, an ear only in the seconds it reads clean).
+  static List<SensorMark> all(
+    String? Function(String sensor) contact, {
+    bool Function(String sensor) counts = isForehead,
+    String Function(String sensor, String? contact, bool counted)? word,
+  }) =>
+      [
         for (final (name, theta) in const [('AF7', -42.0), ('AF8', 42.0), ('TP9', -112.0), ('TP10', 112.0)])
           SensorMark(
             name,
             theta,
-            contactColour(contact(name)),
-            (word ?? sensorWord)(name, contact(name)),
-            dashed: !isCounted(name), // the ear sensors: shown raw, not counted yet
-            wordColour: !isCounted(name) && contact(name) == 'good' ? inkSoft : null,
+            sensorColour(name, contact(name), counts(name)),
+            (word ?? sensorWord)(name, contact(name), counts(name)),
+            dashed: !counts(name), // an ear sensor in the seconds it does not read clean
           ),
       ];
 
@@ -63,7 +79,6 @@ class SensorMark {
   final Color colour;
   final String word;
   final bool dashed;
-  final Color? wordColour;
 }
 
 /// Labels beside each sensor (Live) or on leader lines to the sides (Fit).
@@ -186,7 +201,7 @@ class HeadPainter extends CustomPainter {
       );
       if (m.dashed) dashedCircle(canvas, c, 10.5, stroke(inkSoft, 1.2, round: false));
       canvas.drawCircle(c, 6.5, fill(m.colour));
-      final wordColour = m.wordColour ?? m.colour;
+      final wordColour = m.colour;
       if (_beside) {
         final a = side < 0 ? Anchor.end : Anchor.start;
         final tx = c.dx + side * 20;

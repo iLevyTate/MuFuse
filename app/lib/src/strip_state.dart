@@ -79,6 +79,7 @@ class StripState {
     this.started = 0,
     this.now = 0,
     this.moments = const [],
+    this.answers = const [],
   });
 
   final bool connected;
@@ -101,6 +102,7 @@ class StripState {
   final double started; // the session start, on the engine clock
   final double now; // the engine clock at the last status
   final List<Moment> moments;
+  final List<String> answers; // the check-in answers (`hello`): a journal note's optional tags
 
   static const chatKept = 100;
   static const momentsKept = 500;
@@ -170,6 +172,7 @@ class StripState {
     double? started,
     double? now,
     List<Moment>? moments,
+    List<String>? answers,
   }) =>
       StripState(
         connected: connected ?? this.connected,
@@ -192,6 +195,7 @@ class StripState {
         started: started ?? this.started,
         now: now ?? this.now,
         moments: moments ?? this.moments,
+        answers: answers ?? this.answers,
       );
 
   /// The state with one more chat line, keeping the newest `chatKept`.
@@ -213,6 +217,7 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
         question: (m['question'] as String?) ?? s.question,
         cloud: m['cloud'] is bool ? m['cloud'] as bool : s.cloud,
         tone: m['tone'] is bool ? m['tone'] as bool : s.tone,
+        answers: m['answers'] is List ? [for (final a in m['answers'] as List) '$a'] : s.answers,
       );
     case 'status':
       final sensors = <String, String>{};

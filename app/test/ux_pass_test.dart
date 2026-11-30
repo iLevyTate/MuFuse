@@ -33,6 +33,7 @@ Future<void> pumpView(
   Size size = const Size(1280, 830),
   VoidCallback? onNext,
   VoidCallback? onPrevious,
+  LookbackView lookback = LookbackView.day,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -45,6 +46,7 @@ Future<void> pumpView(
       engineRunning: engineRunning,
       tab: tab,
       live: live,
+      lookback: lookback,
       onMark: (_) async => null,
       onPrevious: onPrevious,
       onNext: onNext,
@@ -78,7 +80,7 @@ void main() {
 
   group('Everywhere', () {
     testWidgets('G1 every tab keeps the same pills and the gear; Look back\'s way back sits by its date', (tester) async {
-      final state = replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now)));
+      final state = replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now)), day: () => Day.of(dayOf()));
       for (final tab in MonitorTab.values) {
         await pumpView(tester, state, tab: tab, onPrevious: () {});
         expect(find.text('Forehead reading'), findsOneWidget, reason: tab.name);
@@ -86,7 +88,7 @@ void main() {
         expect(find.byKey(const Key('settings')), findsOneWidget, reason: tab.name);
         expect(find.text('Headband connected'), findsNothing, reason: tab.name);
         if (tab == MonitorTab.lookBack) {
-          expect(tester.getRect(find.byKey(const Key('previous'))).top, greaterThan(64)); // below the top bar
+          expect(tester.getRect(find.byKey(const Key('previous-day'))).top, greaterThan(64)); // below the top bar
         }
       }
     });
@@ -105,6 +107,7 @@ void main() {
       final state = replayedState().copyWith(
         shown: () => Lookback.of(lookbackOf(ended: now)),
         patterns: () => Patterns.of(example('patterns')),
+        day: () => Day.of(dayOf()),
       );
       for (final (tab, live) in [
         (MonitorTab.live, LiveView.overview),
@@ -412,7 +415,7 @@ void main() {
     testWidgets('O4 the head\'s caption is short', (tester) async {
       await pumpView(tester, replayedState());
       final head = tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as dynamic;
-      expect(head.note, 'Seen from above · dashed: roughly what each sensor hears');
+      expect(head.note, 'Seen from above · circles: what each sensor hears · dashed ring: not clean');
     });
   });
 
@@ -583,7 +586,8 @@ void main() {
   group('Look back', () {
     testWidgets('B1 previous and next beside the date; next off on the newest', (tester) async {
       var back = 0;
-      await pumpView(tester, replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now))), tab: MonitorTab.lookBack, onPrevious: () => back++);
+      await pumpView(tester, replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now))),
+          tab: MonitorTab.lookBack, onPrevious: () => back++, lookback: LookbackView.session);
       final date = tester.getRect(find.textContaining('NOVEMBER'));
       final previous = tester.getRect(find.byKey(const Key('previous')));
       expect((previous.center.dy - date.center.dy).abs(), lessThan(6));
@@ -603,6 +607,7 @@ void main() {
         tester,
         replayedState().copyWith(shown: () => Lookback.of(lookbackOf(ended: now)), patterns: () => Patterns.of(example('patterns'))),
         tab: MonitorTab.lookBack,
+        lookback: LookbackView.session,
       );
       expect(find.byKey(const Key('compared-key')), findsOneWidget);
       for (final w in ['below', 'within', 'above']) {

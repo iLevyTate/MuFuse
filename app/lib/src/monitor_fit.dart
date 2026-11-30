@@ -10,9 +10,10 @@ import 'monitor_parts.dart';
 import 'monitor_state.dart';
 import 'theme.dart';
 
-/// The word beside a sensor on Fit's head drawing.
-String fitWord(String sensor, String? contact) {
-  if (isCounted(sensor)) {
+/// The word beside a sensor on Fit's head drawing; an ear sensor says "reading" in the seconds the
+/// engine counts it (018).
+String fitWord(String sensor, String? contact, [bool counted = false]) {
+  if (isForehead(sensor)) {
     return switch (contact) {
       'good' => 'reading',
       'settling' => 'settling',
@@ -21,8 +22,9 @@ String fitWord(String sensor, String? contact) {
       _ => 'waiting',
     };
   }
+  if (counted) return 'reading · behind the ear';
   return switch (contact) {
-    'good' => 'touching · behind the ear',
+    'good' => 'not clean yet · behind the ear',
     'settling' || 'noisy' => 'on and off · behind the ear',
     'none' => 'not touching · behind the ear',
     _ => 'waiting',
@@ -35,6 +37,9 @@ const _fixes = {
   'TP9': 'Lift hair behind your left ear',
   'TP10': 'Lift hair behind your right ear',
 };
+
+/// What to try when an ear sensor touches but does not read clean: a clenched jaw or a moving head.
+const _earNotClean = 'Relax your jaw and hold still';
 
 /// How long Fit waits before "Start anyway" (ux pass Fi3).
 const anywayAfter = 120.0;
@@ -68,10 +73,10 @@ class FitPage extends StatelessWidget {
                     key: const Key('head'),
                     size: Size.infinite,
                     painter: HeadPainter(
-                      sensors: SensorMark.all(state.contact, word: fitWord),
+                      sensors: SensorMark.all(state.contact, counts: state.counts, word: fitWord),
                       labels: HeadLabels.leaders,
                       lit: pulse,
-                      note: 'nose at the top · ◆ light · ▢ light detectors (pulse, blood oxygen)',
+                      note: 'nose at the top · ◆ light · ▢ light detectors · dashed ring: not clean yet',
                     ),
                   ),
                 ),
@@ -209,47 +214,68 @@ class SensorsCard extends StatelessWidget {
 
   Widget _sensor(String sensor) {
     final c = state.contact(sensor);
-    final counted = isCounted(sensor);
+    final front = isForehead(sensor);
+    final counted = state.counts(sensor);
     final touching = switch (c) {
       'good' => 'yes',
-      'settling' || 'noisy' => counted ? 'yes' : 'on and off',
+      'settling' || 'noisy' => front ? 'yes' : 'on and off',
       'none' => 'no',
-      _ => '–',
+      _ => counted ? 'yes' : '–',
     };
-    final reading = switch (c) {
-      'good' => 'clean',
-      'settling' => 'settling',
-      'noisy' => 'noisy',
-      'none' => 'none',
-      _ => '–',
-    };
+    // an ear sensor reads clean only in the seconds the engine counts it (018)
+    final reading = !front && counted
+        ? 'clean'
+        : switch (c) {
+            'good' => front ? 'clean' : 'not clean yet',
+            'settling' => 'settling',
+            'noisy' => 'noisy',
+            'none' => 'none',
+            _ => '–',
+          };
     const bold = TextStyle(color: ink, fontWeight: FontWeight.w500);
     final detail = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text.rich(
         TextSpan(children: [
           const TextSpan(text: 'touching '),
           TextSpan(text: touching, style: bold),
-          if (counted) ...[const TextSpan(text: ' · reading '), TextSpan(text: reading, style: bold)],
-          if (!counted && c == 'good') const TextSpan(text: ' · shown raw, not counted yet'),
+          const TextSpan(text: ' · reading '),
+          TextSpan(text: reading, style: bold),
         ]),
         style: const TextStyle(fontSize: 11.5, color: inkSoft),
       ),
-      if (c != null && c != 'good') Text(_fixes[sensor]!, style: const TextStyle(fontSize: 12, color: fairAmber)),
+      if (c != null && c != 'good' && (front || !counted)) Text(_fixes[sensor]!, style: const TextStyle(fontSize: 12, color: fairAmber)),
+      if (!front && c == 'good' && !counted) const Text(_earNotClean, style: TextStyle(fontSize: 12, color: fairAmber)),
     ]);
-    // a forehead sensor counts its clean seconds up to 10, then shows the tick (ux pass Fi1)
+    // a forehead sensor counts its clean seconds up to 10, then shows the tick (ux pass Fi1); an
+    // ear sensor shows the tick in the seconds it is counted
     final streak = state.streak(sensor);
-    final Widget end = c == 'good'
-        ? (counted && streak < 10
+    final Widget end = front && c == 'good'
+        ? (streak < 10
             ? Text('clean $streak s', key: Key('clean-$sensor'), style: const TextStyle(fontSize: 12, color: caption))
-            : Row(key: Key('clean-$sensor'), mainAxisSize: MainAxisSize.min, children: [
-                if (counted) const Text('clean', style: TextStyle(fontSize: 12, color: caption)),
-                const SizedBox(width: 6),
-                const GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
+            : Row(key: Key('clean-$sensor'), mainAxisSize: MainAxisSize.min, children: const [
+                Text('clean', style: TextStyle(fontSize: 12, color: caption)),
+                SizedBox(width: 6),
+                GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
               ]))
-        : Text(c == null ? 'waiting' : (c == 'none' ? 'not touching' : 'settling'), style: const TextStyle(fontSize: 12, color: caption));
+        : !front && counted
+            ? Row(key: Key('clean-$sensor'), mainAxisSize: MainAxisSize.min, children: const [
+                Text('reading', style: TextStyle(fontSize: 12, color: caption)),
+                SizedBox(width: 6),
+                GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
+              ])
+            : Text(
+                switch (c) {
+                  null => 'waiting',
+                  'none' => 'not touching',
+                  'good' => 'not clean yet',
+                  _ => 'settling',
+                },
+                key: Key('end-$sensor'),
+                style: const TextStyle(fontSize: 12, color: caption),
+              );
     return _row(
       first: sensor == 'AF7',
-      glyph: GlyphMark(Glyph.dot, colour: contactColour(c), dashed: !counted),
+      glyph: GlyphMark(Glyph.dot, colour: sensorColour(sensor, c, counted), dashed: !counted),
       name: sensor,
       detail: detail,
       end: end,

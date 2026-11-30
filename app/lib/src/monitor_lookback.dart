@@ -12,8 +12,8 @@ import 'monitor_parts.dart';
 import 'monitor_state.dart';
 import 'theme.dart';
 
-const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const _months = [
+const weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const monthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
@@ -23,7 +23,7 @@ DateTime _local(double t) => DateTime.fromMillisecondsSinceEpoch((t * 1000).roun
 /// "Wednesday 25 November · 12:00 – 12:52" ("– now" while it runs).
 String sessionDate(Lookback l) {
   final d = _local(l.started);
-  return '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} · ${clockOf(l.started)} – '
+  return '${weekdayNames[d.weekday - 1]} ${d.day} ${monthNames[d.month - 1]} · ${clockOf(l.started)} – '
       '${l.ended == null ? 'now' : clockOf(l.ended!)}';
 }
 
@@ -71,12 +71,13 @@ String describeMoment(Lookback l, double t) {
 }
 
 class LookbackPage extends StatelessWidget {
-  const LookbackPage({super.key, required this.lookback, this.connected = true, this.patterns, this.onPrevious, this.onNext});
+  const LookbackPage({super.key, required this.lookback, this.connected = true, this.patterns, this.onPrevious, this.onNext, this.onDay});
   final Lookback? lookback;
   final bool connected;
   final Patterns? patterns;
   final VoidCallback? onPrevious; // null: no older session
   final VoidCallback? onNext; // null: this is the newest
+  final VoidCallback? onDay; // back to the whole day (019); no button when null
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +97,10 @@ class LookbackPage extends StatelessWidget {
         cap: sessionDate(l),
         headline: lookbackHeadline(l),
         beside: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (onDay != null) ...[
+            MButton('‹ the whole day', key: const Key('back-to-day'), small: true, onPressed: onDay),
+            const SizedBox(width: 14),
+          ],
           MButton('‹ previous', key: const Key('previous'), ghost: true, small: true, onPressed: onPrevious),
           const SizedBox(width: 6),
           MButton('next ›', key: const Key('next'), ghost: true, small: true, onPressed: onNext),

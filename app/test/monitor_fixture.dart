@@ -22,7 +22,13 @@ List<Map<String, dynamic>> replay({
   bool gap = true,
 }) {
   final second = example('monitor_second');
-  final range = second['usual'] as Map<String, dynamic>;
+  final range = <String, dynamic>{
+    ...second['usual'] as Map<String, dynamic>,
+    // the ears' own usual ranges (018): their alpha is much larger than the forehead's
+    'ears_theta_share': [0.15, 0.19],
+    'ears_alpha_share': [0.32, 0.4],
+    'ears_beta_share': [0.1, 0.13],
+  };
   (double, double) r(String k) => ((range[k] as List)[0] as double, (range[k] as List)[1] as double);
   String? word(String k, double? v) => usual ? usualWord(v, r(k)) : null;
   final out = <Map<String, dynamic>>[
@@ -38,6 +44,11 @@ List<Map<String, dynamic>> replay({
     final beta = .205 - .015 * i / 119 + .006 * _wobble(i, .9, 2);
     const delta = .31, gamma = .05;
     final bpm = 64.0 + 2 * _wobble(i, .2);
+    // an ear sensor counts in the seconds it reads clean: touching well, and nobody moving (018)
+    final earsCounted = [for (final e in ears) if (!none && contact[e] == 'good') e];
+    final earTheta = .17 + .006 * _wobble(i, .4, 2);
+    final earAlpha = .35 + .09 * rise + .008 * _wobble(i, .6, 1);
+    final earBeta = .115 + .005 * _wobble(i, .8);
     out.add({
       ...second,
       't': t,
@@ -47,7 +58,10 @@ List<Map<String, dynamic>> replay({
       'sensors': {
         'AF7': {'theta': theta, 'alpha': alpha - .01, 'beta': beta},
         'AF8': {'theta': theta, 'alpha': alpha + .01, 'beta': beta},
+        for (final e in earsCounted) e: {'theta': earTheta, 'alpha': earAlpha + (e == 'TP9' ? -.01 : .01), 'beta': earBeta},
       },
+      'ears': earsCounted.isEmpty ? null : {'theta': earTheta, 'alpha': earAlpha, 'beta': earBeta},
+      'counted': [...forehead, ...earsCounted],
       'contact': none ? {...contact, 'AF7': 'noisy', 'AF8': 'noisy'} : contact,
       'heart': {'bpm': bpm, 'rmssd_ms': 41.0},
       'blinks_per_min': 6.0,
@@ -70,6 +84,11 @@ List<Map<String, dynamic>> replay({
                 ('hr_bpm', bpm),
                 ('rmssd_ms', 41.0),
                 ('blinks_per_min', 6.0),
+                if (earsCounted.isNotEmpty) ...[
+                  ('ears_theta_share', earTheta),
+                  ('ears_alpha_share', earAlpha),
+                  ('ears_beta_share', earBeta),
+                ],
               ])
                 if (word(k, v) != null) k: word(k, v)!,
             },
@@ -174,16 +193,99 @@ Map<String, dynamic> lookbackOf({double start = sessionStart, double? ended, boo
   };
 }
 
+/// The fixture day's local midnight: Tuesday 14 November 2023, on this machine's clock.
+final dayStart = DateTime(2023, 11, 14).millisecondsSinceEpoch / 1000;
+
+/// A whole day as the engine's `day` has it (example in tests/data/serve_messages/day.json): three
+/// sittings, 09:10–09:55, 13:30–14:20 and 16:05–16:40, with notes, check-ins, marks and shifts.
+Map<String, dynamic> dayOf({bool usual = true}) {
+  double at(int h, int m) => dayStart + h * 3600 + m * 60;
+  final sittings = [(1, at(9, 10), at(9, 55)), (2, at(13, 30), at(14, 20)), (3, at(16, 5), at(16, 40))];
+  final minutes = <Map<String, dynamic>>[];
+  for (final (n, a, b) in sittings) {
+    for (var t = a; t + 60 <= b; t += 60) {
+      final i = ((t - dayStart) / 60).round();
+      final k = (t - a) / 60;
+      final afternoon = n == 2 ? 1.0 : 0.0;
+      final moved = n == 1 && k >= 20 && k < 22;
+      final rise = math.exp(-math.pow((k - 30) / 4, 2)) * afternoon; // alpha up mid-afternoon
+      minutes.add({
+        't': t,
+        'n_good': moved ? 16 : 54 + i % 6,
+        'values': {
+          'theta_share': .19 + .012 * _wobble(i, .45),
+          'alpha_share': .2 + .06 * rise + .008 * _wobble(i, .8),
+          'beta_share': .17 - .015 * afternoon + .006 * _wobble(i, .6, 1),
+          'ears_theta_share': .17 + .01 * _wobble(i, .5, 2),
+          'ears_alpha_share': .36 + .08 * rise + .015 * _wobble(i, .7),
+          'ears_beta_share': .12 + .006 * _wobble(i, .9),
+          'exponent': 1.5,
+          'hr_bpm': 66 + (n == 1 && k >= 8 && k < 12 ? 8 : 0) + 1.5 * _wobble(i, .35),
+          'rmssd_ms': 42.0,
+          'blinks_per_min': 12.0,
+          'hbo_far': .12 * _wobble(i, .21) + .2 * rise,
+          'hbo_near': .05 * _wobble(i, .21, 2),
+        },
+      });
+    }
+  }
+  return {
+    ...example('day'),
+    'date': '2023-11-14',
+    'start': dayStart,
+    'end': dayStart + 86400,
+    'sessions': [for (final (n, a, b) in sittings) {'id': n, 'started': a, 'ended': b}],
+    'minutes': minutes,
+    'notes': [
+      {'t': at(9, 14), 'text': 'Coffee, then straight into the planning call.', 'tags': ['planning']},
+      {'t': at(14, 0), 'text': 'Stuck on the same paragraph for twenty minutes, then it came.', 'tags': <String>[]},
+      {'t': at(16, 20), 'text': 'Walked round the block first.', 'tags': ['on task']},
+    ],
+    'checkins': [
+      {'t': at(9, 30), 'source': 'random', 'answer': 'on task', 'text': null},
+      {'t': at(13, 45), 'source': 'random', 'answer': 'daydreaming', 'text': null},
+      {'t': at(14, 12), 'source': 'shift', 'answer': 'planning', 'text': null},
+      {'t': at(16, 30), 'source': 'self', 'answer': 'nothing much', 'text': null},
+    ],
+    'marks': [
+      {'t': at(9, 40), 'label': 'moment'},
+      {'t': at(14, 3), 'label': "doesn't match how I feel"},
+    ],
+    'observations': [
+      {'series': 'hr_bpm', 'direction': 'higher', 'start': at(9, 18), 'end': at(9, 22)},
+      {'series': 'alpha_share', 'direction': 'higher', 'start': at(13, 57), 'end': at(14, 4)},
+    ],
+    'usual': usual
+        ? {
+            'theta_share': [0.17, 0.21],
+            'alpha_share': [0.18, 0.23],
+            'beta_share': [0.15, 0.19],
+            'ears_theta_share': [0.15, 0.19],
+            'ears_alpha_share': [0.32, 0.4],
+            'ears_beta_share': [0.11, 0.13],
+            'hr_bpm': [62.0, 70.0],
+          }
+        : null,
+    'previous': '2023-11-13',
+    'next': '2023-11-16',
+  };
+}
+
 /// One more second of a sitting at engine time `t`: the status, then the `monitor_second`, with
 /// the alpha share and heart rate of our choosing (null: none that second).
-MonitorState tick(MonitorState s, double t, {double? alpha = .3, double? bpm = 64, Map<String, String>? contact}) {
+/// The ears count only when `earsAlpha` is given: TP9 then reads clean with that alpha share.
+MonitorState tick(MonitorState s, double t, {double? alpha = .3, double? bpm = 64, Map<String, String>? contact, double? earsAlpha}) {
   final sensors = contact ?? const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
   s = reduceMonitor(s, {...example('status'), 't': t, 'elapsed': t - sessionStart, 'sensors': sensors});
   final m = example('monitor_second');
+  final perSensor = {...(m['sensors'] as Map)}..remove('TP9');
   return reduceMonitor(s, {
     ...m,
     't': t,
     'shares': {...(m['shares'] as Map), 'alpha': alpha},
+    'sensors': {...perSensor, if (earsAlpha != null) 'TP9': {'theta': .17, 'alpha': earsAlpha, 'beta': .11}},
+    'ears': earsAlpha == null ? null : {'theta': .17, 'alpha': earsAlpha, 'beta': .11},
+    'counted': [...forehead, if (earsAlpha != null) 'TP9'],
     'heart': {...(m['heart'] as Map), 'bpm': bpm},
     'contact': sensors,
   });

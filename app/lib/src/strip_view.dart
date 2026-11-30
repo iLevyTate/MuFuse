@@ -1,10 +1,13 @@
-// The strip (005d, "quiet horizon"): the bar, and below it a check-in or the chat. Plain widgets:
-// state in, callbacks out. The parts live in strip_bar.dart, checkin_panel.dart and chat_sheet.dart.
+// The strip (005d, "quiet horizon"): the bar, and below it a check-in, a note being written (019)
+// or the chat. Plain widgets: state in, callbacks out. The parts live in strip_bar.dart,
+// checkin_panel.dart, journal.dart and chat_sheet.dart.
 
 import 'package:flutter/material.dart';
 
 import 'chat_sheet.dart';
 import 'checkin_panel.dart';
+import 'journal.dart';
+import 'monitor_state.dart' show noteTags;
 import 'strip_bar.dart';
 import 'strip_state.dart';
 import 'theme.dart';
@@ -30,6 +33,9 @@ class StripView extends StatelessWidget {
     this.onTone,
     this.onMonitor,
     this.onNotNow,
+    this.writing = false,
+    this.onWrite,
+    this.onSaveNote,
   });
 
   final StripState state;
@@ -46,6 +52,9 @@ class StripView extends StatelessWidget {
   final void Function(bool on)? onTone;
   final VoidCallback? onMonitor;
   final VoidCallback? onNotNow; // "Not now" on a change prompt
+  final bool writing; // the note box is open below the bar
+  final VoidCallback? onWrite; // opens or closes it; no "write" pill when null
+  final SaveNote? onSaveNote;
 
   @override
   Widget build(BuildContext context) {
@@ -66,11 +75,24 @@ class StripView extends StatelessWidget {
             onMark: onMark,
             onSnooze: onSnooze,
             onMonitor: onMonitor,
+            onWrite: onWrite,
+            writing: writing,
           ),
           // The horizon along the bar's bottom edge is the rule between the bar and a panel.
           if (engineRunning && checkin != null)
             CheckinPanel(checkin: checkin, onAnswer: onAnswer, tone: state.tone, onTone: onTone, onNotNow: onNotNow),
-          if (engineRunning && chatOpen && checkin == null) ...[
+          // a note keeps its words while a check-in comes and goes above it
+          if (engineRunning && writing)
+            Padding(
+              key: const Key('write-panel'),
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
+              child: NoteComposer(
+                tags: noteTags(state.answers),
+                onSave: onSaveNote ?? (_, _) async => ('not connected', null),
+                onClose: onWrite ?? () {},
+              ),
+            ),
+          if (engineRunning && chatOpen && checkin == null && !writing) ...[
             Flexible(
               // takes what the window has left, up to its own height; the lines shrink, not the ask field
               child: ChatSheet(state: state, onAsk: onAsk ?? (_) {}, onCloud: onCloud ?? (_) {}),

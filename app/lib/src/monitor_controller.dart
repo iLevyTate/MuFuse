@@ -146,13 +146,35 @@ class MonitorController extends ChangeNotifier {
     return error;
   }
 
-  /// Look back: list the sessions, then show `session` (the latest when null).
+  /// Write a note (019): kept by the engine with its moment and session. The reason it failed
+  /// (null when kept) and the fixed crisis reply when the words call for it.
+  Future<(String?, String?)> writeNote(String text, List<String> tags) async {
+    final (error, reply) = await _command({'type': 'journal_add', 'text': text, 'tags': tags});
+    if (error != null) return (error, null);
+    final day = state.day;
+    if (day != null) unawaited(openDay(day.date)); // the note shows on the day at once
+    return (null, reply['crisis'] as String?);
+  }
+
+  /// Look back's Day (019): `date` (YYYY-MM-DD), or today when null.
+  Future<String?> openDay([String? date]) async {
+    final (error, reply) = await _command({'type': 'day', 'date': ?date});
+    final body = reply['day'];
+    if (error == null && body is Map<String, dynamic>) {
+      state = state.copyWith(day: () => Day.of(body));
+      _notify();
+    }
+    return error;
+  }
+
+  /// Look back: today's whole day, the sessions, and `session` (the latest when null) ready to open.
   Future<String?> openLookback([int? session]) async {
     final (error, reply) = await _command({'type': 'sessions'});
     if (error != null) return error;
     state = state.copyWith(sessions: sessionsOf(reply));
     _notify();
     unawaited(_loadPatterns());
+    unawaited(openDay());
     final id = session ?? (state.sessions.isEmpty ? null : state.sessions.last.id);
     return show(id);
   }

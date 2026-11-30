@@ -1,6 +1,7 @@
 // Live (015 decisions 14-18): Overview (mockups/live-overview.png, overview2.html) and Signals
 // (mockups/live-signals.png, live3.html). Words describe the signal against the person's usual
-// range, never the person; the ear sensors are shown raw and never counted.
+// range, never the person. The ears (018) are measures of their own, shown beside the forehead's in
+// the seconds they read clean.
 
 import 'package:flutter/material.dart';
 
@@ -20,12 +21,33 @@ const fewSecondsText = 'Lines appear after a few seconds of reading.';
 
 String liveCap(MonitorState s) => 'Live · ${(s.elapsed / 60).floor()} min';
 
-/// The word for a counted rhythm's share of the last 10 s against the usual range.
-String bandWord(MonitorState s, String band) {
+/// The word for a counted rhythm's share of the last 10 s against the usual range: the
+/// forehead's, or with `ears` the ears' against their own usual.
+String bandWord(MonitorState s, String band, {bool ears = false}) {
   final faint = faintBandWords[band];
   if (faint != null) return faint;
-  if (s.usual == null) return 'learning your usual';
-  return usualPhrase(usualWord(s.recentShare(band), s.usual!['${band}_share']));
+  final range = s.usual?['${ears ? 'ears_' : ''}${band}_share'];
+  if (range == null) return 'learning your usual';
+  return usualPhrase(usualWord(ears ? s.recentEars(band) : s.recentShare(band), range));
+}
+
+/// The one faint line while no ear sensor reads clean.
+const earsNotCleanText = 'Ears not reading clean right now.';
+
+/// "Forehead | Behind the ears": which sensors a rhythms card shows; the forehead by default.
+class SensorsSwitch extends StatelessWidget {
+  const SensorsSwitch({super.key, required this.ears, required this.onChanged});
+  final bool ears;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Segments<bool>(
+        values: const [false, true],
+        label: (e) => e ? 'Behind the ears' : 'Forehead',
+        selected: ears,
+        onSelect: onChanged,
+        small: true,
+      );
 }
 
 /// Decision 17's words for a value against its usual range: "above your usual range".
@@ -43,13 +65,14 @@ bool _fewSeconds(MonitorState s) => s.seconds.where((x) => x.shares['alpha'] != 
 // Overview
 
 class LiveOverview extends StatelessWidget {
-  const LiveOverview({super.key, required this.state, required this.onMark});
+  const LiveOverview({super.key, required this.state, required this.onMark, this.onWrite});
   final MonitorState state;
   final Future<String?> Function(String label) onMark;
+  final VoidCallback? onWrite; // opens the note box (019)
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark)),
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(flex: 470, child: SourceCard(state: state)),
@@ -84,9 +107,9 @@ class SourceCard extends StatelessWidget {
             key: const Key('head'),
             size: Size.infinite,
             painter: HeadPainter(
-              sensors: SensorMark.all(state.contact),
+              sensors: SensorMark.all(state.contact, counts: state.counts),
               lit: pulse,
-              note: 'Seen from above · dashed: roughly what each sensor hears',
+              note: headNote,
             ),
           ),
         ),
@@ -99,19 +122,16 @@ class SourceCard extends StatelessWidget {
           ('TP10', 'behind right ear'),
         ])
           _row(
-            glyph: GlyphMark(Glyph.dot, colour: contactColour(state.contact(sensor)), dashed: !isCounted(sensor)),
+            glyph: GlyphMark(Glyph.dot, colour: sensorColour(sensor, state.contact(sensor), state.counts(sensor)), dashed: !state.counts(sensor)),
             name: sensor,
             place: place,
-            trace: MiniTracePainter(state.eeg, sensor, dim: !isCounted(sensor)),
+            trace: MiniTracePainter(state.eeg, sensor, dim: !state.counts(sensor)),
             status: Text(
-              sensorWord(sensor, state.contact(sensor)),
+              sensorWord(sensor, state.contact(sensor), state.counts(sensor)),
               key: Key('word-$sensor'),
               textAlign: TextAlign.right,
               maxLines: 1,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: !isCounted(sensor) && state.contact(sensor) == 'good' ? inkSoft : contactColour(state.contact(sensor)),
-              ),
+              style: TextStyle(fontSize: 11.5, color: sensorColour(sensor, state.contact(sensor), state.counts(sensor))),
             ),
           ),
         // the light row shows the pulse; "Experimental" belongs to blood oxygen only (ux pass O3)
@@ -147,24 +167,53 @@ class SourceCard extends StatelessWidget {
       );
 }
 
-/// "Brain rhythms · share of the last 10 s": five bars, delta and gamma faded.
-class RhythmsNowCard extends StatelessWidget {
+/// The caption under the head on Live.
+const headNote = 'Seen from above · circles: what each sensor hears · dashed ring: not clean';
+
+/// "Brain rhythms · last 10 s": the forehead's five bars, delta and gamma faded; or, behind the
+/// ears, their theta, alpha and beta against their own usual (018).
+class RhythmsNowCard extends StatefulWidget {
   const RhythmsNowCard({super.key, required this.state});
   final MonitorState state;
 
   @override
+  State<RhythmsNowCard> createState() => _RhythmsNowCardState();
+}
+
+class _RhythmsNowCardState extends State<RhythmsNowCard> {
+  bool _ears = false;
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final waiting = waitingText(state);
+    final cleanEars = state.earSeconds();
     return MCard(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardHead(
-          'Brain rhythms · share of the last 10 s',
-          trailing: note(state.usual != null ? 'shaded = your usual range' : state.progress.learning),
-        ),
-        const SizedBox(height: 8),
+        Row(children: [
+          const Cap('Brain rhythms · last 10 s'),
+          const SizedBox(width: 10),
+          Expanded(child: note(state.usual != null ? 'shaded = your usual' : state.progress.learning)),
+          const SizedBox(width: 10),
+          SensorsSwitch(key: const Key('rhythms-sensors'), ears: _ears, onChanged: (e) => setState(() => _ears = e)),
+        ]),
+        const SizedBox(height: 4),
         if (waiting != null)
           Expanded(child: WaitLine(waiting))
-        else
+        else if (_ears && cleanEars == 0)
+          const Expanded(child: WaitLine(earsNotCleanText))
+        else if (_ears) ...[
+          for (final band in countedBands) _BandRow(state: state, band: band, ears: true),
+          const Spacer(),
+          Text(
+            'TP9 and TP10 together, in the $cleanEars of the last 10 seconds they read clean. '
+            'Their alpha runs higher than the forehead’s, so they have a usual of their own.',
+            key: const Key('ears-caption'),
+            maxLines: 2,
+            style: smallCaption,
+          ),
+        ] else
           for (final band in bands) _BandRow(state: state, band: band),
       ]),
     );
@@ -172,17 +221,18 @@ class RhythmsNowCard extends StatelessWidget {
 }
 
 class _BandRow extends StatelessWidget {
-  const _BandRow({required this.state, required this.band});
+  const _BandRow({required this.state, required this.band, this.ears = false});
   final MonitorState state;
   final String band;
+  final bool ears; // the ears' share against their own usual
 
   @override
   Widget build(BuildContext context) {
     final faded = faintBandWords.containsKey(band);
-    final value = state.recentShare(band);
-    final range = faded ? null : state.usual?['${band}_share'];
+    final value = ears ? state.recentEars(band) : state.recentShare(band);
+    final range = faded ? null : state.usual?['${ears ? 'ears_' : ''}${band}_share'];
     final colour = bandColours[band]!;
-    final word = bandWord(state, band);
+    final word = bandWord(state, band, ears: ears);
     final standsOut = word == 'above usual' || word == 'below usual';
     final row = SizedBox(
       height: 34,
@@ -206,7 +256,7 @@ class _BandRow extends StatelessWidget {
           width: 160,
           child: Text(
             word,
-            key: Key('band-$band'),
+            key: Key(ears ? 'ears-band-$band' : 'band-$band'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11.5, color: standsOut ? ink : inkSoft, fontWeight: standsOut ? FontWeight.w500 : FontWeight.w400),
@@ -374,9 +424,10 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
 // Signals
 
 class LiveSignals extends StatelessWidget {
-  const LiveSignals({super.key, required this.state, required this.onMark, this.onLearn});
+  const LiveSignals({super.key, required this.state, required this.onMark, this.onLearn, this.onWrite});
   final MonitorState state;
   final Future<String?> Function(String label) onMark;
+  final VoidCallback? onWrite; // opens the note box (019)
   final ValueChanged<String>? onLearn; // opens a note in Learn
 
   @override
@@ -384,7 +435,7 @@ class LiveSignals extends StatelessWidget {
     final short = MediaQuery.sizeOf(context).height < 800;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // the marks sit at the header's right, as on Overview (ux pass G2)
-        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark)),
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
@@ -451,21 +502,36 @@ class ForeheadCard extends StatelessWidget {
   }
 }
 
-/// "Rhythms · last 2 min": theta, alpha and beta inside the usual range, with value and word.
-class RhythmLinesCard extends StatelessWidget {
+/// "Rhythms · last 2 min": theta, alpha and beta inside the usual range, with value and word; the
+/// forehead's, or the ears' in the seconds they read clean (018).
+class RhythmLinesCard extends StatefulWidget {
   const RhythmLinesCard({super.key, required this.state});
   final MonitorState state;
 
   @override
+  State<RhythmLinesCard> createState() => _RhythmLinesCardState();
+}
+
+class _RhythmLinesCardState extends State<RhythmLinesCard> {
+  bool _ears = false;
+
+  @override
   Widget build(BuildContext context) {
-    final waiting = waitingText(state) ?? (_fewSeconds(state) ? fewSecondsText : null);
+    final state = widget.state;
+    final ears = _ears;
+    final noEars = ears && !state.seconds.any((s) => s.ears?['alpha'] != null);
+    final waiting = waitingText(state) ?? (_fewSeconds(state) ? fewSecondsText : (noEars ? earsNotCleanText : null));
+    final prefix = ears ? 'ears_' : '';
     return MCard(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardHead(
-          state.usual != null ? 'Rhythms · last 2 min · shaded = your usual range' : 'Rhythms · last 2 min',
-          trailing: state.usual != null ? const Tier('Personal pattern') : note(state.progress.learning),
-        ),
+        Row(children: [
+          const Expanded(child: Cap('Rhythms · last 2 min')),
+          const SizedBox(width: 8),
+          SensorsSwitch(key: const Key('lines-sensors'), ears: ears, onChanged: (e) => setState(() => _ears = e)),
+          const SizedBox(width: 8),
+          state.usual != null ? const Tier('Personal pattern') : note(state.progress.learning),
+        ]),
         if (waiting != null)
           Expanded(child: WaitLine(waiting))
         else
@@ -485,7 +551,12 @@ class RhythmLinesCard extends StatelessWidget {
                     child: SizedBox(
                       height: 48,
                       child: CustomPaint(
-                        painter: SparkPainter(seconds: state.seconds, band: band, usual: state.usual?['${band}_share']),
+                        painter: SparkPainter(
+                          seconds: state.seconds,
+                          band: band,
+                          usual: state.usual?['$prefix${band}_share'],
+                          value: ears ? (s) => (s.ears ?? const {})[band] : null,
+                        ),
                       ),
                     ),
                   ),
@@ -493,13 +564,13 @@ class RhythmLinesCard extends StatelessWidget {
                   SizedBox(
                     width: 110,
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(percent(state.recentShare(band)), style: const TextStyle(fontSize: 20, height: 1.2)),
+                      Text(percent(ears ? state.recentEars(band) : state.recentShare(band)), style: const TextStyle(fontSize: 20, height: 1.2)),
                       Text(
-                        bandWord(state, band),
+                        bandWord(state, band, ears: ears),
                         maxLines: 1,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: bandWord(state, band).startsWith('within') || state.usual == null ? inkSoft : alphaColour,
+                          color: bandWord(state, band, ears: ears).startsWith('within') || state.usual == null ? inkSoft : alphaColour,
                         ),
                       ),
                     ]),

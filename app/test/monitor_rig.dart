@@ -19,6 +19,9 @@ class Asked {
   final used = <String>[];
   final opened = <String>[]; // folders opened in the file manager
   final breathe = <Map<String, Object?>>[]; // breathe_measure bodies
+  final notes = <(String, List<String>)>[]; // journal_add: the words and tags
+  final days = <String?>[]; // day: the dates asked for, null for today
+  final sessions = <int>[]; // one sitting opened from the day
 }
 
 class Rig {
@@ -28,6 +31,8 @@ class Rig {
   final asked = Asked();
   String? exportError;
   String? breatheError;
+  String? noteError;
+  String? crisis; // the engine's crisis reply to a note
   Map<String, dynamic> breatheReply = example('breathe'); // the engine's answer to breathe_measure
 
   MonitorActions get actions => MonitorActions(
@@ -67,13 +72,33 @@ class Rig {
           firstRun.value = false;
         },
         openFolder: asked.opened.add,
+        writeNote: (text, tags) async {
+          asked.notes.add((text, tags));
+          return (noteError, noteError == null ? crisis : null);
+        },
+        day: (date) async {
+          asked.days.add(date);
+          return null;
+        },
+        session: (id) async {
+          asked.sessions.add(id);
+          return null;
+        },
         showFirstRun: () {
           asked.shown++;
           firstRun.value = true;
         },
       );
 
-  Future<void> pump(WidgetTester tester, {MonitorTab tab = MonitorTab.live, Size size = const Size(1280, 830), Key? boundary}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    MonitorTab tab = MonitorTab.live,
+    LiveView live = LiveView.overview,
+    Size size = const Size(1280, 830),
+    Key? boundary,
+    String? today,
+    LookbackView lookback = LookbackView.day,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -92,6 +117,9 @@ class Rig {
               state: s,
               engineRunning: true,
               tab: tab,
+              live: live,
+              today: today,
+              lookback: lookback,
               onMark: (_) async => null,
               actions: actions,
               firstRun: first,
@@ -104,10 +132,18 @@ class Rig {
   }
 
   /// One second more, at `t`.
-  Future<void> second(WidgetTester tester, double t, {double? alpha = .3, double? bpm = 64, Map<String, String>? contact}) async {
-    state.value = tick(state.value, t, alpha: alpha, bpm: bpm, contact: contact);
+  Future<void> second(WidgetTester tester, double t, {double? alpha = .3, double? bpm = 64, Map<String, String>? contact, double? earsAlpha}) async {
+    state.value = tick(state.value, t, alpha: alpha, bpm: bpm, contact: contact, earsAlpha: earsAlpha);
     await tester.pump();
   }
+}
+
+/// The ears' alpha share of each second `k` of the eyes run, clean in rounds 1 and 2 only: open
+/// .34, closed .52 (the ears sit nearer the back of the head, where the rise is clearer).
+double? earsEyesAlpha(int k) {
+  final block = (k - 1) ~/ 20;
+  if (block >= 4) return null;
+  return block.isEven ? .34 : .52;
 }
 
 /// The alpha share of each second `k` of the eyes run: open .20, closed .40, and round 3's closed

@@ -33,6 +33,8 @@ class StripBar extends StatelessWidget {
     this.error,
     this.chatOpen = false,
     this.onMonitor,
+    this.onWrite,
+    this.writing = false,
   });
 
   final StripState state;
@@ -46,6 +48,10 @@ class StripBar extends StatelessWidget {
 
   /// Opens the monitor window (015 decision 13); no pill when null.
   final VoidCallback? onMonitor;
+
+  /// Opens or closes the note box below the bar (019); no pill when null.
+  final VoidCallback? onWrite;
+  final bool writing;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -108,6 +114,13 @@ class StripBar extends StatelessWidget {
       ),
       const SizedBox(width: 6),
       _MarkButton(onMark: onMark),
+      if (onWrite != null) ...[
+        const SizedBox(width: 6),
+        Tooltip(
+          message: writing ? 'close the note' : 'write a note',
+          child: _Pill(key: const Key('write'), label: 'write', icon: Icons.edit_note_rounded, active: writing, onPressed: onWrite),
+        ),
+      ],
       if (onMonitor != null) ...[
         const SizedBox(width: 6),
         Tooltip(
@@ -200,7 +213,7 @@ class _Chip extends StatelessWidget {
 
 /// A rounded button: filled amber for the one main action, a soft surface otherwise.
 class _Pill extends StatelessWidget {
-  const _Pill({required this.label, required this.icon, required this.onPressed, this.filled = false, this.active = false});
+  const _Pill({super.key, required this.label, required this.icon, required this.onPressed, this.filled = false, this.active = false});
 
   final String label;
   final IconData icon;
