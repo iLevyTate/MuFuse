@@ -55,7 +55,9 @@ PER_SENSOR_SHARES = tuple(
     for sensor in ("af7", "af8", "tp9", "tp10")
     for band in ("theta", "alpha", "beta")
 )
-OXYGEN = ("hbo_far", "hbo_near")  # 018: relative ΔHbO, Experimental (fnirs/live.py)
+OXYGEN = ("hbo_far", "hbo_near", "hbr_far", "hbr_near")  # 018/023: relative, Experimental
+# 023: the rest of what the headband says each second, so every number can be looked at
+BODY = ("acc_g", "gyro_dps", "moving", "eye_mark", "tension_mark", "battery_pct")
 SERIES = (
     *WITH_BASELINE,
     "alpha_hz",
@@ -70,6 +72,7 @@ SERIES = (
     "tp10_exponent",
     "ears_exponent",
     *OXYGEN,
+    *BODY,
 )
 
 
@@ -119,7 +122,7 @@ class FeatureEngine:
         self._p = params
         self._ignore = ignore
         self._quality = QualityEngine()
-        self._eeg, self._optics = _Buffer(), _Buffer()
+        self._eeg, self._optics, self._motion = _Buffer(), _Buffer(), _Buffer()
         self._answers: deque[QualityAnswer] = deque()  # judged, kept for the windows that read them
         self._pending: deque[QualityAnswer] = deque()  # judged, no frame yet
         self._blinks: deque[Blink] = deque()
@@ -145,6 +148,8 @@ class FeatureEngine:
         for chunk in chunks:
             if chunk.kind is StreamKind.EEG:
                 self._eeg.add(chunk.timestamps, chunk.data[:, :4])
+            elif chunk.kind is StreamKind.MOTION:
+                self._motion.add(chunk.timestamps, chunk.data)
             elif chunk.kind is StreamKind.OPTICS:
                 self._optics.add(chunk.timestamps, chunk.data)
                 if chunk.n_samples:
@@ -183,6 +188,7 @@ class FeatureEngine:
     def _forget(self, t0: float) -> None:
         self._eeg.drop_before(t0)
         self._optics.drop_before(t0)
+        self._motion.drop_before(t0)
         while self._answers and self._answers[0].end < t0:
             self._answers.popleft()
         while self._blinks and self._blinks[0].t < t0:
@@ -195,6 +201,8 @@ class FeatureEngine:
         values.update(self._spectral(answer))
         oxygen = self._oxygen.second(answer.end, moving=answer.movement == "moving")
         values["hbo_far"], values["hbo_near"] = oxygen.outer_hbo, oxygen.inner_hbo
+        values["hbr_far"], values["hbr_near"] = oxygen.outer_hbr, oxygen.inner_hbr
+        values.update(self._body(answer))
         self.latest_oxygen = oxygen
         values["blinks_per_min"] = self._blink_rate(answer.end)
         found = self._heart(answer.end)
@@ -273,6 +281,30 @@ class FeatureEngine:
             "alpha_hz": None if peak is None else peak.hz,
             "alpha_height": None if peak is None else peak.height,
         }
+        return out
+
+    def _body(self, answer: QualityAnswer) -> dict[str, float | None]:
+        """Movement, the eye and muscle marks and the battery of one second (023)."""
+
+        def mark(m: str, yes: str, no: str) -> float | None:
+            return 1.0 if m == yes else (0.0 if m == no else None)
+
+        out: dict[str, float | None] = {
+            "moving": mark(answer.movement, "moving", "still"),
+            "eye_mark": mark(answer.eye, "yes", "no"),
+            "tension_mark": mark(answer.tension, "yes", "no"),
+            "acc_g": None,
+            "gyro_dps": None,
+            "battery_pct": None,
+        }
+        _, motion = self._motion.between(answer.start, answer.end)
+        if motion.shape[0] >= 2 and motion.shape[1] >= 6:
+            acc = np.linalg.norm(motion[:, :3], axis=1)
+            out["acc_g"] = float(np.std(acc))
+            out["gyro_dps"] = float(np.mean(np.linalg.norm(motion[:, 3:6], axis=1)))
+        _, optics = self._optics.between(answer.start, answer.end)
+        if optics.shape[0] and optics.shape[1] == 17:
+            out["battery_pct"] = float(optics[-1, -1])
         return out
 
     def _clean(self, answer: QualityAnswer, sensor: str) -> bool:

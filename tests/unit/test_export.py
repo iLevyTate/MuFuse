@@ -72,3 +72,27 @@ def test_the_command_says_it_is_not_encrypted(
     assert result.exit_code == 0, result.output
     assert "not encrypted" in result.output
     assert (tmp_path / "out" / "checkins.csv").exists()
+
+
+def test_every_measure_comes_out_per_minute_and_per_second(tmp_path: Path) -> None:
+    # 023: all the data, viewable without MuFuse
+    from mufuse.features.engine import SERIES
+    from mufuse.features.usual import Minute
+
+    store = _store(tmp_path / "m.db")
+    (sid, *_), *_ = store.sessions_full()
+    store.add_minute(sid, Minute(t=60.0, n_good=50, values={"alpha_share": 0.3, "hbo_far": 0.02}))
+    sealed = _write(tmp_path / "rec", default_vault())
+    dest = tmp_path / "out"
+    export_all(dest, store, tmp_path / "rec")
+    (minute,) = _rows(dest / "minutes.csv")
+    assert minute["alpha_share"] == "0.3"
+    assert minute["hbo_far"] == "0.02"
+    assert set(SERIES) <= set(minute)
+    assert "minutes.csv" in (dest / "README.txt").read_text(encoding="utf-8")
+    features = dest / "recordings" / sealed.name / "features.csv"
+    assert features.exists()
+    with features.open(encoding="utf-8", newline="") as fh:
+        header = next(csv.reader(fh))
+    assert header[0] == "t"
+    assert {"alpha_share", "tp9_alpha_share", "hbr_far", "gyro_dps", "battery_pct"} <= set(header)
