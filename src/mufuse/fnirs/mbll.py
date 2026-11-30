@@ -17,7 +17,11 @@ FNIRS_VERSION = "1"
 EXPERIMENTAL = "EXPERIMENTAL"
 WAVELENGTHS = (730.0, 850.0)
 # Prahl, OMLC hemoglobin table, cm^-1 M^-1, base 10: (HbO, HbR)
-EPSILON: dict[float, tuple[float, float]] = {730.0: (390.0, 1102.2), 850.0: (1058.0, 691.32)}
+EPSILON: dict[float, tuple[float, float]] = {
+    730.0: (390.0, 1102.2),
+    760.0: (586.0, 1548.52),  # for checking on other devices' data (016 stage d)
+    850.0: (1058.0, 691.32),
+}
 AGE = 30.0
 DETECTORS = ("LI", "RI", "LO", "RO")  # the order of each group of four OPT rows (optics.py)
 OUTER = ("LO", "RO")
@@ -42,18 +46,25 @@ def optical_density(intensity: FloatArray, i0: float) -> FloatArray:
     return -np.log10(np.asarray(intensity, dtype=np.float64) / i0)
 
 
-def _matrix(distance_cm: float, age: float) -> FloatArray:
-    """ΔOD (730, 850) = M · (ΔHbO, ΔHbR) in mol/L."""
+def _matrix(
+    distance_cm: float, age: float, wavelengths: tuple[float, float] = WAVELENGTHS
+) -> FloatArray:
+    """ΔOD (shorter, longer wavelength) = M · (ΔHbO, ΔHbR) in mol/L."""
     return np.array(
-        [[e * distance_cm * dpf(lam, age) for e in EPSILON[lam]] for lam in WAVELENGTHS]
+        [[e * distance_cm * dpf(lam, age) for e in EPSILON[lam]] for lam in wavelengths]
     )
 
 
 def concentrations(
-    od730: FloatArray, od850: FloatArray, distance_cm: float, age: float = AGE
+    od730: FloatArray,
+    od850: FloatArray,
+    distance_cm: float,
+    age: float = AGE,
+    wavelengths: tuple[float, float] = WAVELENGTHS,
 ) -> tuple[FloatArray, FloatArray]:
-    """ΔHbO and ΔHbR in µM from the two ΔODs of one detector."""
-    inverse = np.linalg.inv(_matrix(distance_cm, age))
+    """ΔHbO and ΔHbR in µM from the two ΔODs of one detector (the Athena's 730 and 850 nm unless
+    `wavelengths` names another pair from EPSILON)."""
+    inverse = np.linalg.inv(_matrix(distance_cm, age, wavelengths))
     od = np.vstack([np.asarray(od730, dtype=np.float64), np.asarray(od850, dtype=np.float64)])
     hbo, hbr = (inverse @ od) * UM
     return hbo, hbr
@@ -66,8 +77,9 @@ def intensities(
     i0_850: float,
     distance_cm: float,
     age: float = AGE,
+    wavelengths: tuple[float, float] = WAVELENGTHS,
 ) -> tuple[FloatArray, FloatArray]:
-    """The forward model: the 730 and 850 nm intensities that the given changes would give."""
+    """The forward model: the two intensities that the given changes would give."""
     c = np.vstack([np.asarray(hbo_um, dtype=np.float64), np.asarray(hbr_um, dtype=np.float64)])
-    od730, od850 = _matrix(distance_cm, age) @ (c / UM)
+    od730, od850 = _matrix(distance_cm, age, wavelengths) @ (c / UM)
     return i0_730 * 10.0 ** (-od730), i0_850 * 10.0 ** (-od850)

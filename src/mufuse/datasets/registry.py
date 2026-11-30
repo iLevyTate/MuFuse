@@ -16,7 +16,24 @@ class Dataset:
     mb: int
 
 
-DATASETS = {
+@dataclass(frozen=True)
+class FileSet:
+    """Many files from an S3 bucket listing (OpenNeuro), each checked against its ETag (an md5)."""
+
+    name: str
+    title: str
+    bucket: str  # https://s3.amazonaws.com/<bucket>
+    prefix: str
+    include: str  # regex on the key after the prefix
+    licence: str
+    mb: int
+
+    @property
+    def url(self) -> str:
+        return f"{self.bucket}/{self.prefix}"
+
+
+DATASETS: dict[str, Dataset | FileSet] = {
     d.name: d
     for d in (
         Dataset(
@@ -36,6 +53,17 @@ DATASETS = {
             "md5:5335b561341914b03762594756967d2d",
             "CC BY 4.0 (data; its software is GPL and is not used)",
             86,
+        ),
+        FileSet(
+            "ds007554",
+            "CMx7-MM: EEG, fNIRS and physiology during cognitive-motor tasks (OpenNeuro "
+            "ds007554; prefrontal fNIRS of the arithmetic and n-back tasks only)",
+            "https://s3.amazonaws.com/openneuro.org",
+            "ds007554/",
+            r"sub-\d+/ses-\d+/nirs/sub-\d+_ses-\d+_task-(mentalarithmetic|nback|nbackarithmetic)"
+            r"_(nirs\.snirf|events\.tsv)",
+            "CC0",
+            210,
         ),
     )
 }

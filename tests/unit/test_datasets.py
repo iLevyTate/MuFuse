@@ -31,7 +31,8 @@ def test_every_dataset_names_its_licence_source_and_checksum() -> None:
     for d in registry.DATASETS.values():
         assert d.licence
         assert d.url.startswith(("https://zenodo.org/", "https://s3.amazonaws.com/openneuro.org/"))
-        assert d.checksum.split(":")[0] in {"md5", "sha256"}
+        if isinstance(d, registry.Dataset):
+            assert d.checksum.split(":")[0] in {"md5", "sha256"}
     assert registry.DATASETS["ravi-athena"].mb == 38
 
 

@@ -90,14 +90,18 @@ def _pieces(t: FloatArray) -> list[slice]:
     return [slice(a, b) for a, b in itertools.pairwise(edges) if b > a]
 
 
+def band_pass(x: FloatArray, fs: float) -> FloatArray:
+    """The 0.01-0.2 Hz zero-phase band-pass of the pipeline, at any sampling rate."""
+    sos = _signal.butter(2, BAND_HZ, btype="bandpass", fs=fs, output="sos")
+    return np.asarray(_signal.sosfiltfilt(sos, x), dtype=np.float64)
+
+
 def _band(x: FloatArray, keep: np.ndarray) -> FloatArray | None:
     """Band-pass one piece, bridging the left-out samples; None if nothing is kept."""
     if not keep.any():
         return None
     idx = np.arange(x.size)
-    bridged = np.interp(idx, idx[keep], x[keep])
-    sos = _signal.butter(2, BAND_HZ, btype="bandpass", fs=OPTICS_HZ, output="sos")
-    return np.asarray(_signal.sosfiltfilt(sos, bridged), dtype=np.float64)
+    return band_pass(np.interp(idx, idx[keep], x[keep]), OPTICS_HZ)
 
 
 def _sqi(hbo: FloatArray, hbr: FloatArray) -> float | None:

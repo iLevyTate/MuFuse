@@ -60,6 +60,9 @@ interpreters in shadow mode (constitution V).
 9. **Blood oxygen (stage d).** The 004 pipeline on ds007554's prefrontal channels (distances from
    the dataset, not the Athena's estimate); the live estimate in the window uses a causal 0.01-0.2
    Hz filter on the outer detectors with the inner (scalp) beside it, relative units, Experimental.
+   **On hold (2026-11-30):** the check on ds007554 failed (52% of blocks up). A live trace would
+   show a number that, on research-grade data, did not track the task. It waits for the owner's
+   word, and preferably for 004's own sittings on the Athena.
 10. **Workload interpreter (stage e).** Forehead-only features from UNIVERSE's Muse S recordings,
     logistic regression, frozen; an interpreter manifest in `observe/manifests/` with tier
     "Speculative"; shadow mode, evaluated on random check-ins only, promoted only by 006's rules.
@@ -105,5 +108,10 @@ IX: fNIRS stays Experimental; cross-person models are not trusted for the person
   `docs/research/2026-11-30-rhythm-check.md`. Found: at the forehead, eyes closed raises alpha
   x1.1 for the median of 14 people (the pair rose in 18 of 63 sessions), x2.3 behind the ears. The
   alpha note no longer calls it reliable; Try it sets that expectation (app, with 015m)
-- [ ] d blood oxygen on ds007554 and live
+- [x] d1 blood oxygen checked on ds007554: `mufuse datasets fetch ds007554` (S3 listing, each
+  file against its md5 ETag), `scripts/datasets/snirf_to_npz.py` (Python 3.13 + h5py),
+  `datasets/openneuro_nirs.py`, `scripts/datasets/fnirs_check.py`, 760 nm in `mbll.py`. Result:
+  **fail**. HbO rose in 122 of 234 blocks (52%, chance) by 004's own rule; the average shows no
+  clear response (`docs/research/2026-11-30-fnirs-check.md`). The blood-oxygen note says so.
+- [ ] d2 live estimate in the window: **on hold, the owner's decision** (see decision 9)
 - [ ] e workload interpreter in shadow mode
