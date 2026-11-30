@@ -26,7 +26,6 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import numpy as np
-from platformdirs import user_state_path
 
 from mufuse import paths
 from mufuse.acquisition.optics import LED_ROWS
@@ -93,7 +92,7 @@ Message = dict[str, Any]
 
 def serve_file() -> Path:
     """Where the app finds the port and token of the running engine."""
-    return user_state_path("mufuse", appauthor=False) / "serve.json"
+    return paths.state_home() / "serve.json"
 
 
 def export_folder(t: float) -> Path:

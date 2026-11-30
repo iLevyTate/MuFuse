@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from platformdirs import user_config_path
+from mufuse import paths
 
 
 @dataclass
@@ -16,7 +16,7 @@ class UserConfig:
 
 
 def config_path() -> Path:
-    return user_config_path("mufuse", appauthor=False) / "config.json"
+    return paths.config_home() / "config.json"
 
 
 def load_config(path: Path | None = None) -> UserConfig:

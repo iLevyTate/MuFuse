@@ -8,8 +8,7 @@ import html
 from datetime import datetime
 from pathlib import Path
 
-from platformdirs import user_data_path
-
+from mufuse import paths
 from mufuse.companion.store import Store
 from mufuse.journal.patterns import find, pattern_lines
 from mufuse.journal.timeline import timeline
@@ -31,7 +30,7 @@ time { color:var(--dim); font-variant-numeric:tabular-nums; margin-right:.6rem; 
 
 
 def default_dir() -> Path:
-    return user_data_path("mufuse", appauthor=False) / "review"
+    return paths.data_home() / "review"
 
 
 def render(store: Store, *, since: float, until: float, title: str) -> str:
