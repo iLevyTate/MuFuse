@@ -80,6 +80,7 @@ Future<void> shoot(
   LiveView live = LiveView.overview,
   Size size = const Size(1280, 830),
   bool engineRunning = true,
+  Future<void> Function(WidgetTester tester)? before, // taps to make before the picture
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -93,8 +94,15 @@ Future<void> shoot(
     ),
   ));
   await tester.pump();
+  if (before != null) {
+    await before(tester);
+    await tester.pump();
+  }
   await capture(tester, boundary, name);
 }
+
+Future<void> _map(WidgetTester tester) =>
+    tester.tap(find.descendant(of: find.byKey(const Key('map-switch')), matching: find.text('Map')));
 
 void main() {
   setUpAll(loadFonts);
@@ -109,6 +117,8 @@ void main() {
   final waiting = reduceMonitor(const MonitorState(), example('hello'));
 
   testWidgets('live overview', (t) => shoot(t, 'live-overview', state, MonitorTab.live));
+  testWidgets('live overview, brain map', (t) => shoot(t, 'live-overview-map', state, MonitorTab.live, before: _map));
+  testWidgets('live overview, brain map at 1024', (t) => shoot(t, 'live-overview-map-1024', state, MonitorTab.live, before: _map, size: const Size(1024, 768)));
   testWidgets('fit, ready', (t) => shoot(t, 'fit-ready', ready, MonitorTab.fit));
   testWidgets('fit at 1024, ready', (t) => shoot(t, 'fit-ready-1024', ready, MonitorTab.fit, size: const Size(1024, 768)));
   testWidgets('live overview, waiting', (t) => shoot(t, 'live-overview-waiting', waiting, MonitorTab.live));
