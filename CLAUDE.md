@@ -83,7 +83,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   (renews the 30 s `monitor` lease every 10 s, gives it back on close), `monitor_state.dart` (pure
   Dart: 8 s of raw, 2 min of seconds, look back; ears never counted), screens `monitor_live` /
   `monitor_fit` / `monitor_lookback` / `monitor_learn` (notes from the `notes` command) /
-  `monitor_try` (timed runs on the engine clock in `try_it_logic.dart`, the `chime` command),
+  `monitor_try` (timed runs on the engine clock in `try_it_logic.dart`, the `chime` command;
+  slow breathing asks `breathe_measure` for 009's swing per phase),
   `monitor_settings` (model, tone, `export`, Delete everything = `forget`) and `first_run.dart`
   (until `first_run_done` sits beside serve.json); the head from above in `monitor_head.dart`;
   `engine_launcher.dart` starts a bundled `engine/mufuse-engine.exe` when serve.json names no
