@@ -24,6 +24,7 @@ from typing import Any
 
 from mufuse.chat.filter import check
 from mufuse.chat.llama import MAX_TOKENS, TEMPERATURE, LlamaServer, strip_thinking
+from mufuse.chat.llm_files import SERVER_EXE
 from mufuse.chat.session import SYSTEM, background
 from mufuse.chat.summary import Summary
 from mufuse.learn.notes import find
@@ -158,7 +159,7 @@ def main() -> None:
     p.add_argument("--backend", default="cpu", choices=["cpu", "cuda", "vulkan"])
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
-    binary = next(args.runtime.rglob("llama-server*"))
+    binary = next(args.runtime.rglob(SERVER_EXE))
     results = [
         bench(model, binary, gpu=args.backend != "cpu")
         for model in sorted(args.models.glob("*.gguf"))
