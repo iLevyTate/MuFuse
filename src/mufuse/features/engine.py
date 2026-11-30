@@ -43,6 +43,9 @@ WITH_BASELINE = (
     "hr_bpm",
     "rmssd_ms",
 )
+PER_SENSOR_SHARES = tuple(
+    f"{sensor}_{band}_share" for sensor in ("af7", "af8") for band in ("theta", "alpha", "beta")
+)
 SERIES = (
     *WITH_BASELINE,
     "alpha_hz",
@@ -50,6 +53,9 @@ SERIES = (
     "fit_r2",
     "af7_exponent",
     "af8_exponent",
+    "delta_share",  # 015: shown faded, never compared
+    "gamma_share",
+    *PER_SENSOR_SHARES,
 )
 
 
@@ -196,6 +202,9 @@ class FeatureEngine:
             if fit is None:
                 continue
             out[f"{sensor.lower()}_exponent"] = fit.exponent
+            own = band_shares(self._freqs, psd, p)
+            for band in ("theta", "alpha", "beta"):
+                out[f"{sensor.lower()}_{band}_share"] = getattr(own, band)
             exponents.append(fit.exponent)
             spectra.append(psd)
         if not spectra:
@@ -212,6 +221,8 @@ class FeatureEngine:
             "theta_share": shares.theta,
             "alpha_share": shares.alpha,
             "beta_share": shares.beta,
+            "delta_share": shares.delta,
+            "gamma_share": shares.gamma,
             "alpha_hz": None if peak is None else peak.hz,
             "alpha_height": None if peak is None else peak.height,
         }
