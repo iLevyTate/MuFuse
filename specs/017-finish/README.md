@@ -78,5 +78,5 @@ IX: blood oxygen stays Experimental.
   Experimental; blood-oxygen blocks and before/after no longer listed)
 - [x] d one sitting for the owner (`scripts/finish_sitting.py`; rehearsed on the simulator)
 - [x] e docs: README (two front doors), roadmap (Phase 2 renumbered 018-021), 015, CLAUDE.md
-- [ ] f v0.1.0 release with the installer
+- [x] f v0.1.0 released (https://github.com/iLevyTate/MuFuse/releases/tag/v0.1.0); the published installer passed the silent install, run and uninstall check
 - [ ] owner: install on a clean account, the finish sitting, four more fNIRS days, weeks of check-ins
