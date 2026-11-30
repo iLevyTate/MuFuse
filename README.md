@@ -69,16 +69,12 @@ Everything stays on your machine. Recordings are never uploaded and never enter 
 
 **Still open, and why:**
 
-- **Ear sensors (TP9, TP10).** Their contact is fragile on the developer's unit: they are shown
-  raw and nothing is drawn from them ([#12](https://github.com/iLevyTate/MuFuse/issues/12),
-  [`docs/KNOWN-ISSUES.md`](docs/KNOWN-ISSUES.md)).
-- **Checks that need a headband and time:**
-  - the signal-quality gate sitting;
-  - five blood-oxygen sittings on different days;
-  - two to three weeks of real check-ins before any interpreter can earn a verdict.
-
-  `python scripts/finish_sitting.py` runs the first sitting's three checks back to back
-  (about 28 minutes).
+- **Ear sensors (TP9, TP10).** Their contact is fragile on the developer's unit
+  ([#12](https://github.com/iLevyTate/MuFuse/issues/12)), so each counts only in the seconds it
+  reads clean ([`docs/KNOWN-ISSUES.md`](docs/KNOWN-ISSUES.md)).
+- **Blood oxygen** stays Experimental until five sittings of `mufuse fnirs protocol` on your own
+  head show its expected rise. They are optional.
+- **Interpreters** need two to three weeks of real check-ins before any can earn a verdict.
 - **Not planned now:** Linux and macOS builds, the phone, code signing. The roadmap in
   [`docs/ROADMAP.md`](docs/ROADMAP.md) keeps the longer plan.
 
@@ -102,7 +98,6 @@ Everything stays on your machine. Recordings are never uploaded and never enter 
 | `mufuse exercise defusion` / `urge` | Four-minute on-screen exercises: stepping back from a thought, watching an urge; `--source` records them too |
 | `mufuse features` | Per-second EEG and pulse features of a recording (aperiodic exponent, alpha peak, band shares, blink rate, heart rate, RMSSD), each against your own baseline; `--csv` writes them out |
 | `python scripts/hw_acceptance.py` | Every hardware check of the headband in one guided sitting (`--rehearse` plays it on the simulator) |
-| `python scripts/finish_sitting.py` | The remaining checks in one sitting: the ear retest, the signal-quality gate session, the first blood-oxygen sitting (`--rehearse` on the simulator) |
 
 - Rules: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
 - Brand: [`docs/BRAND.md`](docs/BRAND.md)
