@@ -4,17 +4,17 @@
  "t": 1700000100.0,
  "installed": null,
  "offer": {
-  "name": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-  "mb": 2497,
-  "licence": "Apache-2.0 (Qwen3)"
+  "name": "Qwen3.5-4B-Q4_K_M.gguf",
+  "mb": 2741,
+  "licence": "Apache-2.0 (Qwen3.5)"
  },
  "own": [],
  "backend": null,
  "fetching": true,
  "progress": {
-  "file": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-  "done_mb": 812,
-  "total_mb": 2497
+  "file": "Qwen3.5-4B-Q4_K_M.gguf",
+  "done_mb": 1043,
+  "total_mb": 2741
  },
  "error": null
 }
