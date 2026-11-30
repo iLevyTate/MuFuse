@@ -42,6 +42,16 @@ class ObservationEvent:
     def text(self) -> str:
         return f"{NAMES.get(self.series, self.series)} {self.direction} than usual"
 
+    @property
+    def prompt(self) -> str:
+        """The change prompt (015 decision 29): what moved against the last half hour, then a
+        question. It names the half-hour baseline, never "usual" (decision 17)."""
+        name = NAMES.get(self.series, self.series)
+        return (
+            f"{name[0].upper()}{name[1:]} has been {self.direction} than your last half hour"
+            f" for the last {WINDOW_S:.0f} seconds. What's going on?"
+        )
+
 
 class ObservationDetector:
     def __init__(self, series: tuple[str, ...] = WITH_BASELINE) -> None:
