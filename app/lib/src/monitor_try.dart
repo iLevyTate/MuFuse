@@ -298,7 +298,7 @@ class _TryItPageState extends State<TryItPage> {
             key: const Key('try-headline'),
             TextSpan(children: [
               TextSpan(text: lead),
-              TextSpan(text: emphasis, style: const TextStyle(color: alphaColour)),
+              TextSpan(text: emphasis, style: TextStyle(color: _shown == Experiment.eyes ? alphaColour : accent)), // alpha's colour for alpha only (017)
               TextSpan(text: tail),
             ]),
             maxLines: 1,

@@ -349,7 +349,7 @@ class Segments<T> extends StatelessWidget {
       decoration: BoxDecoration(color: on ? paper(small ? .10 : .11) : null, borderRadius: BorderRadius.circular(99)),
       child: text,
     );
-    if (off) return Tooltip(message: 'comes in a later update', child: body);
+    if (off) return Tooltip(message: 'Not available right now', child: body);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(onTap: () => onSelect(v), behavior: HitTestBehavior.opaque, child: body),
