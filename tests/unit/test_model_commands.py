@@ -55,7 +55,9 @@ def test_fetching_runs_in_the_background_and_reports_progress(
 
     def fake_fetch(pinned: llm_files.Pinned, folder: Path, *a: object, **k: object) -> Path:
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / (pinned.name + ".partial")).write_bytes(b"x" * (2**20))
+        staged = folder / (pinned.name + ".staged")
+        staged.write_bytes(b"x" * (2**20))
+        staged.replace(folder / (pinned.name + ".partial"))  # appears whole, as 1 MB
         gate.wait(5)
         (folder / (pinned.name + ".partial")).replace(folder / pinned.name)
         return folder / pinned.name
