@@ -21,7 +21,8 @@ from tests.conftest import QUICK, FakeClock
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "data" / "serve_messages"
 RESTING = replace(QUICK, resting=True)
-RARE = {"observation", "insight"}  # need minutes of baseline; fed directly in their own tests
+# Need minutes of baseline, or the monitor window (015): checked in their own tests.
+RARE = {"observation", "insight", "monitor_raw", "monitor_second", "lookback"}
 
 
 class Caught:

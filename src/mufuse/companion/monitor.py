@@ -77,7 +77,9 @@ def second_message(
         "heart": {"bpm": _round(v.get("hr_bpm"), 1), "rmssd_ms": _round(v.get("rmssd_ms"), 1)},
         "blinks_per_min": _round(v.get("blinks_per_min"), 1),
         "exponent": _round(v.get("exponent"), 3),
-        "usual": None if usual is None else {k: [lo, hi] for k, (lo, hi) in usual.items()},
+        "usual": None
+        if usual is None
+        else {k: [round(lo, 4), round(hi, 4)] for k, (lo, hi) in usual.items()},
         "words": words,
         "progress": {"sessions": sessions, "needed": NEEDED},
     }
@@ -116,7 +118,9 @@ def lookback(
         ],
         "minutes": [{"t": m.t, "n_good": m.n_good, "values": dict(m.values)} for m in minutes],
         "left_out_s": max(0.0, (end - started) - sum(m.n_good for m in minutes)),
-        "usual": None if usual is None else {k: [lo, hi] for k, (lo, hi) in usual.items()},
+        "usual": None
+        if usual is None
+        else {k: [round(lo, 4), round(hi, 4)] for k, (lo, hi) in usual.items()},
         "compared": compared,
         "progress": {"sessions": sessions, "needed": NEEDED},
     }

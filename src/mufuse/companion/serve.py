@@ -27,15 +27,19 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from platformdirs import user_state_path
 
+from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import StreamSupervisor
+from mufuse.acquisition.types import Chunk, StreamKind
 from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
 from mufuse.chat.summary import Summary
 from mufuse.companion.describe import baseline_line, said
+from mufuse.companion.monitor import EEG_COLUMNS, Decimator, lookback, second_message
 from mufuse.companion.scheduler import MEAN_WAIT_S, SPACING_S, Ask, Conditions, Scheduler
 from mufuse.companion.store import Store
 from mufuse.features.engine import FeatureEngine, FeatureFrame
+from mufuse.features.usual import MinuteFolder, progress, usual_range
 from mufuse.observe.interpreters import Interpreter, load_all, window
 from mufuse.observe.ledger import counts, review
 from mufuse.observe.observations import ObservationDetector, ObservationEvent
@@ -52,6 +56,8 @@ INSIGHT_EVERY_S = 15 * 60.0  # at most one insight this often
 AFTER_INSIGHT_S = 10 * 60.0  # check-ins this soon after an insight are not evaluated
 HEARTBEAT_S = 15.0
 MAX_BODY = 64 * 1024  # a command is a few hundred bytes
+MONITOR_LEASE_S = 30.0  # the window renews `monitor` within this, or the stream stops (015 dec. 9)
+RAW_EVERY_S = 0.25  # monitor_raw: four batches a second
 
 Message = dict[str, Any]
 
@@ -137,6 +143,16 @@ class Engine:
         self.writer: SessionWriter | None = None
         self.session = 0
         self.started = 0.0
+        self._minutes = MinuteFolder()
+        self._usual: dict[str, tuple[float, float]] | None = None
+        self._progress = 0
+        self._monitor_until = -np.inf
+        self._raw_eeg = Decimator(channels=len(EEG_COLUMNS))
+        self._raw_ppg = Decimator(channels=1)
+        self._raw: list[np.ndarray] = []
+        self._ppg: list[np.ndarray] = []
+        self._raw_t: float | None = None
+        self._last_raw = -np.inf
 
     # Start and stop ----------------------------------------------------------------------------
 
@@ -158,6 +174,8 @@ class Engine:
         self.started = self.clock()
         recording = self.writer.session_dir.name if self.writer else None
         self.session = self.store.start_session(t=self.started, recording=recording)
+        past = self.store.minutes_by_session(exclude=self.session)
+        self._usual, self._progress = usual_range(past), progress(past)
         self._scheduler = Scheduler(
             self.rng, start_t=self.started, mean_wait_s=self.mean_wait_s, spacing_s=self.spacing_s
         )
@@ -180,6 +198,8 @@ class Engine:
                 f"Session ended: {answered} of {len(rows)} check-ins answered,"
                 f" {self._observed_n} observations. Thanks."
             )
+            for minute in self._minutes.flush():
+                self.store.add_minute(self.session, minute)
             self.store.end_session(self.session, t=now)
             if self.writer is not None:
                 if self._sup.open_gap is not None:
@@ -237,6 +257,8 @@ class Engine:
             now = self.clock()
             if self.writer is not None:
                 self.writer.write(chunks)
+            if now < self._monitor_until:
+                self._monitor_raw(chunks, now)
             for frame in self._features.feed(chunks):
                 self._on_frame(frame)
             self._answer = self._features.latest_answer or self._answer
@@ -249,7 +271,41 @@ class Engine:
                 self._last_status = now
                 self.hub.publish(self.status())
 
+    def _monitor_raw(self, chunks: Sequence[Chunk], now: float) -> None:
+        """Every sensor's signal at half rate, and the pulse, four times a second (015 dec. 9)."""
+        for chunk in chunks:
+            if chunk.kind is StreamKind.EEG and chunk.n_samples:
+                self._raw.append(self._raw_eeg.feed(chunk.data[:, : len(EEG_COLUMNS)]))
+                self._raw_t = float(chunk.timestamps[-1])
+            elif chunk.kind is StreamKind.OPTICS and chunk.n_samples:
+                rows = list(LED_ROWS) if chunk.data.shape[1] - 1 == 16 else [0]
+                self._ppg.append(self._raw_ppg.feed(chunk.data[:, rows].mean(axis=1)[:, None]))
+        if now - self._last_raw < RAW_EVERY_S:
+            return
+        self._last_raw = now
+        eeg = np.vstack(self._raw) if self._raw else np.empty((0, len(EEG_COLUMNS)))
+        ppg = np.vstack(self._ppg)[:, 0] if self._ppg else np.empty(0)
+        self._raw, self._ppg = [], []
+        self.hub.publish(
+            self._message(
+                "monitor_raw",
+                t=self._raw_t,
+                hz=128.0,
+                eeg={name: np.round(eeg[:, i], 2).tolist() for i, name in enumerate(EEG_COLUMNS)},
+                ppg_hz=32.0,
+                ppg=np.round(ppg, 2).tolist(),
+            )
+        )
+
+    def monitoring(self) -> bool:
+        return self.clock() < self._monitor_until
+
     def _on_frame(self, frame: FeatureFrame) -> None:
+        for minute in self._minutes.add(frame):
+            self.store.add_minute(self.session, minute)
+        if self.monitoring():
+            body = second_message(frame, self._answer, self._usual, self._progress)
+            self.hub.publish(self._message("monitor_second", **body))
         self._frame = frame
         self._recent.append(frame)
         while self._recent and self._recent[0].t <= frame.t - RECENT_S:
@@ -477,6 +533,29 @@ class Engine:
             if kind == "focus":
                 self._focus = bool(body.get("on"))
                 return self._message("ok", t=now)
+            if kind == "monitor":  # the window renews this lease while it is open
+                on = bool(body.get("on"))
+                if on and now >= self._monitor_until:
+                    self._raw_eeg = Decimator(channels=len(EEG_COLUMNS))
+                    self._raw_ppg = Decimator(channels=1)
+                    self._raw, self._ppg, self._last_raw = [], [], -np.inf
+                self._monitor_until = now + MONITOR_LEASE_S if on else -np.inf
+                return self._message("ok", t=now, monitor=on)
+            if kind == "sessions":
+                rows = [
+                    {"id": i, "started": a, "ended": b} for i, a, b, _ in self.store.sessions_full()
+                ]
+                return self._message("ok", t=now, sessions=rows)
+            if kind == "lookback":
+                raw = body.get("session")
+                session = self.session if raw is None else raw
+                if not isinstance(session, int):
+                    return self._message("error", error="session is a number")
+                try:
+                    data = lookback(self.store, session, self._usual, self._progress)
+                except KeyError:
+                    return self._message("error", error=f"no session {session}")
+                return self._message("ok", t=now, lookback=data)
             if kind == "forget":  # Delete everything (015 decision 5): stop, then the CLI deletes
                 self.forget_requested = True
                 self.hub.publish(self._message("forgetting", t=now))
