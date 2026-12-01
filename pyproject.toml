@@ -1,6 +1,6 @@
 [project]
 name = "mufuse"
-version = "0.1.0"
+version = "0.2.0"
 description = "Punk EEG. Local-first, open-source stack for Muse S Athena: stream EEG, fNIRS, HR, and motion, spot state shifts, and journal on your own hardware."
 license = "MIT"
 license-files = ["LICENSE"]

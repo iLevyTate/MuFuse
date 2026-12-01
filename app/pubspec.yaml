@@ -1,7 +1,7 @@
 name: mufuse_strip
 description: "The MuFuse desk strip: a thin always-on-top window for `mufuse serve` (feature 005)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.7

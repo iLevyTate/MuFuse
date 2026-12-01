@@ -1,9 +1,9 @@
 ; The MuFuse installer for Windows (015 decision 32): per user, no admin rights.
 ; Built by .github/workflows/installer.yml; by hand, after the engine, the app and the runtime are
-; in place: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0 packaging\mufuse.iss
+; in place: "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=0.2.0 packaging\mufuse.iss
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]
