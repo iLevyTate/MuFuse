@@ -37,8 +37,33 @@ bool FlutterWindow::OnCreate() {
   window_channel_->SetMethodCallHandler(
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        const auto& method = call.method_name();
+        HWND window = GetHandle();
+        // The window's own bar is drawn by Flutter (029): it moves, shrinks, grows and closes the
+        // window through these.
+        if (method == "startDrag") {
+          ReleaseCapture();
+          SendMessage(window, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+          result->Success();
+          return;
+        }
+        if (method == "minimize") {
+          ShowWindow(window, SW_MINIMIZE);
+          result->Success();
+          return;
+        }
+        if (method == "toggleMaximize") {
+          ShowWindow(window, IsZoomed(window) ? SW_RESTORE : SW_MAXIMIZE);
+          result->Success();
+          return;
+        }
+        if (method == "close") {
+          PostMessage(window, WM_CLOSE, 0, 0);
+          result->Success();
+          return;
+        }
         const auto* height = std::get_if<double>(call.arguments());
-        if (call.method_name() != "setHeight") {
+        if (method != "setHeight") {
           result->NotImplemented();
         } else if (height == nullptr || !(*height > 0)) {
           result->Error("bad-height", "setHeight takes a positive number");
@@ -57,6 +82,9 @@ bool FlutterWindow::OnCreate() {
   // Rounded corners on the strip and the monitor window alike (028; Windows 11, older ignore it).
   const DWORD round = 2;  // DWMWCP_ROUND
   DwmSetWindowAttribute(GetHandle(), 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &round, sizeof(round));
+  // No title bar (029): WM_NCCALCSIZE below gives its room to Flutter; the frame stays, so Windows
+  // still rounds the corners, draws the shadow, and lets the sides and bottom resize.
+  SetWindowPos(GetHandle(), nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -110,6 +138,21 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_NCCALCSIZE:
+      if (wparam == TRUE) {
+        // The usual frame on the left, right and bottom; nothing for the title bar on top. A
+        // maximised window's frame lies off the screen, so its top is kept in by the same amount.
+        auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+        const LONG top = params->rgrc[0].top;
+        const LRESULT done = DefWindowProc(hwnd, message, wparam, lparam);
+        const UINT dpi = GetDpiForWindow(hwnd);
+        const int inset = IsZoomed(hwnd) ? GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+                                               GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi)
+                                         : 0;
+        params->rgrc[0].top = top + inset;
+        return done;
+      }
+      break;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

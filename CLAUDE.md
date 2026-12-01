@@ -75,7 +75,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `app/` — features 005b and 005d: the Flutter desk strip; talks only to `mufuse serve` (serve.json, SSE,
   `POST /command`); state in `strip_state.dart` (pure Dart), look in `theme.dart` (IBM Plex bundled),
   parts `strip_bar` / `horizon` / `now_card` / `checkin_panel` / `chat_sheet`; on Windows the window
-  takes its content's height (`window_fit.dart` + `mufuse/window` in the runner); `cd app && flutter
+  takes its content's height (`window_fit.dart` + `mufuse/window` in the runner); neither window has a
+  system title bar (029, `window_controls.dart`: the bars move the window and hold its buttons); `cd app && flutter
   test` replays `tests/data/serve_messages/` (layout tests load the real fonts, `test/fonts.dart`).
   Feature 015's monitor window is the same app started with `--monitor` (the strip's "monitor"
   pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`
