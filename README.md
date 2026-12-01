@@ -27,7 +27,8 @@ What it does, in one loop:
    asks at random too, which is how it learns what a reading means for you.
 3. **Look when curious.**
    - **Live:** what the signal is doing, against your own usual, and how far to trust each part.
-   - **Try it:** small experiments (eyes closed, counting heartbeats, slow breathing).
+   - **Fit:** where each sensor sits, and three short checks that the signal is real (eyes
+     closed, jaw and movement, counting heartbeats).
    - **Learn:** what each rhythm is.
    - **Chat:** ask anything; a local model answers from the numbers.
 4. **Look back.** After a session you see your words beside the signal, and what time was spent

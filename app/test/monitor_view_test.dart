@@ -73,7 +73,6 @@ void main() {
         (MonitorTab.live, LiveView.signals),
         (MonitorTab.fit, LiveView.overview),
         (MonitorTab.lookBack, LiveView.overview),
-        (MonitorTab.tryIt, LiveView.overview),
         (MonitorTab.learn, LiveView.overview),
       ]) {
         testWidgets('${tab.name} ${tab == MonitorTab.live ? live.name : ''} at ${size.width.toInt()}', (tester) async {
@@ -167,9 +166,11 @@ void main() {
     expect(find.textContaining('THIS SESSION · 41 MIN'), findsOneWidget);
   });
 
-  testWidgets('Try it and Learn open from the tabs', (tester) async {
+  testWidgets('Fit › Check the signal and Learn open from the tabs', (tester) async {
     await pumpMonitor(tester, replayedState());
-    await tester.tap(find.text('Try it'));
+    await tester.tap(find.byKey(const Key('tab-Fit')).first);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('tab-Check the signal')));
     await tester.pump();
     expect(find.byKey(const Key('experiment-eyes')), findsOneWidget);
     await tester.tap(find.text('Learn'));

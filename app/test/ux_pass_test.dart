@@ -113,7 +113,6 @@ void main() {
         (MonitorTab.live, LiveView.overview),
         (MonitorTab.live, LiveView.signals),
         (MonitorTab.fit, LiveView.overview),
-        (MonitorTab.tryIt, LiveView.overview),
         (MonitorTab.lookBack, LiveView.overview),
         (MonitorTab.learn, LiveView.overview),
       ]) {
@@ -507,10 +506,10 @@ void main() {
     });
   });
 
-  group('Try it', () {
+  group('Fit › Check the signal', () {
     testWidgets('T1 the result bars fill the chart: the largest plus a fifth', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       await tester.tap(find.byKey(const Key('guess-rise')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('try-start')));
@@ -524,14 +523,14 @@ void main() {
 
     testWidgets('T2 "What else could explain it" waits for step 4', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       expect(find.text('WHAT ELSE COULD EXPLAIN IT'), findsNothing);
       expect(find.text('Shown in step 4.'), findsNothing);
     });
 
     testWidgets('T3 each experiment its duration; done today, ticked, kept across tabs', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       for (final e in listed) {
         expect(experiments[e]!.meta, matches(RegExp(r'^\d.* min · ')), reason: experiments[e]!.title);
       }
@@ -555,7 +554,9 @@ void main() {
       expect(find.byKey(const Key('done-today-heart')), findsOneWidget);
       await tester.tap(find.text('Learn'));
       await tester.pump();
-      await tester.tap(find.text('Try it'));
+      await tester.tap(find.byKey(const Key('tab-Fit')).first);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('tab-Check the signal')));
       await tester.pump();
       expect(find.byKey(const Key('done-today-heart')), findsOneWidget);
       expect(find.byKey(const Key('done-today-eyes')), findsNothing);
@@ -563,7 +564,7 @@ void main() {
 
     testWidgets('eyes: the guess comes after "often small, or none"; a flat result is a common answer', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       expect(find.text('2 min · the best-known rhythm'), findsOneWidget);
       expect(find.textContaining('everyone'), findsNothing);
       expect(tester.getRect(find.byKey(const Key('eyes-small'))).top, lessThan(tester.getRect(find.byKey(const Key('guess-rise'))).top));
@@ -639,7 +640,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Le3 a measure ends in "See it live ›", alpha also in "Try it ›"', (tester) async {
+    testWidgets('Le3 a measure ends in "See it live ›", alpha also in "Check it ›"', (tester) async {
       await Rig(replayedState()).pump(tester, tab: MonitorTab.learn);
       expect(find.byKey(const Key('see-live')), findsOneWidget);
       await tester.tap(find.byKey(const Key('see-live')));
@@ -647,7 +648,7 @@ void main() {
       expect(find.byKey(const Key('forehead')), findsOneWidget); // Live › Signals
       await tester.tap(find.text('Learn'));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('try-it')));
+      await tester.tap(find.byKey(const Key('check-it')));
       await tester.pump();
       expect(find.text('EYES CLOSED VS OPEN · WELL ESTABLISHED'), findsOneWidget);
     });
@@ -663,7 +664,7 @@ void main() {
         await tester.tap(find.byKey(Key(note)));
         await tester.pump();
         expect(find.byKey(const Key('see-live')), findsNothing);
-        await tester.tap(find.byKey(const Key('try-it')));
+        await tester.tap(find.byKey(const Key('check-it')));
         await tester.pump();
         expect(find.text(cap), findsOneWidget);
       }

@@ -13,21 +13,20 @@ import 'theme.dart';
 /// The notes whose measure Live › Signals shows: they end in "See it live ›" (ux pass Le3).
 const onLive = {'alpha', 'beta', 'theta', 'delta', 'gamma', 'heart-rate', 'beat-to-beat', 'blood-oxygen'};
 
-/// The notes with an experiment of their own: they end in "Try it ›".
+/// The notes with a check of their own (Fit › Check the signal): they end in "Check it ›".
 const triedBy = {
   'alpha': Experiment.eyes,
   'heartbeat-counting': Experiment.heart,
   'not-your-brain': Experiment.tour,
-  'beat-to-beat': Experiment.breathing,
 };
 
 class LearnPage extends StatefulWidget {
-  const LearnPage({super.key, required this.notes, this.connected = true, this.initial = 'alpha', this.onSeeLive, this.onTry});
+  const LearnPage({super.key, required this.notes, this.connected = true, this.initial = 'alpha', this.onSeeLive, this.onCheck});
   final List<Note> notes;
   final bool connected;
   final String initial; // the note shown first
   final VoidCallback? onSeeLive;
-  final ValueChanged<Experiment>? onTry;
+  final ValueChanged<Experiment>? onCheck;
 
   @override
   State<LearnPage> createState() => _LearnPageState();
@@ -65,7 +64,7 @@ class _LearnPageState extends State<LearnPage> {
         child: NoteView(
           note: note,
           onSeeLive: onLive.contains(note.id) ? widget.onSeeLive : null,
-          onTry: triedBy[note.id] == null || widget.onTry == null ? null : () => widget.onTry!(triedBy[note.id]!),
+          onCheck: triedBy[note.id] == null || widget.onCheck == null ? null : () => widget.onCheck!(triedBy[note.id]!),
         ),
       ),
     ]);
@@ -111,10 +110,10 @@ class _NoteTile extends StatelessWidget {
 /// One note: its tier, title, text, what else moves the measure, where it comes from, and the
 /// way to see it live or try it.
 class NoteView extends StatelessWidget {
-  const NoteView({super.key, required this.note, this.onSeeLive, this.onTry});
+  const NoteView({super.key, required this.note, this.onSeeLive, this.onCheck});
   final Note note;
   final VoidCallback? onSeeLive;
-  final VoidCallback? onTry;
+  final VoidCallback? onCheck;
 
   @override
   Widget build(BuildContext context) => MCard(
@@ -144,11 +143,11 @@ class NoteView extends StatelessWidget {
                 child: Text(sentence(note.movesIt), key: const Key('moves-it'), style: const TextStyle(fontSize: 13.5, height: 1.55, color: inkSoft)),
               ),
             ],
-            if (onSeeLive != null || onTry != null) ...[
+            if (onSeeLive != null || onCheck != null) ...[
               const SizedBox(height: 16),
               Wrap(spacing: 10, runSpacing: 8, children: [
                 if (onSeeLive != null) MButton('See it live ›', key: const Key('see-live'), onPressed: onSeeLive),
-                if (onTry != null) MButton('Try it ›', key: const Key('try-it'), onPressed: onTry),
+                if (onCheck != null) MButton('Check it ›', key: const Key('check-it'), onPressed: onCheck),
               ]),
             ],
             if (note.sources.isNotEmpty) ...[

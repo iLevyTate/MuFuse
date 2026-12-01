@@ -130,8 +130,10 @@ void main() {
       expect(find.byKey(const Key('write-sheet')), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
-      // typing a count in Try it: an n there is not a note
-      await tester.tap(find.byKey(const Key('tab-Try it')));
+      // typing a count in Fit › Check the signal: an n there is not a note
+      await tester.tap(find.byKey(const Key('tab-Fit')).first);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('tab-Check the signal')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('experiment-heart')));
       await tester.pump();
