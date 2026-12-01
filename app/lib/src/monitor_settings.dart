@@ -15,7 +15,6 @@ import 'theme.dart';
 class MonitorActions {
   const MonitorActions({
     this.chime,
-    this.breathe,
     this.setTone,
     this.watchModel,
     this.fetchModel,
@@ -31,7 +30,6 @@ class MonitorActions {
   });
 
   final Future<String?> Function()? chime;
-  final Future<(String?, Map<String, dynamic>)> Function(Map<String, Object?> body)? breathe; // the reason it failed, the reply
   final Future<String?> Function(bool on)? setTone;
   final void Function(bool on)? watchModel; // poll `model` each second while a page shows it
   final Future<String?> Function({bool small})? fetchModel;

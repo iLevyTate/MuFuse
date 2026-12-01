@@ -86,8 +86,9 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `monitor_fit` / `monitor_day` (Look back opens on the whole day, `day`: lanes across its sittings,
   a note opens onto the signal around it; Show draws any measure of the minutes in the rhythms lane) /
   `monitor_lookback` (one sitting) / `monitor_learn` (notes from the `notes` command) /
-  `monitor_try` (timed runs on the engine clock in `try_it_logic.dart`, the `chime` command;
-  slow breathing asks `breathe_measure` for 009's swing per phase),
+  `monitor_try` (Fit › Check the signal since 026, there is no Try it tab: eyes closed vs open, jaw
+  and movement, counting heartbeats; timed runs on the engine clock in `try_it_logic.dart`, the
+  `chime` command),
   `monitor_settings` (model, tone, `export`, Delete everything = `forget`) and `first_run.dart`
   (until `first_run_done` sits beside serve.json); the head is the owner's renders (`monitor_renders.dart`, assets in `app/assets/renders/`; `monitor_head.dart` holds each sensor's mark);
   `journal.dart` is the note box (`journal_add`) behind the strip's "write" pill and the window's

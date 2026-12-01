@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
 import 'package:mufuse_strip/src/try_it_logic.dart';
 
-import 'examples.dart';
 
 Second sec(double t, {double? alpha, double? bpm, bool good = true}) => Second(
       t: t,
@@ -124,84 +123,4 @@ void main() {
     expect([for (var i = 0; i < 3; i++) run.count(i)], [10, 10, 10]);
   });
 
-  group('slow breathing', () {
-    test('a minute as usual, three minutes paced, a minute as usual again: five minutes', () {
-      final run = breatheRun(100);
-      expect([for (final b in run.blocks) b.kind], ['before', 'pace', 'after']);
-      expect([for (final b in run.blocks) (b.start, b.end)], [(100.0, 160.0), (160.0, 340.0), (340.0, 400.0)]);
-      expect(run.end - run.start, 300.0);
-    });
-
-    test('the guide grows over 5 s breathing in and shrinks over 5 s breathing out, on the engine clock', () {
-      final run = breatheRun(100);
-      expect(pacing(run, 159.9), isNull); // before pacing
-      expect(pacing(run, 340), isNull); // after it
-      final p0 = pacing(run, 160)!;
-      expect((p0.inhale, p0.size, p0.left), (true, 0.0, 5.0));
-      expect(p0.paceLeft, 180.0);
-      final p1 = pacing(run, 162.5)!;
-      expect(p1.inhale, isTrue);
-      expect(p1.size, closeTo(.5, 1e-9));
-      expect(p1.left, closeTo(2.5, 1e-9));
-      final p2 = pacing(run, 165)!;
-      expect((p2.inhale, p2.size), (false, 1.0));
-      expect(p2.left, closeTo(5, 1e-9));
-      final p3 = pacing(run, 168)!;
-      expect(p3.inhale, isFalse);
-      expect(p3.size, lessThan(.5));
-      expect(p3.left, closeTo(2, 1e-9));
-      expect(pacing(run, 170)!.inhale, isTrue); // the next breath
-      expect(pacing(run, 170)!.size, closeTo(0, 1e-9));
-      expect(pacing(run, 339)!.paceLeft, closeTo(1, 1e-9));
-      // the size eases at both ends and never leaves 0 to 1
-      for (var t = 160.0; t < 340; t += .25) {
-        expect(pacing(run, t)!.size, inInclusiveRange(0, 1));
-      }
-    });
-
-    test('the engine is asked for the three phases by their times on its clock', () {
-      expect(breatheCommand(breatheRun(100)), {
-        'type': 'breathe_measure',
-        'rate': 6.0,
-        'phases': [
-          {'name': 'before', 'start': 100.0, 'end': 160.0},
-          {'name': 'pace', 'start': 160.0, 'end': 340.0},
-          {'name': 'after', 'start': 340.0, 'end': 400.0},
-        ],
-      });
-    });
-
-    test("the engine's reply: the swing of each phase, a missing phase has none", () {
-      final r = BreatheResult.of(example('breathe'));
-      expect(r.swing('before'), 109.1);
-      expect(r.swing('pace'), 178.7);
-      expect(r.swing('after'), isNull);
-      expect(r.phases['pace']!.windows, 6);
-      expect(BreatheResult.of({'type': 'breathe', 'phases': 'nonsense'}).phases, isEmpty);
-    });
-
-    BreatheResult result(double? before, double? pace, [double? after]) => BreatheResult.of({
-          'type': 'breathe',
-          'phases': [
-            {'name': 'before', 'swing_ms': before},
-            {'name': 'pace', 'swing_ms': pace},
-            {'name': 'after', 'swing_ms': after},
-          ],
-        });
-
-    test('one plain sentence about the swing, larger, smaller or about the same', () {
-      expect(breatheSummary(BreatheResult.of(example('breathe'))), 'The beat-to-beat swing was larger while pacing (179 ms) than before (109 ms).');
-      expect(breatheSummary(result(150, 90)), 'The beat-to-beat swing was smaller while pacing (90 ms) than before (150 ms).');
-      expect(breatheSummary(result(100, 108)), 'The beat-to-beat swing was about the same while pacing (108 ms) as before (100 ms).');
-      expect(breatheSummary(result(null, 120)), 'While pacing the beat-to-beat swing was 120 ms; there was not enough clean pulse before to compare.');
-      expect(breatheSummary(result(100, null)), 'There was not enough clean pulse while pacing to compare.');
-      expect(breatheSummary(result(null, null)), 'There was not enough clean pulse while pacing to compare.');
-      // the pulse only: no words about the person
-      for (final s in [breatheSummary(result(100, 200)), breatheSummary(result(200, 100))]) {
-        for (final word in ['relax', 'calm', 'stress', 'health', 'better', 'worse', 'you are']) {
-          expect(s.toLowerCase(), isNot(contains(word)), reason: word);
-        }
-      }
-    });
-  });
 }

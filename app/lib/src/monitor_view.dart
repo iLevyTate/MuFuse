@@ -1,5 +1,5 @@
-// The monitor window (015 stages 2b, 3b, 6): tabs Live (Overview | Signals | All data), Fit, Try it, Look back
-// and Learn; Settings from the gear; first run until it has been finished once. Look back opens on
+// The monitor window (015 stages 2b, 3b, 6): tabs Live (Overview | Signals | All data), Fit (Fit | Check
+// the signal, 026), Look back and Learn; Settings from the gear; first run until it has been finished once. Look back opens on
 // the whole day (019); a note can be written from any tab with the `n` key or Live's "Write a
 // note". Plain widgets: state in, callbacks out; the controller (monitor_controller.dart) holds the
 // connection and the lease.
@@ -33,6 +33,11 @@ enum LiveView { overview, signals, allData }
 
 const liveViewNames = {LiveView.overview: 'Overview', LiveView.signals: 'Signals', LiveView.allData: 'All data'};
 
+/// Fit's two views (026): where the sensors sit, and three short checks that the signal is real.
+enum FitView { fit, check }
+
+const fitViewNames = {FitView.fit: 'Fit', FitView.check: 'Check the signal'};
+
 /// What Look back shows: the whole day, or one sitting.
 enum LookbackView { day, session }
 
@@ -49,6 +54,7 @@ class MonitorView extends StatefulWidget {
     this.hasNext = false,
     this.tab = MonitorTab.live,
     this.live = LiveView.overview,
+    this.fit = FitView.fit,
     this.actions = const MonitorActions(),
     this.firstRun = false,
     this.lookback = LookbackView.day,
@@ -56,6 +62,7 @@ class MonitorView extends StatefulWidget {
   });
 
   final MonitorActions actions;
+  final FitView fit; // the view Fit opens on
   final bool firstRun; // show first run instead of the tabs (015 decision 33)
   final MonitorState state;
   final bool engineRunning;
@@ -77,13 +84,14 @@ class MonitorView extends StatefulWidget {
 class _MonitorViewState extends State<MonitorView> {
   late MonitorTab _tab = widget.tab;
   late LiveView _live = widget.live;
+  late FitView _fitView = widget.fit;
   late LookbackView _lookback = widget.lookback;
   double? _fitSince; // the engine clock when Fit was opened
   bool _settings = false;
   bool _writing = false; // the note box is open
   String _note = 'alpha'; // the note Learn opens on
-  Experiment _experiment = Experiment.eyes; // the experiment Try it opens on
-  int _tryOpened = 0; // a new Try it page each time a link opens one
+  Experiment _experiment = Experiment.eyes; // the check Fit › Check the signal opens on
+  int _checkOpened = 0; // a new checks page each time a link opens one
   final _tried = <Experiment, DateTime>{}; // when each experiment was last done
 
   @override
@@ -153,11 +161,12 @@ class _MonitorViewState extends State<MonitorView> {
         _live = LiveView.signals;
       });
 
-  /// Try it, opened on `e` (Learn's "Try it ›").
-  void _try(Experiment e) => setState(() {
+  /// Fit › Check the signal, opened on `e` (Learn's "Check it ›").
+  void _check(Experiment e) => setState(() {
         _experiment = e;
-        _tryOpened++;
-        _tab = MonitorTab.tryIt;
+        _checkOpened++;
+        _fitView = FitView.check;
+        _open(MonitorTab.fit);
       });
 
   /// The experiments done today, on this machine's calendar.
@@ -274,13 +283,27 @@ class _MonitorViewState extends State<MonitorView> {
                     ),
                   ),
                 ),
+              if (tabs && _tab == MonitorTab.fit)
+                Positioned(
+                  top: 2,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Segments<FitView>(
+                      values: FitView.values,
+                      label: (v) => fitViewNames[v]!,
+                      selected: _fitView,
+                      onSelect: (v) => setState(() => _fitView = v),
+                      small: true,
+                    ),
+                  ),
+                ),
             ]),
           ),
         ]);
   }
 
   Widget _page(MonitorState s) => switch (_tab) {
-        MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), onFit: _onFit),
         MonitorTab.lookBack when _lookback == LookbackView.day => DayPage(
             day: s.day,
             connected: widget.engineRunning,
@@ -299,23 +322,26 @@ class _MonitorViewState extends State<MonitorView> {
             onNext: widget.hasNext ? widget.onNext : null,
             onDay: () => setState(() => _lookback = LookbackView.day),
           ),
-        MonitorTab.tryIt => TryItPage(
-            key: ValueKey('try-$_tryOpened'),
-            state: s,
-            connected: widget.engineRunning,
-            onChime: widget.actions.chime,
-            onBreathe: widget.actions.breathe,
-            initial: _experiment,
-            done: _doneToday,
-            onDone: (e) => setState(() => _tried[e] = DateTime.now()),
+        MonitorTab.fit when _fitView == FitView.check => Padding(
+            padding: const EdgeInsets.only(top: 30), // under the Fit | Check the signal switch
+            child: ChecksPage(
+              key: ValueKey('check-$_checkOpened'),
+              state: s,
+              connected: widget.engineRunning,
+              onChime: widget.actions.chime,
+              initial: _experiment,
+              done: _doneToday,
+              onDone: (e) => setState(() => _tried[e] = DateTime.now()),
+            ),
           ),
+        MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), onFit: _onFit),
         MonitorTab.learn => LearnPage(
             key: ValueKey('learn-$_note'),
             notes: s.notes,
             connected: widget.engineRunning,
             initial: _note,
             onSeeLive: _seeLive,
-            onTry: _try,
+            onCheck: _check,
           ),
         _ => switch (_live) {
             LiveView.overview => LiveOverview(state: s, onMark: widget.onMark, onWrite: _write),
@@ -409,7 +435,6 @@ class _MonitorAppState extends State<MonitorApp> {
           firstRun: c.firstRun,
           actions: MonitorActions(
             chime: c.chime,
-            breathe: c.breathe,
             setTone: c.setTone,
             watchModel: c.watchModel,
             fetchModel: c.fetchModel,

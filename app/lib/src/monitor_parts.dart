@@ -302,12 +302,11 @@ class StatusPill extends StatelessWidget {
       );
 }
 
-enum MonitorTab { live, fit, tryIt, lookBack, learn }
+enum MonitorTab { live, fit, lookBack, learn }
 
 const tabNames = {
   MonitorTab.live: 'Live',
   MonitorTab.fit: 'Fit',
-  MonitorTab.tryIt: 'Try it',
   MonitorTab.lookBack: 'Look back',
   MonitorTab.learn: 'Learn',
 };

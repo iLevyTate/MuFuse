@@ -109,7 +109,7 @@ void main() {
 
   testWidgets("Try it: the eyes' rounds show the ears beside the forehead when they read clean", (tester) async {
     final rig = Rig(replayedState());
-    await rig.pump(tester, tab: MonitorTab.tryIt);
+    await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
     expect(find.text(eyesSmall), findsOneWidget);
     expect(eyesSmall, contains('Behind the ears'));
     await tester.tap(find.byKey(const Key('guess-rise')));
@@ -135,7 +135,7 @@ void main() {
 
   testWidgets('Try it: without a clean ear the result is the forehead alone, as before', (tester) async {
     final rig = Rig(replayedState());
-    await rig.pump(tester, tab: MonitorTab.tryIt);
+    await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
     await tester.tap(find.byKey(const Key('guess-rise')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('try-start')));

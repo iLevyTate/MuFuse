@@ -139,23 +139,23 @@ void main() {
     testWidgets('try it: eyes closed vs open, mid-round and its result$suffix', (tester) async {
       final boundary = GlobalKey();
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check, size: size, boundary: boundary);
       await tester.tap(find.byKey(const Key('guess-rise')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('try-start')));
       await tester.pump();
       for (var k = 1; k <= 120; k++) {
         await rig.second(tester, now + k, alpha: eyesAlpha(k));
-        if (k == 66) await capture(tester, boundary, 'try-it-eyes$suffix'); // round 2, eyes closed
+        if (k == 66) await capture(tester, boundary, 'check-eyes$suffix'); // round 2, eyes closed
       }
-      await capture(tester, boundary, 'try-it-eyes-result$suffix');
+      await capture(tester, boundary, 'check-eyes-result$suffix');
     });
 
     testWidgets('try it: eyes closed vs open, the guess and a result with no rise$suffix', (tester) async {
       final boundary = GlobalKey();
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
-      await capture(tester, boundary, 'try-it-eyes-predict$suffix');
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check, size: size, boundary: boundary);
+      await capture(tester, boundary, 'check-eyes-predict$suffix');
       await tester.tap(find.byKey(const Key('guess-rise')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('try-start')));
@@ -163,26 +163,7 @@ void main() {
       for (var k = 1; k <= 120; k++) {
         await rig.second(tester, now + k, alpha: k > 20 && k <= 40 ? .27 : .25); // round 1 only
       }
-      await capture(tester, boundary, 'try-it-eyes-small-result$suffix');
-    });
-
-    testWidgets('try it: slow breathing, the guide while pacing and the swing per part$suffix', (tester) async {
-      final boundary = GlobalKey();
-      final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
-      await tester.tap(find.byKey(const Key('experiment-breathing')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('guess-grow')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('try-start')));
-      await tester.pump();
-      final t0 = rig.state.value.now;
-      for (var k = 1; k <= 300; k++) {
-        await rig.second(tester, t0 + k);
-        if (k == 93) await capture(tester, boundary, 'try-it-breathe$suffix'); // pacing, breathing in
-      }
-      await tester.pump();
-      await capture(tester, boundary, 'try-it-breathe-result$suffix');
+      await capture(tester, boundary, 'check-eyes-small-result$suffix');
     });
 
     testWidgets('first run: every page, the model before and during its download$suffix', (tester) async {
@@ -328,7 +309,7 @@ void main() {
     testWidgets('try it: eyes closed vs open with the ears$suffix', (tester) async {
       final boundary = GlobalKey();
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt, size: size, boundary: boundary);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check, size: size, boundary: boundary);
       await tester.tap(find.byKey(const Key('guess-rise')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('try-start')));
@@ -336,7 +317,7 @@ void main() {
       for (var k = 1; k <= 120; k++) {
         await rig.second(tester, now + k, alpha: eyesAlpha(k), earsAlpha: earsEyesAlpha(k));
       }
-      await capture(tester, boundary, 'try-it-eyes-result-ears$suffix');
+      await capture(tester, boundary, 'check-eyes-result-ears$suffix');
     });
   }
 

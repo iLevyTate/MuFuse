@@ -14,4 +14,4 @@ jaw is a burst of fast fuzz; moving your head shifts the whole line.
 
 MuFuse judges every second before it uses it. Seconds that are mostly movement or poor contact
 are left out and shown as a hatched gap, and nothing is drawn over them. The "Eyes, jaw and
-movement" experiment in Try it shows each one on your own signal.
+movement" check in Fit shows each one on your own signal.

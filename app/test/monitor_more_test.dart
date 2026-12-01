@@ -7,7 +7,7 @@ import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
 import 'package:mufuse_strip/src/monitor_try.dart';
-import 'package:mufuse_strip/src/monitor_view.dart' show LookbackView;
+import 'package:mufuse_strip/src/monitor_view.dart' show FitView, LookbackView;
 
 import 'examples.dart';
 import 'fonts.dart';
@@ -51,12 +51,12 @@ void main() {
     });
   });
 
-  group('Try it', () {
-    testWidgets('the list: four to start and nothing for later (017 decision 3)', (tester) async {
+  group('Fit › Check the signal', () {
+    testWidgets('the list: three checks and nothing for later (026)', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       expect(find.textContaining('later update'), findsNothing);
-      expect(listed, [Experiment.tour, Experiment.eyes, Experiment.heart, Experiment.breathing]);
+      expect(listed, [Experiment.tour, Experiment.eyes, Experiment.heart]);
       expect(find.text('EYES CLOSED VS OPEN · WELL ESTABLISHED'), findsOneWidget);
       for (final word in ['points', 'streak', 'score']) {
         expect(find.textContaining(word), findsNothing);
@@ -65,7 +65,7 @@ void main() {
 
     testWidgets('eyes closed vs open: predict, three rounds with a chime at each block end, the means, what else', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       final start = tester.widget<TextButton>(find.ancestor(of: find.text('Start'), matching: find.byType(TextButton)));
       expect(start.onPressed, isNull); // predict first
       await tester.tap(find.byKey(const Key('guess-rise')));
@@ -98,7 +98,7 @@ void main() {
 
     testWidgets('the chime can be switched off', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       await tester.tap(find.byKey(const Key('chime-switch')));
       await tester.tap(find.byKey(const Key('guess-same')));
       await tester.pump();
@@ -112,7 +112,7 @@ void main() {
 
     testWidgets('eyes, jaw and movement: three 10 s prompts with the trace, the seconds left out, the note', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       await tester.tap(find.byKey(const Key('experiment-tour')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('guess-clench')));
@@ -141,7 +141,7 @@ void main() {
 
     testWidgets('count your heartbeat: 30 s, your count, the beats the headband saw and the gap', (tester) async {
       final rig = Rig(replayedState());
-      await rig.pump(tester, tab: MonitorTab.tryIt);
+      await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check);
       await tester.tap(find.byKey(const Key('experiment-heart')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('guess-sometimes')));
@@ -174,7 +174,7 @@ void main() {
     for (final size in sizes) {
       testWidgets('no overflow mid-run and on each result at ${size.width.toInt()}', (tester) async {
         final rig = Rig(replayedState());
-        await rig.pump(tester, tab: MonitorTab.tryIt, size: size);
+        await rig.pump(tester, tab: MonitorTab.fit, fit: FitView.check, size: size);
         for (final e in [Experiment.eyes, Experiment.tour, Experiment.heart]) {
           await tester.tap(find.byKey(Key('experiment-${e.name}')));
           await tester.pump();
