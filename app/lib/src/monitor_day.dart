@@ -85,7 +85,7 @@ List<(String, String)> noteLines(Day d, double t) {
     if (rhythms('ears_') case final r?) ('Behind the ears', r),
     if (heart != null) ('Heart', '${heart.round()} bpm${heartWord == null ? '' : ', $heartWord your usual'}'),
     if (far != null || near != null)
-      ('Blood oxygen', '${[if (far != null) 'far ${_signed(far)}', if (near != null) 'near ${_signed(near)}'].join(' · ')}, relative'),
+      ('Blood oxygen', '${[if (far != null) 'deeper ${_signed(far)}', if (near != null) 'scalp ${_signed(near)}'].join(' · ')}, relative'),
   ];
 }
 
