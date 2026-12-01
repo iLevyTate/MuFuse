@@ -39,14 +39,14 @@ class Measure {
   /// The least span a line of it is drawn on, so a second-to-second wobble stays small on screen.
   double get least => minSpan ?? (shape == Shape.number ? (signed ? .06 : 0) : .08);
 
-  /// The number with its unit: "24%", "72 bpm", "+0.017 µM", "–" when there is none.
+  /// The number with its unit: "24%", "72 bpm", "+0.017 rel.", "–" when there is none.
   String format(double? v) {
     if (v == null || !v.isFinite) return '–';
     if (shape != Shape.number) return '${(v * 100).round()}%';
     return '${_number(v)}${_unit()}';
   }
 
-  /// A range in the same units: "16–25%", "59–68 bpm", "−0.040 to +0.060 µM".
+  /// A range in the same units: "16–25%", "59–68 bpm", "−0.040 to +0.060 rel.".
   String rangeText((double, double) r) {
     if (shape != Shape.number) return '${(r.$1 * 100).round()}–${(r.$2 * 100).round()}%';
     return signed ? '${_number(r.$1)} to ${_number(r.$2)}${_unit()}' : '${_number(r.$1)}–${_number(r.$2)}${_unit()}';
@@ -118,10 +118,10 @@ final measureGroups = <MeasureGroup>[
     Measure('tension_mark', 'Muscle activity in the signal', shape: Shape.mark, note: 'share of the last minute'),
   ]),
   const MeasureGroup('Blood oxygen', 'BLOOD OXYGEN', [
-    Measure('hbo_far', 'Oxygenated, far', unit: 'µM', digits: 3, signed: true, experimental: true),
-    Measure('hbo_near', 'Oxygenated, near', unit: 'µM', digits: 3, signed: true, experimental: true, note: 'mostly scalp'),
-    Measure('hbr_far', 'Deoxygenated, far', unit: 'µM', digits: 3, signed: true, experimental: true),
-    Measure('hbr_near', 'Deoxygenated, near', unit: 'µM', digits: 3, signed: true, experimental: true, note: 'mostly scalp'),
+    Measure('hbo_far', 'Oxygenated, deeper', unit: 'rel.', digits: 3, signed: true, experimental: true),
+    Measure('hbo_near', 'Oxygenated, scalp', unit: 'rel.', digits: 3, signed: true, experimental: true),
+    Measure('hbr_far', 'Deoxygenated, deeper', unit: 'rel.', digits: 3, signed: true, experimental: true),
+    Measure('hbr_near', 'Deoxygenated, scalp', unit: 'rel.', digits: 3, signed: true, experimental: true),
   ], note: "Relative: changes, not levels. On research data it rose at a task's start no more often than chance."),
   const MeasureGroup('Movement', 'MOVEMENT', [
     Measure('acc_g', 'Head movement', unit: 'g', digits: 3, minSpan: .05),

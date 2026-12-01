@@ -75,7 +75,7 @@ class LiveOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite, ready: state.connected && state.seconds.isNotEmpty), trailingTop: onWrite == null ? 40 : 4),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(flex: 470, child: SourceCard(state: state)),
@@ -523,7 +523,7 @@ class _LiveSignalsState extends State<LiveSignals> {
     final short = MediaQuery.sizeOf(context).height < 800;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // the marks sit at the header's right, as on Overview (ux pass G2)
-        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite, ready: state.connected && state.seconds.isNotEmpty), trailingTop: onWrite == null ? 40 : 4),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(

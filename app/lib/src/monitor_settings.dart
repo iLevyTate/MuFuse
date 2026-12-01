@@ -112,7 +112,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
         content: const SizedBox(width: 420, child: Text(deleteWhat, key: Key('delete-what'), style: bodyText)),
         actions: [
           MButton('Cancel', key: const Key('cancel-delete'), autofocus: true, onPressed: () => Navigator.of(context).pop(false)),
-          MButton('Delete everything', key: const Key('confirm-delete'), strong: true, onPressed: () => Navigator.of(context).pop(true)),
+          MButton('Delete everything now', key: const Key('confirm-delete'), strong: true, onPressed: () => Navigator.of(context).pop(true)),
         ],
       ),
     );
@@ -144,7 +144,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _model(s.model),
                   const SizedBox(height: 12),
-                  _section('Change prompts', [
+                  _section('Check-in prompts', [
                     Row(children: [
                       const Expanded(child: Text('A soft tone when a change prompt appears', style: TextStyle(fontSize: 13.5))),
                       Switch(key: const Key('settings-tone'), value: s.tone, onChanged: widget.connected ? widget.actions.setTone : null),

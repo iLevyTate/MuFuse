@@ -55,7 +55,7 @@ class FitPage extends StatelessWidget {
           Expanded(
             child: MCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                CardHead('Where the sensors sit', trailing: note('shape · word · colour per sensor')),
+                const CardHead('Where the sensors sit'),
                 Expanded(
                   child: FitHead(
                     marks: SensorMark.all(state.contact, counts: state.counts, word: fitWord),

@@ -46,7 +46,7 @@ void main() {
 
   testWidgets('a live strip shows signal, clock and the line, its first change in bold', (tester) async {
     await pumpBar(tester, live);
-    expect(find.text('good signal'), findsOneWidget);
+    expect(find.text('forehead reading'), findsOneWidget);
     expect(find.text('42:10'), findsOneWidget);
     expect(find.text('blinks higher · heart rate steady'), findsOneWidget);
     final line = tester.widget<Text>(find.byKey(const Key('line')));

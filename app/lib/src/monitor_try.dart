@@ -36,7 +36,7 @@ class ExperimentInfo {
 
 // each with how long it takes (ux pass T3)
 const experiments = {
-  Experiment.tour: ExperimentInfo('Eyes, jaw and movement', '1 min · what is not your brain'),
+  Experiment.tour: ExperimentInfo('Eyes, jaw and movement', '1 min · signals that are not brain'),
   Experiment.eyes: ExperimentInfo('Eyes closed vs open', '2 min · the best-known rhythm'),
   Experiment.heart: ExperimentInfo('Count your heartbeat', '1 min · guess, then see'),
 };
@@ -228,7 +228,7 @@ class _ChecksPageState extends State<ChecksPage> {
         if (_isDone(e)) ...[
           const SizedBox(height: 4),
           Row(key: Key('done-today-${e.name}'), children: const [
-            GlyphMark(Glyph.tick, colour: scopeGreen, size: 9),
+            GlyphMark(Glyph.tick, colour: ink, size: 9),
             SizedBox(width: 6),
             Text('done today', style: TextStyle(fontSize: 11.5, color: inkSoft)),
           ]),

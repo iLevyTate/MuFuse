@@ -185,9 +185,10 @@ class _MonitorViewState extends State<MonitorView> {
       color: canvas,
       child: DecoratedBox(
         decoration: const BoxDecoration(
+          // the glow's brightest point sits above the window, so no smudge shows mid-screen (ux 030)
           gradient: RadialGradient(
-            center: Alignment(-0.2, -0.2),
-            radius: 1.1,
+            center: Alignment(-0.3, -1.3),
+            radius: 1.6,
             colors: [windowGlow, canvasDeep, canvasEdge],
             stops: [0, .48, 1],
           ),

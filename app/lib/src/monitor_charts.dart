@@ -556,7 +556,7 @@ class OxygenPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width - 34, h = size.height - 14; // the line ends name themselves on the right
+    final w = size.width - 46, h = size.height - 14; // the line ends name themselves on the right
     final end = seconds.isEmpty ? 0.0 : (clock?.seconds.endFor(seconds.last.t) ?? seconds.last.t);
     final far = upTo(secondRuns(seconds, (s) => s.oxygen.outer), end);
     final near = upTo(secondRuns(seconds, (s) => s.oxygen.inner), end);
@@ -579,8 +579,8 @@ class OxygenPainter extends CustomPainter {
     if (farEnd != null) {
       var fy = farEnd.dy + 4, ny = (nearEnd?.dy ?? -99) + 4;
       if ((fy - ny).abs() < 12) (fy, ny) = fy <= ny ? (ny - 12, ny) : (fy, fy - 12); // never on top of each other
-      drawText(canvas, 'far', Offset(w + 6, fy), chartMono(10.5, ink));
-      if (nearEnd != null) drawText(canvas, 'near', Offset(w + 6, ny), chartMono(10.5, inkSoft));
+      drawText(canvas, 'deeper', Offset(w + 6, fy), chartMono(10.5, ink));
+      if (nearEnd != null) drawText(canvas, 'scalp', Offset(w + 6, ny), chartMono(10.5, inkSoft));
     }
     drawText(canvas, '2 min ago', Offset(0, size.height), chartMono(10.5));
     drawText(canvas, 'now', Offset(w, size.height), chartMono(10.5), anchor: Anchor.end);
@@ -1234,8 +1234,8 @@ class DayPainter extends CustomPainter {
     double y(double v) => (y0 - v / top * 13).clamp(y0 - 14, y0 + 14);
     _minuteLines(canvas, day.minutes, 'hbo_near', inkSoft, x, y, glow: false, width: 1.1);
     _minuteLines(canvas, day.minutes, 'hbo_far', ink, x, y, width: 1.4);
-    drawText(canvas, 'far', Offset(width, y0 - 2), chartMono(10.5, ink), anchor: Anchor.end);
-    drawText(canvas, 'near', Offset(width, y0 + 11), chartMono(10.5, inkSoft), anchor: Anchor.end);
+    drawText(canvas, 'deeper', Offset(width, y0 - 2), chartMono(10.5, ink), anchor: Anchor.end);
+    drawText(canvas, 'scalp', Offset(width, y0 + 11), chartMono(10.5, inkSoft), anchor: Anchor.end);
   }
 
   /// Clock times under the stretches: each one's start, the last one's end, then whole hours

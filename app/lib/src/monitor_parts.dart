@@ -487,9 +487,10 @@ class PageHead extends StatelessWidget {
 /// "Write a note" (019), "Mark this moment" and "Doesn't match how I feel": on every live view
 /// (015 decision 18). With the note button they wrap onto two lines, so the headline keeps its size.
 class MarkButtons extends StatefulWidget {
-  const MarkButtons({super.key, required this.onMark, this.onWrite});
+  const MarkButtons({super.key, required this.onMark, this.onWrite, this.ready = true});
   final Future<String?> Function(String label) onMark;
   final VoidCallback? onWrite; // opens the note box; no button when null
+  final bool ready; // a reading is coming in: until then there is no moment to mark (ux 030)
 
   @override
   State<MarkButtons> createState() => _MarkButtonsState();
@@ -529,14 +530,14 @@ class _MarkButtonsState extends State<MarkButtons> {
         ),
       MButton(
         moment ? 'Marked' : 'Mark this moment',
-        leading: GlyphMark(moment ? Glyph.tick : Glyph.diamond, size: 9, colour: moment ? scopeGreen : ink),
-        onPressed: () => _press('moment'),
+        leading: GlyphMark(moment ? Glyph.tick : Glyph.diamond, size: 9, colour: ink), // green grades the signal only
+        onPressed: widget.ready ? () => _press('moment') : null,
       ),
       MButton(
         felt ? 'Noted' : "Doesn't match how I feel",
         ghost: true,
-        leading: felt ? const GlyphMark(Glyph.tick, size: 9, colour: scopeGreen) : null,
-        onPressed: () => _press(mismatch),
+        leading: felt ? const GlyphMark(Glyph.tick, size: 9, colour: ink) : null,
+        onPressed: widget.ready ? () => _press(mismatch) : null,
       ),
     ]);
     return widget.onWrite == null ? buttons : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 330), child: buttons);

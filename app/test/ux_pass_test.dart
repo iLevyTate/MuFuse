@@ -214,7 +214,7 @@ void main() {
 
     testWidgets('F2 welcome says what comes next', (tester) async {
       await open(tester, replayedState());
-      expect(find.text('Takes about three minutes: the chat model, the headband, then a good fit.'), findsOneWidget);
+      expect(find.text('Takes about three minutes: privacy, the chat model, the headband, then Fit.'), findsOneWidget);
     });
 
     testWidgets('F3 privacy points carry line icons', (tester) async {
@@ -224,7 +224,7 @@ void main() {
       }
     });
 
-    testWidgets('F4 before a download: the size on the one amber button, "Not now", the name first', (tester) async {
+    testWidgets('F4 before a download: the size on the one filled button, Next goes on without it, the name first', (tester) async {
       await open(tester, replayedState().copyWith(model: () => offer), to: 2);
       expect(find.text('Download (2.7 GB)'), findsOneWidget);
       expect(button(tester, const Key('model-download')).filled, isTrue);
@@ -232,7 +232,8 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('model-name'))).data, 'Qwen3.5 4B');
       expect(tester.widget<Text>(find.byKey(const Key('model-file'))).data, 'Qwen3.5-4B-Q4_K_M.gguf · Apache-2.0 (Qwen3.5)');
       expect(tester.getRect(find.byKey(const Key('model-name'))).top, lessThan(tester.getRect(find.byKey(const Key('model-file'))).top));
-      await tester.tap(find.text('Not now'));
+      expect(find.text('Not now'), findsNothing); // Next is the way on without a download (ux 030)
+      await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.byKey(const Key('first-run-headband')), findsOneWidget);
     });

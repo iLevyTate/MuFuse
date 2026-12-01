@@ -39,15 +39,15 @@ void main() {
       expect(measureOf('alpha_share')!.format(.2412), '24%');
       expect(measureOf('hr_bpm')!.format(71.5), '72 bpm');
       expect(measureOf('alpha_hz')!.format(10), '10.0 Hz');
-      expect(measureOf('hbo_far')!.format(.0171), '+0.017 µM');
-      expect(measureOf('hbr_near')!.format(-.0067), '−0.007 µM');
+      expect(measureOf('hbo_far')!.format(.0171), '+0.017 rel.');
+      expect(measureOf('hbr_near')!.format(-.0067), '−0.007 rel.');
       expect(measureOf('battery_pct')!.format(80), '80%');
       expect(measureOf('gyro_dps')!.format(.016), '0.0 °/s');
       expect(measureOf('eye_mark')!.format(.25), '25%');
       expect(measureOf('exponent')!.format(null), '–');
       expect(measureOf('hr_bpm')!.rangeText((59, 68)), '59–68 bpm');
       expect(measureOf('theta_share')!.rangeText((.147, .21)), '15–21%');
-      expect(measureOf('hbo_far')!.rangeText((-.04, .06)), '−0.040 to +0.060 µM');
+      expect(measureOf('hbo_far')!.rangeText((-.04, .06)), '−0.040 to +0.060 rel.');
     });
 
     test('blood oxygen and the beat-to-beat swing are Experimental, nothing else is', () {
@@ -126,12 +126,15 @@ void main() {
       });
     }
 
-    testWidgets('each blood oxygen row says Experimental, in relative units', (tester) async {
+    testWidgets('blood oxygen says Experimental once, on its card, and every row is relative', (tester) async {
       await Rig(replayedState()).pump(tester, live: LiveView.allData);
+      final card = find.ancestor(of: find.byKey(const Key('row-hbo_far')), matching: find.byType(MCard));
+      await tester.ensureVisible(card);
+      expect(find.descendant(of: card, matching: find.text('Experimental')), findsOneWidget);
       for (final id in const ['hbo_far', 'hbo_near', 'hbr_far', 'hbr_near']) {
         final row = find.byKey(Key('row-$id'));
-        await tester.ensureVisible(row);
-        expect(find.descendant(of: row, matching: find.text('Experimental')), findsOneWidget, reason: id);
+        expect(find.descendant(of: row, matching: find.text('Experimental')), findsNothing, reason: id);
+        expect(find.descendant(of: row, matching: find.textContaining('rel.')), findsOneWidget, reason: id);
       }
       expect(find.textContaining('Relative: changes, not levels.'), findsOneWidget);
     });

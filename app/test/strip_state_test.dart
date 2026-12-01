@@ -38,7 +38,7 @@ void main() {
     final s = reduce(const StripState(), status({'AF7': 'good', 'AF8': 'good'}, line: 'blinks higher · alpha usual'));
     expect(s.clock, '02:05');
     expect(s.line, 'blinks higher · alpha usual');
-    expect((s.quality, s.qualityText), (Quality.good, 'good signal'));
+    expect((s.quality, s.qualityText), (Quality.good, 'forehead reading'));
   });
 
   test('the dot grades the forehead signal and names the sensor to fix', () {
