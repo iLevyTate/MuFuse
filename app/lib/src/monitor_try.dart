@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'live_clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -551,7 +552,7 @@ class _TryItPageState extends State<TryItPage> {
             child: CustomPaint(
               key: const Key('tour-trace'),
               size: Size.infinite,
-              painter: TracePainter(trace: widget.state.eeg, channels: forehead, span: 5, microvolts: 120),
+              painter: TracePainter(trace: widget.state.eeg, channels: forehead, span: 5, microvolts: 120, clock: LiveClockScope.of(context)),
             ),
           ),
         ]),

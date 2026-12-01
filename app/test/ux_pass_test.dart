@@ -415,7 +415,7 @@ void main() {
     testWidgets('O4 the head\'s caption is short', (tester) async {
       await pumpView(tester, replayedState());
       final head = tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as dynamic;
-      expect(head.note, 'Seen from above · circles: what each sensor hears · dashed ring: not clean');
+      expect(head.note, 'Seen from above · each circle glows with what its sensor picks up · dashed ring: not clean');
     });
   });
 

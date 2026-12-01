@@ -9,6 +9,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'live_clock.dart';
 import 'package:flutter/services.dart';
 
 import 'first_run.dart';
@@ -255,7 +256,7 @@ class _MonitorViewState extends State<MonitorView> {
               Positioned.fill(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
-                  child: AtLeast(minHeight: 600, child: page),
+                  child: AtLeast(minHeight: 600, child: LiveClockHost(state: s, child: page)),
                 ),
               ),
               if (tabs && _tab == MonitorTab.live)

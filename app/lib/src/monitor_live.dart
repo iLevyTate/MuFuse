@@ -5,6 +5,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'live_clock.dart';
+
 import 'monitor_charts.dart';
 import 'monitor_head.dart';
 import 'monitor_renders.dart';
@@ -131,6 +133,7 @@ class _SourceCardState extends State<SourceCard> {
     final state = widget.state;
     final pulse = state.last?.bpm != null;
     final waiting = state.connected ? (state.eeg.isEmpty ? noSignalText : null) : noEngineText;
+    final clock = LiveClockScope.of(context);
     return MCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         CardHead(
@@ -156,6 +159,10 @@ class _SourceCardState extends State<SourceCard> {
             activity: _map ? activityOf(state, _band) : null,
             activityColour: bandColours[_band]!,
             band: _band,
+            repaint: clock,
+            level: clock == null || _map || state.eeg.isEmpty
+                ? null
+                : (sensor) => state.counts(sensor) ? liveLevel(state.eeg, sensor, clock.raw.endFor(state.eeg.t.last)) : null,
           ),
         ),
         if (_map) ...[
@@ -186,7 +193,7 @@ class _SourceCardState extends State<SourceCard> {
             glyph: GlyphMark(Glyph.dot, colour: sensorColour(sensor, state.contact(sensor), state.counts(sensor)), dashed: !state.counts(sensor)),
             name: sensor,
             place: place,
-            trace: MiniTracePainter(state.eeg, sensor, dim: !state.counts(sensor)),
+            trace: MiniTracePainter(state.eeg, sensor, dim: !state.counts(sensor), clock: clock),
             status: Text(
               sensorWord(sensor, state.contact(sensor), state.counts(sensor)),
               key: Key('word-$sensor'),
@@ -200,7 +207,7 @@ class _SourceCardState extends State<SourceCard> {
           glyph: GlyphMark(Glyph.square, colour: pulse ? scopeGreen : inkFaint, hollow: true),
           name: 'Light',
           place: 'pulse',
-          trace: MiniTracePainter(state.ppg, 'ppg', span: 3, normalise: true, invert: true, width: 1.1),
+          trace: MiniTracePainter(state.ppg, 'ppg', span: 3, normalise: true, invert: true, width: 1.1, clock: clock),
           status: Text(
             pulse ? 'reading' : 'no pulse',
             key: const Key('word-light'),
@@ -229,7 +236,7 @@ class _SourceCardState extends State<SourceCard> {
 }
 
 /// The caption under the head on Live.
-const headNote = 'Seen from above · circles: what each sensor hears · dashed ring: not clean';
+const headNote = 'Seen from above · each circle glows with what its sensor picks up · dashed ring: not clean';
 
 /// "Brain rhythms · last 10 s": the forehead's five bars, delta and gamma faded; or, behind the
 /// ears, their theta, alpha and beta against their own usual (018).
@@ -306,11 +313,19 @@ class _BandRow extends StatelessWidget {
           ]), maxLines: 1),
         ),
         const SizedBox(width: 10),
-        Expanded(child: UsualTrack(value: value, range: range, colour: colour, glow: band == 'alpha')),
+        Expanded(
+          child: Glides(
+            value: value,
+            builder: (v) => UsualTrack(value: v, range: range, colour: colour, glow: band == 'alpha'),
+          ),
+        ),
         const SizedBox(width: 10),
         SizedBox(
           width: 44,
-          child: Text(percent(value), textAlign: TextAlign.right, style: TextStyle(fontFamily: mono, fontSize: 13, color: colour)),
+          child: Glides(
+            value: value,
+            builder: (v) => Text(percent(v), textAlign: TextAlign.right, style: TextStyle(fontFamily: mono, fontSize: 13, color: colour)),
+          ),
         ),
         const SizedBox(width: 10),
         SizedBox(
@@ -440,7 +455,7 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
               : CustomPaint(
                   key: const Key('two-minutes'),
                   size: Size.infinite,
-                  painter: TwoMinutePainter(seconds: s.seconds, shown: {..._shown}, usual: s.usual),
+                  painter: TwoMinutePainter(seconds: s.seconds, shown: {..._shown}, usual: s.usual, clock: LiveClockScope.of(context)),
                 ),
         ),
         const SizedBox(height: 8),
@@ -555,7 +570,7 @@ class ForeheadCard extends StatelessWidget {
               : CustomPaint(
                   key: const Key('forehead'),
                   size: Size.infinite,
-                  painter: TracePainter(trace: state.eeg, channels: forehead, span: rawSpan, seconds: state.seconds, strip: true),
+                  painter: TracePainter(trace: state.eeg, channels: forehead, span: rawSpan, seconds: state.seconds, strip: true, clock: LiveClockScope.of(context)),
                 ),
         ),
       ]),
@@ -617,6 +632,7 @@ class _RhythmLinesCardState extends State<RhythmLinesCard> {
                           band: band,
                           usual: state.usual?['$prefix${band}_share'],
                           value: ears ? (s) => (s.ears ?? const {})[band] : null,
+                          clock: LiveClockScope.of(context),
                         ),
                       ),
                     ),
@@ -676,7 +692,7 @@ class HeartCard extends StatelessWidget {
               child: Text(heartWord, key: const Key('heart-word'), maxLines: 1, textAlign: TextAlign.right, style: const TextStyle(fontSize: 12.5, color: inkSoft)),
             ),
           ]),
-          Expanded(child: CustomPaint(key: const Key('pulse'), size: Size.infinite, painter: PulsePainter(state.ppg))),
+          Expanded(child: CustomPaint(key: const Key('pulse'), size: Size.infinite, painter: PulsePainter(state.ppg, clock: LiveClockScope.of(context)))),
           Row(children: [
             Expanded(
               child: Text(
@@ -715,7 +731,7 @@ class BloodOxygenCard extends StatelessWidget {
       'reading' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(
             height: traceHeight,
-            child: CustomPaint(key: const Key('oxygen-trace'), size: Size.infinite, painter: OxygenPainter(state.seconds)),
+            child: CustomPaint(key: const Key('oxygen-trace'), size: Size.infinite, painter: OxygenPainter(state.seconds, clock: LiveClockScope.of(context))),
           ),
           const SizedBox(height: 4),
           const Text(caveat, key: Key('oxygen-caveat'), style: smallCaption),
