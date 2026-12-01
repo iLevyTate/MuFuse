@@ -21,7 +21,7 @@ const minMono = 10.5;
 const minSans = 11.0;
 
 /// What a card says while it has nothing to show (ux pass G5): one faint line, never a blank card.
-const noEngineText = 'Needs the engine running.';
+const noEngineText = 'Not connected.'; // the headline says why and what to do (ux 030)
 const noSignalText = 'Waiting for a reading from the headband.';
 
 /// The line for a card that needs the engine and the headband's seconds: null once it has them.
@@ -122,11 +122,11 @@ class CardHead extends StatelessWidget {
 enum TierKind { plain, well, experimental, faint }
 
 /// The chip for a note's tier: "Well established" bright, "Experimental" amber, "Personal pattern"
-/// neutral, "Not shown" faint.
+/// neutral, "Mostly not brain" faint.
 TierKind tierKind(String tier) => switch (tier) {
       'Well established' => TierKind.well,
       'Experimental' => TierKind.experimental,
-      'Not shown' => TierKind.faint,
+      'Mostly not brain' => TierKind.faint,
       _ => TierKind.plain,
     };
 
@@ -183,13 +183,14 @@ class MButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final fg = filled ? canvasDeep : (ghost ? inkSoft : ink);
-    final edge = filled && enabled ? accent : (strong && enabled ? ink.withValues(alpha: .7) : paper(.14));
+    // a button that can't be pressed now is plainly dimmer, text and edge (ux 030)
+    final edge = !enabled ? paper(.07) : (filled ? accent : (strong ? ink.withValues(alpha: .7) : paper(.14)));
     return TextButton(
       onPressed: onPressed,
       autofocus: autofocus,
       style: TextButton.styleFrom(
         foregroundColor: fg,
-        disabledForegroundColor: caption,
+        disabledForegroundColor: paper(.32),
         backgroundColor: filled ? (enabled ? accent : surfaceRaised) : Colors.transparent,
         shape: StadiumBorder(side: BorderSide(color: edge)),
         padding: small ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2) : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -276,30 +277,32 @@ class GlyphPainter extends CustomPainter {
 
 /// A pill in the top bar: "Forehead reading", "Recording · private".
 class StatusPill extends StatelessWidget {
-  const StatusPill(this.text, {super.key, this.dot, this.glow = false});
+  const StatusPill(this.text, {super.key, this.dot, this.glow = false, this.compact = false});
   final String text;
   final Color? dot;
   final bool glow;
+  final bool compact; // only the dot, the words in a tooltip (narrow windows, ux 030)
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => compact && dot != null
+      ? Tooltip(message: text, child: Padding(padding: const EdgeInsets.all(6), child: _dot()))
+      : Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(color: paper(.045), borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (dot != null) ...[
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: dot,
-                shape: BoxShape.circle,
-                boxShadow: glow ? [BoxShadow(color: dot!.withValues(alpha: .8), blurRadius: 8)] : null,
-              ),
-            ),
-            const SizedBox(width: 7),
-          ],
+          if (dot != null) ...[_dot(), const SizedBox(width: 7)],
           Text(text, maxLines: 1, style: const TextStyle(fontSize: 12, color: inkSoft)),
         ]),
+      );
+
+  Widget _dot() => Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(
+          color: dot,
+          shape: BoxShape.circle,
+          boxShadow: glow ? [BoxShadow(color: dot!.withValues(alpha: .8), blurRadius: 8)] : null,
+        ),
       );
 }
 
@@ -484,9 +487,10 @@ class PageHead extends StatelessWidget {
 /// "Write a note" (019), "Mark this moment" and "Doesn't match how I feel": on every live view
 /// (015 decision 18). With the note button they wrap onto two lines, so the headline keeps its size.
 class MarkButtons extends StatefulWidget {
-  const MarkButtons({super.key, required this.onMark, this.onWrite});
+  const MarkButtons({super.key, required this.onMark, this.onWrite, this.ready = true});
   final Future<String?> Function(String label) onMark;
   final VoidCallback? onWrite; // opens the note box; no button when null
+  final bool ready; // a reading is coming in: until then there is no moment to mark (ux 030)
 
   @override
   State<MarkButtons> createState() => _MarkButtonsState();
@@ -526,14 +530,14 @@ class _MarkButtonsState extends State<MarkButtons> {
         ),
       MButton(
         moment ? 'Marked' : 'Mark this moment',
-        leading: GlyphMark(moment ? Glyph.tick : Glyph.diamond, size: 9, colour: moment ? scopeGreen : ink),
-        onPressed: () => _press('moment'),
+        leading: GlyphMark(moment ? Glyph.tick : Glyph.diamond, size: 9, colour: ink), // green grades the signal only
+        onPressed: widget.ready ? () => _press('moment') : null,
       ),
       MButton(
         felt ? 'Noted' : "Doesn't match how I feel",
         ghost: true,
-        leading: felt ? const GlyphMark(Glyph.tick, size: 9, colour: scopeGreen) : null,
-        onPressed: () => _press(mismatch),
+        leading: felt ? const GlyphMark(Glyph.tick, size: 9, colour: ink) : null,
+        onPressed: widget.ready ? () => _press(mismatch) : null,
       ),
     ]);
     return widget.onWrite == null ? buttons : ConstrainedBox(constraints: const BoxConstraints(maxWidth: 330), child: buttons);

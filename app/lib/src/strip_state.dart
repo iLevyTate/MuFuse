@@ -139,7 +139,7 @@ class StripState {
     if (sensors.isEmpty) return 'waiting for signal';
     final out = forehead.where((s) => sensors[s] != 'good').toList()
       ..sort((a, b) => (_rank[sensors[a]] ?? 0).compareTo(_rank[sensors[b]] ?? 0));
-    return out.isEmpty ? 'good signal' : 'fix ${out.first}';
+    return out.isEmpty ? 'forehead reading' : 'fix ${out.first}';
   }
 
   String get clock {

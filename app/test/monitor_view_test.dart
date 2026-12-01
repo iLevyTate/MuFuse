@@ -92,7 +92,7 @@ void main() {
   testWidgets('Overview: an ear reads when the engine counts it, delta and gamma faded with their reasons', (tester) async {
     await pumpMonitor(tester, replayedState());
     expect(tester.widget<Text>(find.byKey(const Key('word-TP9'))).data, 'reading'); // TP9 clean and counted (018)
-    expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'dropping out'); // TP10 is settling
+    expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'settling'); // TP10 is settling
     expect(find.text('mostly eye movement here'), findsOneWidget);
     expect(find.text('mostly muscle here'), findsOneWidget);
     expect(find.textContaining('2–4 Hz', findRichText: true), findsOneWidget);
@@ -202,7 +202,7 @@ void main() {
     expect(find.byKey(const Key('fit-start')), findsNothing); // not yet 10 good seconds in a row
     final anyway = tester.widget<TextButton>(find.descendant(of: find.byKey(const Key('start-anyway')), matching: find.byType(TextButton)));
     expect(anyway.onPressed, isNull); // and not yet 2 minutes on Fit (ux pass Fi3)
-    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'in 2:00');
+    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'available in 2:00');
   });
 
   testWidgets('Fit: "Start anyway" counts down, then after 2 minutes goes to Live', (tester) async {
@@ -221,11 +221,11 @@ void main() {
     ));
     set(() => state = s.copyWith(now: s.now + 37));
     await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'in 1:23');
+    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'available in 1:23');
     set(() => state = s.copyWith(now: s.now + 121));
     await tester.pump();
     expect(find.byKey(const Key('start-anyway-in')), findsNothing);
-    await tester.tap(find.text('Start anyway'));
+    await tester.tap(find.text('Go to Live anyway'));
     await tester.pump();
     expect(find.byKey(const Key('two-minutes')), findsOneWidget);
   });
@@ -233,7 +233,7 @@ void main() {
   testWidgets('Fit: Start goes to Live once both forehead sensors have read well for 10 s', (tester) async {
     await pumpMonitor(tester, replayedState(gap: false), tab: MonitorTab.fit);
     expect(find.text('Your usual range is ready'), findsOneWidget);
-    await tester.tap(find.text('Start'));
+    await tester.tap(find.text('Go to Live'));
     await tester.pump();
     expect(find.byKey(const Key('two-minutes')), findsOneWidget);
   });

@@ -88,7 +88,9 @@ class StripBar extends StatelessWidget {
     return [
       _Dot(colour: qualityColour(state.quality)),
       const SizedBox(width: 8),
-      ConstrainedBox(
+      // gives way first when the bar is full, cut with an ellipsis (ux 030)
+      Flexible(
+        child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 130),
         child: Text(
           state.qualityText,
@@ -96,6 +98,7 @@ class StripBar extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12.5, color: inkSoft),
+        ),
         ),
       ),
       const SizedBox(width: 16),

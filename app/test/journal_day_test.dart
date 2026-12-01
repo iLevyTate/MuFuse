@@ -108,8 +108,8 @@ void main() {
       await tester.tap(find.byKey(const Key('write-note')));
       await tester.pump();
       await write(tester, 'I can not do this any more');
-      expect(find.byKey(const Key('note-saved')), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const Key('crisis'))).data, crisisReply);
+      expect(find.byKey(const Key('note-saved-quiet')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('crisis'))).textSpan!.toPlainText().replaceAll('•  ', '- '), crisisReply); // the words exactly as sent
       await tester.pump(const Duration(seconds: 30)); // never dismissed on a timer
       expect(find.byKey(const Key('crisis')), findsOneWidget);
       await tester.tap(find.byKey(const Key('crisis-close')));
@@ -231,7 +231,7 @@ void main() {
       await tester.tap(find.byKey(const Key('write')));
       await tester.pump();
       await write(tester, 'I want to disappear');
-      expect(tester.widget<Text>(find.byKey(const Key('crisis'))).data, crisisReply);
+      expect(tester.widget<Text>(find.byKey(const Key('crisis'))).textSpan!.toPlainText().replaceAll('•  ', '- '), crisisReply); // the words exactly as sent
       await tester.pump(const Duration(seconds: 30));
       expect(find.byKey(const Key('crisis')), findsOneWidget);
       await tester.tap(find.byKey(const Key('crisis-close')));

@@ -75,7 +75,7 @@ class LiveOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite, ready: state.connected && state.seconds.isNotEmpty), trailingTop: onWrite == null ? 40 : 4),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(flex: 470, child: SourceCard(state: state)),
@@ -115,7 +115,7 @@ Map<String, ActivityMark> activityOf(MonitorState state, String band) {
       sensor: () {
         final values = [for (final s in recent) ?s.perSensor[sensor]?[band]];
         if (values.isEmpty) {
-          return ActivityMark(why: isForehead(sensor) ? 'no clean reading' : 'not clean right now');
+          return ActivityMark(why: isForehead(sensor) ? 'no clean reading' : 'not clean');
         }
         final share = values.reduce((a, b) => a + b) / values.length;
         final range = usual?[isForehead(sensor) ? '${band}_share' : 'ears_${band}_share'];
@@ -236,7 +236,7 @@ class _SourceCardState extends State<SourceCard> {
 }
 
 /// The caption under the head on Live.
-const headNote = 'Seen from above · each circle glows with what its sensor picks up · dashed ring: not clean';
+const headNote = "Seen from above · circles glow with each sensor's signal · dashed: an ear sensor not reading clean";
 
 /// "Brain rhythms · last 10 s": the forehead's five bars, delta and gamma faded; or, behind the
 /// ears, their theta, alpha and beta against their own usual (018).
@@ -275,8 +275,8 @@ class _RhythmsNowCardState extends State<RhythmsNowCard> {
           for (final band in countedBands) _BandRow(state: state, band: band, ears: true),
           const Spacer(),
           Text(
-            'TP9 and TP10 together, in the $cleanEars of the last 10 seconds they read clean. '
-            'Their alpha runs higher than the forehead’s, so they have a usual of their own.',
+            'From whichever ear sensor read clean: $cleanEars of the last 10 seconds. '
+            'The ears have a usual range of their own.',
             key: const Key('ears-caption'),
             maxLines: 2,
             style: smallCaption,
@@ -499,7 +499,7 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
 // ---------------------------------------------------------------------------------------------
 // Signals
 
-class LiveSignals extends StatelessWidget {
+class LiveSignals extends StatefulWidget {
   const LiveSignals({super.key, required this.state, required this.onMark, this.onLearn, this.onWrite});
   final MonitorState state;
   final Future<String?> Function(String label) onMark;
@@ -507,18 +507,30 @@ class LiveSignals extends StatelessWidget {
   final ValueChanged<String>? onLearn; // opens a note in Learn
 
   @override
+  State<LiveSignals> createState() => _LiveSignalsState();
+}
+
+class _LiveSignalsState extends State<LiveSignals> {
+  bool _ears = false; // the rhythm lines show the ears: "What you're seeing" explains them (ux 030)
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
+    final onMark = widget.onMark;
+    final onWrite = widget.onWrite;
+    final onLearn = widget.onLearn;
+    final seeing = _ears ? noteById(state.notes, 'ear-sensors') ?? seeingNote(state.notes, state.observations) : seeingNote(state.notes, state.observations);
     final short = MediaQuery.sizeOf(context).height < 800;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // the marks sit at the header's right, as on Overview (ux pass G2)
-        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
+        PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite, ready: state.connected && state.seconds.isNotEmpty), trailingTop: onWrite == null ? 40 : 4),
         Expanded(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Expanded(flex: 184, child: ForeheadCard(state: state)),
                 const SizedBox(height: 14),
-                Expanded(flex: 262, child: RhythmLinesCard(state: state)),
+                Expanded(flex: 262, child: RhythmLinesCard(state: state, onEars: (e) => setState(() => _ears = e))),
               ]),
             ),
             const SizedBox(width: 24),
@@ -532,7 +544,7 @@ class LiveSignals extends StatelessWidget {
                 BloodOxygenCard(state: state, traceHeight: short ? 32 : 40),
                 SizedBox(height: short ? 10 : 12),
                 Expanded(
-                  child: SeeingCard(note: seeingNote(state.notes, state.observations), connected: state.connected, onLearn: onLearn),
+                  child: SeeingCard(note: seeing, connected: state.connected, onLearn: onLearn),
                 ),
               ]),
             ),
@@ -581,8 +593,9 @@ class ForeheadCard extends StatelessWidget {
 /// "Rhythms · last 2 min": theta, alpha and beta inside the usual range, with value and word; the
 /// forehead's, or the ears' in the seconds they read clean (018).
 class RhythmLinesCard extends StatefulWidget {
-  const RhythmLinesCard({super.key, required this.state});
+  const RhythmLinesCard({super.key, required this.state, this.onEars});
   final MonitorState state;
+  final ValueChanged<bool>? onEars; // told when the ears are chosen or left
 
   @override
   State<RhythmLinesCard> createState() => _RhythmLinesCardState();
@@ -604,7 +617,10 @@ class _RhythmLinesCardState extends State<RhythmLinesCard> {
         Row(children: [
           const Expanded(child: Cap('Rhythms · last 2 min')),
           const SizedBox(width: 8),
-          SensorsSwitch(key: const Key('lines-sensors'), ears: ears, onChanged: (e) => setState(() => _ears = e)),
+          SensorsSwitch(key: const Key('lines-sensors'), ears: ears, onChanged: (e) {
+            setState(() => _ears = e);
+            widget.onEars?.call(e);
+          }),
           const SizedBox(width: 8),
           state.usual != null ? const Tier('Personal pattern') : note(state.progress.learning),
         ]),
@@ -742,9 +758,10 @@ class BloodOxygenCard extends StatelessWidget {
           key: const Key('oxygen-settling'),
           style: muted,
         ),
-      _ => const Text(
-          'Off: the headband is not sending its light channels.',
-          key: Key('oxygen-off'),
+      // "off" only when seconds come in without light; before any reading, it waits like the rest
+      _ => Text(
+          state.seconds.isEmpty ? 'Waiting for a reading.' : 'Off: the headband is not sending its light channels.',
+          key: const Key('oxygen-off'),
           style: muted,
         ),
     };

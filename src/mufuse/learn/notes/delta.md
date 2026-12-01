@@ -1,7 +1,7 @@
 ---
 id: delta
 title: Delta share
-tier: Not shown
+tier: Mostly not brain
 series: delta_share
 keywords: delta, 2, 4, hz, slow, eyes, blink, eye, movement
 moves_it: blinks and eye movements, which sit right under the forehead sensors, make up most of it.

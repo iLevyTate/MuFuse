@@ -33,7 +33,7 @@ class LiveAllData extends StatelessWidget {
   Widget build(BuildContext context) {
     final waiting = state.connected ? (state.frames.isEmpty && state.seconds.isEmpty ? noSignalText : null) : noEngineText;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite), trailingTop: onWrite == null ? 40 : 4),
+      PageHead(cap: liveCap(state), headline: state.headline, trailing: MarkButtons(onMark: onMark, onWrite: onWrite, ready: state.connected && state.seconds.isNotEmpty), trailingTop: onWrite == null ? 40 : 4),
       Expanded(
         child: waiting != null
             ? MCard(child: WaitLine(waiting))
@@ -44,15 +44,16 @@ class LiveAllData extends StatelessWidget {
                   final Map<String, MeasureGroup> by = {for (final g in groups) g.lane: g};
                   final left = [by['FOREHEAD']!, by['EARS']!, by['HEART']!, by['EYES']!, by['BLOOD OXYGEN']!];
                   final right = [by['AF7']!, by['AF8']!, by['TP9']!, by['TP10']!, by['MOVEMENT']!, by['HEADBAND']!];
-                  Widget column(List<MeasureGroup> gs) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const _Heads(),
+                  // the right column's cards have no word against the last 30 min: no heading for it
+                  Widget column(List<MeasureGroup> gs, {bool words = true}) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _Heads(words: words),
                         for (final g in gs) ...[_GroupCard(state: state, group: g), const SizedBox(height: 12)],
                       ]);
                   if (box.maxWidth < 900) return column([...left, ...right]);
                   return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: column(left)),
                     const SizedBox(width: 16),
-                    Expanded(child: column(right)),
+                    Expanded(child: column(right, words: false)),
                   ]);
                 }),
               ),
@@ -67,7 +68,8 @@ class LiveAllData extends StatelessWidget {
 
 /// The captions over the columns: what each one is.
 class _Heads extends StatelessWidget {
-  const _Heads();
+  const _Heads({this.words = true});
+  final bool words;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -81,7 +83,7 @@ class _Heads extends StatelessWidget {
             const SizedBox(width: 12),
             SizedBox(width: spark, child: const Cap('Last 2 min')),
             const SizedBox(width: 12),
-            SizedBox(width: word, child: const Cap('vs half hour')),
+            SizedBox(width: word, child: words ? const Cap('vs last 30 min') : null),
           ]);
         }),
       );
@@ -96,6 +98,8 @@ class _GroupCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final sensor = group.sensor;
     final notClean = sensor != null && !isForehead(sensor) && !state.sensorClean(sensor);
+    // a group that is all experimental says so once, on its heading (ux 030)
+    final allExperimental = group.measures.isNotEmpty && group.measures.every((m) => m.experimental);
     return MCard(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
       child: LayoutBuilder(builder: (context, box) {
@@ -105,11 +109,14 @@ class _GroupCard extends StatelessWidget {
             group.title,
             trailing: notClean
                 ? Text(notCleanText, key: Key('not-clean-$sensor'), style: const TextStyle(fontSize: minSans, color: caption))
-                : null,
+                : allExperimental
+                    ? const Tier('Experimental', kind: TierKind.experimental)
+                    : null,
           ),
           if (group.note != null) ...[const SizedBox(height: 3), Text(group.note!, style: smallCaption)],
           const SizedBox(height: 4),
-          for (final (i, m) in group.measures.indexed) _MeasureRow(state: state, measure: m, widths: widths, first: i == 0, blank: notClean),
+          for (final (i, m) in group.measures.indexed)
+            _MeasureRow(state: state, measure: m, widths: widths, first: i == 0, blank: notClean, tierOnRow: !allExperimental),
           if (group.lane == 'HEADBAND')
             for (final s in const ['AF7', 'AF8', 'TP9', 'TP10']) _ContactRow(state: state, sensor: s, widths: widths),
         ]);
@@ -183,12 +190,13 @@ class _Row extends StatelessWidget {
 }
 
 class _MeasureRow extends StatelessWidget {
-  const _MeasureRow({required this.state, required this.measure, required this.widths, this.first = false, this.blank = false});
+  const _MeasureRow({required this.state, required this.measure, required this.widths, this.first = false, this.blank = false, this.tierOnRow = true});
   final MonitorState state;
   final Measure measure;
   final (double, double, double) widths;
   final bool first;
   final bool blank; // an ear sensor that is not clean now: no number
+  final bool tierOnRow; // false when the group's heading says "Experimental" for all of it
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +214,7 @@ class _MeasureRow extends StatelessWidget {
       sparkKey: Key('spark-${m.id}'),
       spark: SeriesSparkPainter(frames: state.frames, series: m.id, usual: range, colour: colour, mark: mark, least: m.least),
       word: state.halfHour(m.id),
-      experimental: m.experimental,
+      experimental: tierOnRow && m.experimental,
       first: first,
       widths: widths,
     );

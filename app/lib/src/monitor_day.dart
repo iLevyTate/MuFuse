@@ -134,7 +134,7 @@ class _DayPageState extends State<DayPage> {
         dayTitle(d.date),
         '',
         '',
-        d.isEmpty ? 'Sessions you record and notes you write show here, on one line.' : '${daySummary(d)}.${d.notes.isEmpty ? '' : ' Hover or click a note to see the signal around it.'}',
+        d.isEmpty ? 'Your sessions and notes for this day show here.' : '${daySummary(d)}.${d.notes.isEmpty ? '' : ' Hover or click a note to see the signal around it.'}',
       ),
       // what the rhythms lane draws: the rhythms of the forehead or the ears, or one measure (023)
       trailing: d.isEmpty ? null : _lane(),

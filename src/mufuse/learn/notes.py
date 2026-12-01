@@ -14,7 +14,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
-TIERS = ("Well established", "Personal pattern", "Experimental", "Not shown")
+TIERS = ("Well established", "Personal pattern", "Experimental", "Mostly not brain")
 _WORD = re.compile(r"[a-z0-9/]+")
 _STOP = frozenset(
     {
@@ -105,7 +105,7 @@ def parse(text: str, name: str) -> Note:
         keywords=frozenset(w.lower() for w in split("keywords")),
         moves_it=fields.get("moves_it", ""),
         sources=tuple(sources),
-        body=" ".join(" ".join(lines[end + 1 :]).split()),
+        body=_paragraphs(lines[end + 1 :]),
     )
 
 
@@ -132,6 +132,14 @@ def find(question: str, *, moved: Sequence[str] = (), k: int = 2) -> list[Note]:
             scored.append((score, note.id, note))
     scored.sort(key=lambda x: (-x[0], x[1]))
     return [note for _, _, note in scored[:k]]
+
+
+def _paragraphs(lines: list[str]) -> str:
+    """The body's paragraphs, each on one line, a blank line between them (030: Learn shows them
+    apart; before, the whole body ran together)."""
+    text = "\n".join(lines)
+    parts = [" ".join(p.split()) for p in re.split(r"\n\s*\n", text)]
+    return "\n\n".join(p for p in parts if p)
 
 
 def note_message(note: Note) -> dict[str, Any]:

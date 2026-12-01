@@ -185,9 +185,10 @@ class _MonitorViewState extends State<MonitorView> {
       color: canvas,
       child: DecoratedBox(
         decoration: const BoxDecoration(
+          // the glow's brightest point sits above the window, so no smudge shows mid-screen (ux 030)
           gradient: RadialGradient(
-            center: Alignment(-0.2, -0.2),
-            radius: 1.1,
+            center: Alignment(-0.3, -1.3),
+            radius: 1.6,
             colors: [windowGlow, canvasDeep, canvasEdge],
             stops: [0, .48, 1],
           ),
@@ -353,9 +354,10 @@ class _MonitorViewState extends State<MonitorView> {
   /// The same pills on every tab (ux pass G1): the signal, recording, quiet; the gear follows.
   List<Widget> _status(MonitorState s) {
     final (text, colour) = signalPill(s, widget.engineRunning);
+    final narrow = MediaQuery.sizeOf(context).width < 1100; // the tabs keep their room
     return [
       StatusPill(text, dot: colour, glow: colour != inkFaint),
-      if (widget.engineRunning && s.recording) const StatusPill('Recording · private', dot: inkSoft),
+      if (widget.engineRunning && s.recording) StatusPill('Recording · private', dot: inkSoft, compact: narrow),
       if (widget.engineRunning && s.quiet) const StatusPill('Quiet'),
     ];
   }
