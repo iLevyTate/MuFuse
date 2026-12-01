@@ -10,6 +10,7 @@ import 'logo.dart';
 import 'monitor_paint.dart';
 import 'monitor_state.dart';
 import 'theme.dart';
+import 'window_controls.dart';
 
 const capStyle = TextStyle(fontFamily: mono, fontSize: 10.5, letterSpacing: 1.5, color: caption, height: 1.2);
 const smallCaption = TextStyle(fontSize: 11.5, color: caption, height: 1.35);
@@ -379,8 +380,10 @@ class TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 64,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
+        // no system title bar (029): this bar moves the window and holds its buttons
+        child: WindowDrag(
+          child: Padding(
+          padding: const EdgeInsets.only(left: 32, right: 14),
           child: Row(children: [
             const Expanded(
               child: Align(
@@ -401,26 +404,33 @@ class TopBar extends StatelessWidget {
                 disabled: laterTabs,
               ),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (final (i, w) in trailing.indexed) ...[if (i > 0) const SizedBox(width: 10), w],
-                    if (onSettings != null) ...[
-                      const SizedBox(width: 6),
-                      IconButton(
-                        key: const Key('settings'),
-                        onPressed: onSettings,
-                        tooltip: 'Settings',
-                        icon: const Icon(Icons.settings_outlined, size: 19, color: inkSoft),
-                      ),
-                    ],
-                  ]),
+              child: Row(children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (final (i, w) in trailing.indexed) ...[if (i > 0) const SizedBox(width: 10), w],
+                        if (onSettings != null) ...[
+                          const SizedBox(width: 6),
+                          IconButton(
+                            key: const Key('settings'),
+                            onPressed: onSettings,
+                            tooltip: 'Settings',
+                            icon: const Icon(Icons.settings_outlined, size: 19, color: inkSoft),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                const WindowButtons(),
+              ]),
             ),
           ]),
+          ),
         ),
       );
 }

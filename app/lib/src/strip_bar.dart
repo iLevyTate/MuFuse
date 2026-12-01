@@ -10,6 +10,7 @@ import 'horizon.dart';
 import 'logo.dart';
 import 'strip_state.dart';
 import 'theme.dart';
+import 'window_controls.dart';
 
 const startCommand = 'uv run mufuse serve';
 const barHeight = 64.0;
@@ -57,13 +58,19 @@ class StripBar extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: barHeight,
         child: Stack(children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 18, right: 12),
-            child: Row(children: [
-              const MuLogo(size: 28),
-              const SizedBox(width: 14),
-              ...engineRunning ? _live() : _missing(),
-            ]),
+          // no system title bar (029): the bar moves the window, and closes it
+          WindowDrag(
+            maximize: false,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 18, right: 8),
+              child: Row(children: [
+                const MuLogo(size: 28),
+                const SizedBox(width: 14),
+                ...engineRunning ? _live() : _missing(),
+                const SizedBox(width: 6),
+                const WindowButtons(maximize: false),
+              ]),
+            ),
           ),
           if (engineRunning)
             Positioned(
