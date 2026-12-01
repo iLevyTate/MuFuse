@@ -79,7 +79,14 @@ class HeadRender extends StatelessWidget {
     this.activityColour = ink,
     this.band = '',
     this.paintKey,
+    this.level,
+    this.repaint,
   });
+
+  /// What each sensor picks up right now, 0 to 1 (025): its circle swells and brightens with it.
+  /// Asked at every paint; null for a sensor that does not count now.
+  final double? Function(String sensor)? level;
+  final Listenable? repaint; // repaints the marks when the live clock moves
 
   final String band; // the rhythm the map shows, named in each sensor's words
 
@@ -124,6 +131,8 @@ class HeadRender extends StatelessWidget {
                   activity: activity,
                   activityColour: activityColour,
                   band: band,
+                  level: level,
+                  repaint: repaint,
                 ),
               ),
             ),
@@ -145,8 +154,11 @@ class RenderMarksPainter extends CustomPainter {
     this.activity,
     this.activityColour = ink,
     this.band = '',
+    this.level,
+    super.repaint,
   });
 
+  final double? Function(String sensor)? level;
   final Map<String, ActivityMark>? activity;
   final Color activityColour;
   final String band; // the rhythm the map shows, named in each label
@@ -180,9 +192,14 @@ class RenderMarksPainter extends CustomPainter {
       final f = spec.sensors[m.name];
       if (f == null) continue; // not seen from this side
       final c = at(f);
+      final live = level?.call(m.name);
       if (hearing) {
-        canvas.drawCircle(c, side * .11, fill(paper(.035)));
-        dashedCircle(canvas, c, side * .11, stroke(paper(.22), 1));
+        canvas.drawCircle(c, side * .11, fill(paper(.035 + .07 * (live ?? 0))));
+        dashedCircle(canvas, c, side * .11, stroke(paper(.22 + .25 * (live ?? 0)), 1));
+      }
+      if (live != null) {
+        // the sensor's live glow: wider and brighter the more it picks up (a blink fills it)
+        canvas.drawCircle(c, dot * (2 + 4.5 * live), Paint()..color = m.colour.withValues(alpha: .06 + .4 * live)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
       }
       canvas.drawCircle(c, dot * 2.1, fill(m.colour.withValues(alpha: .18)));
       canvas.drawCircle(c, dot * 1.25, fill(canvasDeep));

@@ -7,6 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'live_clock.dart';
 import 'measures.dart';
 import 'monitor_paint.dart';
 import 'monitor_state.dart';
@@ -14,15 +15,46 @@ import 'theme.dart';
 
 const _gapStep = 0.1; // raw samples further apart than this (s) are a gap in the signal
 
-/// The values of `channel` in the last `span` seconds of `trace`, as (time, value), NaN kept.
-List<(double, double)> window(Trace trace, String channel, double span) {
+/// The values of `channel` in the `span` seconds of `trace` up to `end` (its newest sample when
+/// not given), as (time, value), NaN kept.
+List<(double, double)> window(Trace trace, String channel, double span, {double? end}) {
   final v = trace.v[channel];
   if (v == null || trace.isEmpty) return const [];
-  final end = trace.t.last;
+  final e = end ?? trace.t.last;
   return [
     for (var i = 0; i < trace.t.length; i++)
-      if (trace.t[i] > end - span) (trace.t[i], v[i]),
+      if (trace.t[i] > e - span && trace.t[i] <= e) (trace.t[i], v[i]),
   ];
+}
+
+/// `runs` up to the shown `end` (025): later points left out, and a run that goes on past it
+/// ending at `end` on its way to its next point, so a line grows into each new second.
+List<List<(double, double)>> upTo(List<List<(double, double)>> runs, double end) {
+  final out = <List<(double, double)>>[];
+  for (final run in runs) {
+    final kept = [for (final p in run) if (p.$1 <= end + 1e-9) p];
+    if (kept.isEmpty) continue;
+    if (kept.length < run.length) {
+      final (t0, v0) = kept.last;
+      final (t1, v1) = run[kept.length];
+      final u = (end - t0) / (t1 - t0);
+      if (u > 1e-6) kept.add((end, v0 + (v1 - v0) * u));
+    }
+    out.add(kept);
+  }
+  return out;
+}
+
+double _spread(Iterable<double> xs) {
+  final m = _mean(xs);
+  var n = 0, sq = 0.0;
+  for (final x in xs) {
+    if (x.isFinite) {
+      sq += (x - m) * (x - m);
+      n++;
+    }
+  }
+  return n == 0 ? 0 : math.sqrt(sq / n);
 }
 
 /// Runs of finite samples without a time jump.
@@ -79,14 +111,16 @@ class TracePainter extends CustomPainter {
     this.seconds = const [],
     this.strip = false,
     this.microvolts = 60,
-  });
+    this.clock,
+  }) : super(repaint: clock);
 
   final Trace trace;
   final List<String> channels;
   final double span;
   final List<Second> seconds;
   final bool strip; // the per-second quality strip and hatched no-reading seconds
-  final double microvolts; // half a row's height
+  final double microvolts; // half a row's height at most: a quiet signal is drawn larger (025)
+  final LiveClock? clock;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -97,7 +131,7 @@ class TracePainter extends CustomPainter {
       drawText(canvas, 'no signal yet', Offset(w / 2, top + (size.height - top) / 2), chartSans(11, caption), anchor: Anchor.middle);
       return;
     }
-    final end = trace.t.last;
+    final end = clock?.raw.endFor(trace.t.last) ?? trace.t.last;
     double x(double t) => (t - (end - span)) / span * w;
 
     final spans = strip ? qualitySpans(seconds, end, span) : const <QualitySpan>[];
@@ -127,9 +161,9 @@ class TracePainter extends CustomPainter {
 
     for (final (row, name) in channels.indexed) {
       final y0 = top + rowH * (row + .62);
-      final all = window(trace, name, span);
+      final all = window(trace, name, span, end: end);
       final centre = _mean(all.map((e) => e.$2));
-      final k = rowH * .45 / microvolts;
+      final k = rowH * .45 / (3 * _spread(all.map((e) => e.$2))).clamp(math.min(15.0, microvolts), microvolts);
       final shown = [for (final e in all) blank(e.$1) ? (e.$1, double.nan) : e];
       final shader = fadeShader(Rect.fromLTWH(0, 0, w, size.height), start: .08);
       for (final piece in pieces(shown)) {
@@ -152,7 +186,8 @@ class TracePainter extends CustomPainter {
 
 /// A short trace in a sensor row: µV centred on its mean, or (the pulse) scaled to its own range.
 class MiniTracePainter extends CustomPainter {
-  MiniTracePainter(this.trace, this.channel, {this.span = 2, this.normalise = false, this.invert = false, this.dim = false, this.width = 1});
+  MiniTracePainter(this.trace, this.channel, {this.span = 2, this.normalise = false, this.invert = false, this.dim = false, this.width = 1, this.clock})
+      : super(repaint: clock);
 
   final Trace trace;
   final String channel;
@@ -161,26 +196,28 @@ class MiniTracePainter extends CustomPainter {
   final bool invert;
   final bool dim;
   final double width;
+  final LiveClock? clock;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final xs = window(trace, channel, span);
+    final end = trace.isEmpty ? 0.0 : (clock?.raw.endFor(trace.t.last) ?? trace.t.last);
+    final xs = window(trace, channel, span, end: end);
     if (xs.isEmpty) {
       canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), stroke(paper(.08), 1));
       return;
     }
-    final end = trace.t.last;
     double x(double t) => (t - (end - span)) / span * size.width;
     final finite = [for (final e in xs) if (e.$2.isFinite) e.$2];
     final lo = finite.isEmpty ? 0.0 : finite.reduce(math.min);
     final hi = finite.isEmpty ? 1.0 : finite.reduce(math.max);
     final centre = _mean(finite);
+    final half = (3 * _spread(finite)).clamp(12.0, 65.0); // µV at the row's edge: a quiet signal larger (025)
     double y(double v) {
       if (normalise) {
         final u = hi > lo ? (v - lo) / (hi - lo) : .5;
         return size.height * .15 + (invert ? u : 1 - u) * size.height * .7;
       }
-      return (size.height / 2 - (v - centre) * size.height / 130).clamp(0, size.height);
+      return (size.height / 2 - (v - centre) * size.height * .45 / half).clamp(0, size.height);
     }
 
     final shader = fadeShader(Offset.zero & size);
@@ -202,18 +239,19 @@ class MiniTracePainter extends CustomPainter {
 
 /// The pulse: the last 8 s of the light signal, scaled to its own range (relative units).
 class PulsePainter extends CustomPainter {
-  PulsePainter(this.trace, {this.span = 8});
+  PulsePainter(this.trace, {this.span = 8, this.clock}) : super(repaint: clock);
   final Trace trace;
   final double span;
+  final LiveClock? clock;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final xs = window(trace, 'ppg', span);
+    final end = trace.isEmpty ? 0.0 : (clock?.raw.endFor(trace.t.last) ?? trace.t.last);
+    final xs = window(trace, 'ppg', span, end: end);
     if (xs.length < 2) {
       drawText(canvas, 'no pulse reading yet', Offset(0, size.height / 2), chartSans(11, caption));
       return;
     }
-    final end = trace.t.last;
     final finite = [for (final e in xs) if (e.$2.isFinite) e.$2];
     final lo = finite.reduce(math.min), hi = finite.reduce(math.max);
     double x(double t) => (t - (end - span)) / span * size.width;
@@ -292,11 +330,12 @@ List<double> spreadLabels(List<double> ys, {double gap = labelGap, double top = 
 
 /// Live › Overview's "Last 2 minutes": one line per rhythm, the usual alpha shaded, gaps hatched.
 class TwoMinutePainter extends CustomPainter {
-  TwoMinutePainter({required this.seconds, required this.shown, this.usual});
+  TwoMinutePainter({required this.seconds, required this.shown, this.usual, this.clock}) : super(repaint: clock);
 
   final List<Second> seconds;
   final Set<String> shown; // bands drawn
   final Map<String, (double, double)>? usual;
+  final LiveClock? clock;
 
   static const x0 = 34.0;
 
@@ -312,7 +351,7 @@ class TwoMinutePainter extends CustomPainter {
     }
     final ymax = (top * 10).ceilToDouble() / 10;
     double y(double v) => ht - v / ymax * ht;
-    final end = seconds.isEmpty ? 0.0 : seconds.last.t;
+    final end = seconds.isEmpty ? 0.0 : (clock?.seconds.endFor(seconds.last.t) ?? seconds.last.t);
     double x(double t) => x0 + (t - (end - secondsSpan)) / secondsSpan * w;
 
     for (var g = 0.0; g <= ymax + 1e-9; g += .1) {
@@ -343,7 +382,7 @@ class TwoMinutePainter extends CustomPainter {
       if (!shown.contains(band)) continue;
       final colour = bandColours[band]!;
       final faded = band == 'delta' || band == 'gamma';
-      final runs = secondRuns(seconds, (s) => s.shares[band]);
+      final runs = upTo(secondRuns(seconds, (s) => s.shares[band]), end);
       for (final run in runs) {
         final pts = [for (final (t, v) in run) Offset(x(t), y(v))];
         if (pts.length == 1) {
@@ -382,18 +421,20 @@ class TwoMinutePainter extends CustomPainter {
 /// A rhythm's last 2 minutes inside its usual range (the shaded band), as on Live › Signals: the
 /// forehead's share, or with `value` another series of the seconds (the ears', 018).
 class SparkPainter extends CustomPainter {
-  SparkPainter({required this.seconds, required this.band, this.usual, this.value});
+  SparkPainter({required this.seconds, required this.band, this.usual, this.value, this.clock}) : super(repaint: clock);
   final List<Second> seconds;
   final String band;
   final (double, double)? usual;
   final double? Function(Second s)? value;
+  final LiveClock? clock;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     const bandTop = 13.0, bandH = 20.0;
     final get = value ?? (Second s) => s.shares[band];
-    final runs = secondRuns(seconds, get);
+    final end = seconds.isEmpty ? 0.0 : (clock?.seconds.endFor(seconds.last.t) ?? seconds.last.t);
+    final runs = upTo(secondRuns(seconds, get), end);
     final values = [for (final r in runs) for (final p in r) p.$2];
     final range = usual ??
         (values.isEmpty
@@ -405,7 +446,6 @@ class SparkPainter extends CustomPainter {
     );
     final span = range.$2 - range.$1;
     double y(double v) => (bandTop + bandH - (span > 0 ? (v - range.$1) / span : .5) * bandH).clamp(2, 38);
-    final end = seconds.isEmpty ? 0.0 : seconds.last.t;
     double x(double t) => (t - (end - secondsSpan)) / secondsSpan * w;
     final colour = bandColours[band]!;
     for (final (i, run) in runs.indexed) {
@@ -510,18 +550,19 @@ class ContactStripPainter extends CustomPainter {
 /// Blood oxygen's last 2 minutes (016 stage d2): the far detectors as a line, the near ones (mostly
 /// scalp) fainter beside it, around a zero line. Relative units: the scale follows the data.
 class OxygenPainter extends CustomPainter {
-  OxygenPainter(this.seconds);
+  OxygenPainter(this.seconds, {this.clock}) : super(repaint: clock);
   final List<Second> seconds;
+  final LiveClock? clock;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width - 34, h = size.height - 14; // the line ends name themselves on the right
-    final far = secondRuns(seconds, (s) => s.oxygen.outer);
-    final near = secondRuns(seconds, (s) => s.oxygen.inner);
+    final end = seconds.isEmpty ? 0.0 : (clock?.seconds.endFor(seconds.last.t) ?? seconds.last.t);
+    final far = upTo(secondRuns(seconds, (s) => s.oxygen.outer), end);
+    final near = upTo(secondRuns(seconds, (s) => s.oxygen.inner), end);
     final all = [for (final r in [...far, ...near]) for (final p in r) p.$2.abs()];
     final top = math.max(0.05, all.isEmpty ? 0.05 : all.reduce(math.max) * 1.15);
     double y(double v) => (h / 2 - v / top * (h / 2)).clamp(1, h - 1);
-    final end = seconds.isEmpty ? 0.0 : seconds.last.t;
     double x(double t) => (t - (end - secondsSpan)) / secondsSpan * w;
     canvas.drawLine(Offset(0, h / 2), Offset(w, h / 2), stroke(hairline, 1));
     Offset? nearEnd, farEnd;

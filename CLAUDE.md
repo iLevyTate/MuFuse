@@ -94,7 +94,10 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   "Write a note" or `n` key; `engine_launcher.dart` starts a bundled `engine/mufuse-engine.exe`
   when serve.json names no live engine (once per start; nothing in development). Command replies
   have examples beside the messages (`notes`, `patterns`, `model`, `export`, `day`);
-  `test/monitor_screens_test.dart` writes the screens to `app/build/screens/`.
+  `test/monitor_screens_test.dart` writes the screens to `app/build/screens/`. The charts glide on
+  `live_clock.dart` (025): drawn a moment behind the newest data and moved every frame by a ticker
+  that stops once caught up; `MUFUSE_FILM=1 flutter test test/demo_film_test.dart` then
+  `scripts/demo/make_video.py` makes the demo video from a simulated stream.
 - `fnirs/` — feature 004 (EXPERIMENTAL): `mbll.py` (base-10 OD, Prahl ε, Scholkmann-Wolf DPF,
   estimated distances outer 3 cm / inner 1 cm, `FNIRS_VERSION`), `pipeline.py` (glare and moving
   seconds left out, 0.01-0.2 Hz zero-phase band-pass per piece, SQI, optional short-channel

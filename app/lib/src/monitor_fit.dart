@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'live_clock.dart';
 import 'monitor_charts.dart';
 import 'monitor_head.dart';
 import 'monitor_renders.dart';
@@ -129,7 +130,7 @@ class BlinkCard extends StatelessWidget {
               : CustomPaint(
                   key: const Key('blink'),
                   size: Size.infinite,
-                  painter: TracePainter(trace: state.eeg, channels: forehead, span: 5, microvolts: 80),
+                  painter: TracePainter(trace: state.eeg, channels: forehead, span: 5, microvolts: 80, clock: LiveClockScope.of(context)),
                 ),
         ),
         const SizedBox(height: 6),

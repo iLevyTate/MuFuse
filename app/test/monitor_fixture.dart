@@ -14,12 +14,14 @@ const sessionStart = now - 41 * 60;
 
 double _wobble(int i, double f, [double phase = 0]) => math.sin(i * f + phase);
 
-/// The monitor messages of the last 2 minutes and 8 s, as the engine would send them.
+/// The monitor messages of the last 2 minutes and 8 s, as the engine would send them. `upTo` past
+/// 120 keeps the stream going that many seconds after `now` (the demo film, 024).
 List<Map<String, dynamic>> replay({
   bool usual = true,
   int sessions = 7,
   Map<String, String> contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'},
   bool gap = true,
+  int upTo = 120,
 }) {
   final second = example('monitor_second');
   final features = example('features');
@@ -35,11 +37,12 @@ List<Map<String, dynamic>> replay({
   final out = <Map<String, dynamic>>[
     {...example('hello')},
   ];
-  const blinks = [now - 2.4, now - 1.7];
-  for (var i = 0; i < 120; i++) {
+  final later = upTo - 120.0; // seconds past `now`
+  final blinks = [now - 2.4, now - 1.7, for (var b = now + 5.6; b < now + later + 2; b += 7.3) b];
+  for (var i = 0; i < upTo; i++) {
     final t = now - 119 + i;
     final none = gap && ((i >= 62 && i < 68) || i == 115); // seconds without a reading: the person moved
-    final rise = 1 / (1 + math.exp(-(i - 88) / 5));
+    final rise = 1 / (1 + math.exp(-(i - 88) / 5)) - 1 / (1 + math.exp(-(i - 170) / 6)); // up, then back
     final alpha = .2 + .07 * rise + .006 * _wobble(i, .7);
     final theta = .18 + .008 * _wobble(i, .5, 1);
     final beta = .205 - .015 * i / 119 + .006 * _wobble(i, .9, 2);
@@ -155,15 +158,19 @@ List<Map<String, dynamic>> replay({
   // 8 s of raw signal in pieces of 32 samples (a quarter second), two blinks near the end
   final raw = example('monitor_raw');
   for (var p = 0; p < 34; p++) {
-    final end = now - 8 + (p + 1) * .25 + .75;
+    final end = now - 8 + (p + 1) * .25 + .75 + later;
     List<double> eeg(double amp, double phase, {bool blink = false}) => [
           for (var j = 0; j < 32; j++)
             () {
               final t = end - (31 - j) / 128;
-              final u = t - now;
-              var v = amp * math.sin(2 * math.pi * 10.1 * t + phase) + 2.5 * math.sin(2 * math.pi * 5.3 * t + phase);
+              final wax = .75 + .45 * math.sin(2 * math.pi * t / 3.7 + phase); // alpha comes and goes in bursts
+              var v = amp * wax * math.sin(2 * math.pi * 10.1 * t + phase) + 2.5 * math.sin(2 * math.pi * 5.3 * t + phase);
               v += 3 * math.sin(2 * math.pi * 23 * t + 2 * phase);
-              if (blink) v += 48 * math.exp(-math.pow(u + 2.4, 2) / .008) + 44 * math.exp(-math.pow(u + 1.7, 2) / .008);
+              if (blink) {
+                for (final b in blinks) {
+                  v += (b == now - 1.7 ? 44 : 48) * math.exp(-math.pow(t - b, 2) / .008);
+                }
+              }
               return double.parse(v.toStringAsFixed(2));
             }(),
         ];
@@ -188,8 +195,8 @@ List<Map<String, dynamic>> replay({
   }
   out.add({
     ...example('status'),
-    't': now,
-    'elapsed': now - sessionStart,
+    't': now + later,
+    'elapsed': now + later - sessionStart,
     'sensors': contact,
     'line': 'alpha higher',
   });
