@@ -22,21 +22,17 @@ String contactWord(String? contact) => switch (contact) {
       'good' => 'reading',
       'settling' => 'settling',
       'noisy' => 'noisy',
-      'none' => 'no reading',
+      'none' => 'not touching',
       _ => 'waiting',
     };
 
-/// The word for any sensor on Live. An ear sensor says "reading" in the seconds it is counted, and
-/// "not clean yet" while it touches but is not (018).
+/// The one word for a sensor, the same on every screen (ux 030): reading, settling, noisy, not
+/// touching, waiting. An ear sensor says "reading" in the seconds it is counted, and "not clean
+/// yet" while it touches but is not (018).
 String sensorWord(String sensor, String? contact, [bool counted = false]) {
   if (isForehead(sensor)) return contactWord(contact);
   if (counted) return 'reading';
-  return switch (contact) {
-    'good' => 'not clean yet',
-    'settling' || 'noisy' => 'dropping out',
-    'none' => 'not touching',
-    _ => 'waiting',
-  };
+  return contact == 'good' ? 'not clean yet' : contactWord(contact);
 }
 
 /// The colour of a sensor as drawn: its contact, except that an ear sensor counted this second is

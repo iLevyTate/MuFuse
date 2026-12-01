@@ -1,7 +1,7 @@
 ---
 id: gamma
 title: Gamma share
-tier: Not shown
+tier: Mostly not brain
 series: gamma_share
 keywords: gamma, 30, 40, hz, muscle, jaw, clench, fast
 moves_it: jaw clenching, chewing, frowning and talking bring in muscle signal that swamps it.

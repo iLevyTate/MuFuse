@@ -30,10 +30,10 @@ void main() {
       expect(find.byKey(const Key('note-alpha')), findsOneWidget);
       expect(find.text('Both forehead sensors · left forehead · right forehead'), findsWidgets); // ux pass Le1: no ids
       expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha share');
-      for (final tier in ['Well established', 'Personal pattern', 'Experimental', 'Not shown']) {
+      for (final tier in ['Well established', 'Personal pattern', 'Experimental', 'Mostly not brain']) {
         expect(find.text(tier), findsWidgets, reason: tier);
       }
-      final faint = tester.widget<Tier>(find.ancestor(of: find.text('Not shown').first, matching: find.byType(Tier)));
+      final faint = tester.widget<Tier>(find.ancestor(of: find.text('Mostly not brain').first, matching: find.byType(Tier)));
       expect(faint.kind, TierKind.faint);
       await tester.tap(find.byKey(const Key('note-heart-rate')));
       await tester.pump();
@@ -236,7 +236,7 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('settings-sheet')), findsOneWidget);
       expect(rig.asked.watching, [true]);
-      expect(find.text('No chat model installed yet. Chat answers from its notes until one is.'), findsOneWidget);
+      expect(find.textContaining('No chat model'), findsOneWidget);
       await tester.tap(find.byKey(const Key('model-download')));
       await tester.pump();
       expect(rig.asked.fetches, 1);

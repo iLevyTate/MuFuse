@@ -105,7 +105,7 @@ final measureGroups = <MeasureGroup>[
     Measure('ears_alpha_share', 'Alpha share', shape: Shape.share, band: 'alpha'),
     Measure('ears_beta_share', 'Beta share', shape: Shape.share, band: 'beta'),
     Measure('ears_exponent', '1/f slope', minSpan: .3),
-  ], ears: true, note: 'TP9 and TP10 together, in the seconds they read clean'),
+  ], ears: true, note: 'whichever ear sensor reads clean, each second'),
   for (final s in const ['AF7', 'AF8', 'TP9', 'TP10'])
     MeasureGroup('$s · ${_place[s]}', s, _sensorMeasures(s.toLowerCase()), sensor: s, ears: s.startsWith('TP')),
   const MeasureGroup('Heart', 'HEART', [

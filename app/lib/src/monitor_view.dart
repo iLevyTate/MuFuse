@@ -353,9 +353,10 @@ class _MonitorViewState extends State<MonitorView> {
   /// The same pills on every tab (ux pass G1): the signal, recording, quiet; the gear follows.
   List<Widget> _status(MonitorState s) {
     final (text, colour) = signalPill(s, widget.engineRunning);
+    final narrow = MediaQuery.sizeOf(context).width < 1100; // the tabs keep their room
     return [
       StatusPill(text, dot: colour, glow: colour != inkFaint),
-      if (widget.engineRunning && s.recording) const StatusPill('Recording · private', dot: inkSoft),
+      if (widget.engineRunning && s.recording) StatusPill('Recording · private', dot: inkSoft, compact: narrow),
       if (widget.engineRunning && s.quiet) const StatusPill('Quiet'),
     ];
   }

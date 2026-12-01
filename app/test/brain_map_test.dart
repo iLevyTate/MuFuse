@@ -45,7 +45,7 @@ void main() {
   test('an ear without clean seconds has no number and says why', () {
     final state = replayedState();
     final ear = activityOf(state, 'alpha')['TP10']!;
-    if (ear.share == null) expect(ear.why, 'not clean right now');
+    if (ear.share == null) expect(ear.why, 'not clean');
   });
 
   testWidgets('Contact is the default; Map draws the rhythm at the sensor points', (tester) async {

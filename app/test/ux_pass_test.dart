@@ -414,7 +414,7 @@ void main() {
     testWidgets('O4 the head\'s caption is short', (tester) async {
       await pumpView(tester, replayedState());
       final head = tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as dynamic;
-      expect(head.note, 'Seen from above · each circle glows with what its sensor picks up · dashed ring: not clean');
+      expect(head.note, "Seen from above · circles glow with each sensor's signal · dashed: an ear sensor not reading clean");
     });
   });
 
@@ -693,7 +693,7 @@ void main() {
     testWidgets('Se1 friendly model names, the files small; the models folder opens', (tester) async {
       final rig = await openSettings(tester, withModels());
       expect(tester.widget<Text>(find.byKey(const Key('model-installed'))).data, 'In use: Qwen3 4B Instruct 2507');
-      expect(tester.widget<Text>(find.byKey(const Key('model-offer'))).data, startsWith('Offered: Qwen3.5 4B · about 2.7 GB'));
+      expect(tester.widget<Text>(find.byKey(const Key('model-offer'))).data, startsWith('Recommended: Qwen3.5 4B · about 2.7 GB'));
       expect(tester.widget<Text>(find.byKey(const Key('own-my-own-model.Q4_K_M.gguf'))).data, 'my own model');
       await tester.tap(find.byKey(const Key('open-models')));
       expect(rig.asked.opened, [r'C:\Users\a\AppData\Local\mufuse\Models\llm']);

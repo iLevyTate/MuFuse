@@ -1010,7 +1010,7 @@ class DayPainter extends CustomPainter {
   List<LaneLabel> _noteLabels(Size size) => laneLabels(
         [for (final n in notes) CheckinSeen(n.t, answer: flagText(n.text))],
         axis(size).x,
-        size.width - scale,
+        size.width, // the YOU row has no range on the right: its words may use that room
         noteStyle,
         pad: 13,
       );
@@ -1020,7 +1020,7 @@ class DayPainter extends CustomPainter {
         for (final l in laneLabels(
           [...day.checkins, for (final m in day.marks) CheckinSeen(m.t, answer: '')],
           axis(size).x,
-          size.width - scale,
+          size.width,
           checkinStyle,
           pad: 11,
         ))

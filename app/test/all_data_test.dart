@@ -165,7 +165,7 @@ void main() {
 
     testWidgets('without the engine it says what it needs', (tester) async {
       await Rig(const MonitorState()).pump(tester, live: LiveView.allData);
-      expect(find.text('Needs the engine running.'), findsOneWidget);
+      expect(find.text(noEngineText), findsOneWidget);
     });
   });
 

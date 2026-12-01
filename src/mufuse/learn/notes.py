@@ -14,7 +14,7 @@ from functools import cache
 from importlib import resources
 from typing import Any
 
-TIERS = ("Well established", "Personal pattern", "Experimental", "Not shown")
+TIERS = ("Well established", "Personal pattern", "Experimental", "Mostly not brain")
 _WORD = re.compile(r"[a-z0-9/]+")
 _STOP = frozenset(
     {

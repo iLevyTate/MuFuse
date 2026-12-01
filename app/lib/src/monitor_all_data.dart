@@ -44,15 +44,16 @@ class LiveAllData extends StatelessWidget {
                   final Map<String, MeasureGroup> by = {for (final g in groups) g.lane: g};
                   final left = [by['FOREHEAD']!, by['EARS']!, by['HEART']!, by['EYES']!, by['BLOOD OXYGEN']!];
                   final right = [by['AF7']!, by['AF8']!, by['TP9']!, by['TP10']!, by['MOVEMENT']!, by['HEADBAND']!];
-                  Widget column(List<MeasureGroup> gs) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const _Heads(),
+                  // the right column's cards have no word against the last 30 min: no heading for it
+                  Widget column(List<MeasureGroup> gs, {bool words = true}) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _Heads(words: words),
                         for (final g in gs) ...[_GroupCard(state: state, group: g), const SizedBox(height: 12)],
                       ]);
                   if (box.maxWidth < 900) return column([...left, ...right]);
                   return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: column(left)),
                     const SizedBox(width: 16),
-                    Expanded(child: column(right)),
+                    Expanded(child: column(right, words: false)),
                   ]);
                 }),
               ),
@@ -67,7 +68,8 @@ class LiveAllData extends StatelessWidget {
 
 /// The captions over the columns: what each one is.
 class _Heads extends StatelessWidget {
-  const _Heads();
+  const _Heads({this.words = true});
+  final bool words;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -81,7 +83,7 @@ class _Heads extends StatelessWidget {
             const SizedBox(width: 12),
             SizedBox(width: spark, child: const Cap('Last 2 min')),
             const SizedBox(width: 12),
-            SizedBox(width: word, child: const Cap('vs half hour')),
+            SizedBox(width: word, child: words ? const Cap('vs last 30 min') : null),
           ]);
         }),
       );

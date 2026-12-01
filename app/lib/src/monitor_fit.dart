@@ -15,22 +15,8 @@ import 'theme.dart';
 /// The word beside a sensor on Fit's head drawing; an ear sensor says "reading" in the seconds the
 /// engine counts it (018).
 String fitWord(String sensor, String? contact, [bool counted = false]) {
-  if (isForehead(sensor)) {
-    return switch (contact) {
-      'good' => 'reading',
-      'settling' => 'settling',
-      'noisy' => 'noisy',
-      'none' => 'not touching',
-      _ => 'waiting',
-    };
-  }
-  if (counted) return 'reading · behind the ear';
-  return switch (contact) {
-    'good' => 'not clean yet · behind the ear',
-    'settling' || 'noisy' => 'on and off · behind the ear',
-    'none' => 'not touching · behind the ear',
-    _ => 'waiting',
-  };
+  final word = sensorWord(sensor, contact, counted);
+  return isForehead(sensor) || contact == null ? word : '$word · behind the ear';
 }
 
 const _fixes = {
@@ -216,7 +202,7 @@ class SensorsCard extends StatelessWidget {
       'good' => 'yes',
       'settling' || 'noisy' => front ? 'yes' : 'on and off',
       'none' => 'no',
-      _ => counted ? 'yes' : '–',
+      _ => '–', // nothing from the headband yet: nothing to say (ux 030)
     };
     // an ear sensor reads clean only in the seconds the engine counts it (018)
     final reading = !front && counted
@@ -260,12 +246,7 @@ class SensorsCard extends StatelessWidget {
                 GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
               ])
             : Text(
-                switch (c) {
-                  null => 'waiting',
-                  'none' => 'not touching',
-                  'good' => 'not clean yet',
-                  _ => 'settling',
-                },
+                sensorWord(sensor, c, counted),
                 key: Key('end-$sensor'),
                 style: const TextStyle(fontSize: 12, color: caption),
               );
@@ -345,20 +326,22 @@ class UsualCard extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (ready)
-          Row(children: [MButton('Start', key: const Key('fit-start'), filled: true, onPressed: onStart)])
+          Row(children: [MButton('Go to Live', key: const Key('fit-start'), filled: true, onPressed: onStart)])
         else
           Row(children: [
-            MButton('Start anyway', key: const Key('start-anyway'), ghost: true, onPressed: left <= 0 ? onStart : null),
+            MButton('Go to Live anyway', key: const Key('start-anyway'), ghost: true, onPressed: left <= 0 ? onStart : null),
             if (left > 0) ...[
               const SizedBox(width: 10),
-              Text('in ${minSec(left)}', key: const Key('start-anyway-in'), style: const TextStyle(fontFamily: mono, fontSize: 12, color: caption)),
+              Text('available in ${minSec(left)}', key: const Key('start-anyway-in'), style: const TextStyle(fontFamily: mono, fontSize: 12, color: caption)),
             ],
           ]),
-        const SizedBox(height: 8),
-        const Text(
-          '“Start anyway” leaves blood oxygen off. Bad seconds are recorded and marked, never hidden.',
-          style: TextStyle(fontSize: 11, color: caption, height: 1.4),
-        ),
+        if (!ready) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Seconds without a clean reading are recorded and marked, never hidden.',
+            style: TextStyle(fontSize: 11, color: caption, height: 1.4),
+          ),
+        ],
       ]),
     );
   }
@@ -385,7 +368,7 @@ class _ProgressPainter extends CustomPainter {
   bool shouldRepaint(_ProgressPainter old) => old.progress != progress;
 }
 
-const fitHeadNote = 'Dashed ring: not clean yet · turn the head to see each sensor';
+const fitHeadNote = 'Dashed ring: an ear sensor not reading clean · turn the head to see each sensor';
 
 /// Fit's head (020): the owner's renders, from above by default, turned with Front, Left, Back and
 /// Right so each sensor can be seen where it sits; the live marks are drawn on top.

@@ -218,7 +218,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   Widget _model(ModelStatus? m) {
     if (m == null) {
       return _section('Chat model', [
-        Text(widget.connected ? 'Asking the engine…' : 'Needs the engine running.', style: muted),
+        Text(widget.connected ? 'Asking the engine…' : noEngineText, style: muted),
       ]);
     }
     final progress = m.progress;
@@ -226,13 +226,20 @@ class _SettingsSheetState extends State<SettingsSheet> {
     // friendly names first; the file names small, where they help (ux pass G4, Se1)
     return _section('Chat model', [
       Text(
-        installed == null ? 'No chat model installed yet. Chat answers from its notes until one is.' : 'In use: ${modelName(installed)}',
+        installed != null
+            ? 'In use: ${modelName(installed)}'
+            : m.own.isEmpty
+                ? 'No chat model yet. Chat answers from its notes until there is one.'
+                : 'No chat model chosen yet. Pick one below, or download the recommended one.',
         key: const Key('model-installed'),
         style: const TextStyle(fontSize: 13.5, height: 1.45),
       ),
       if (installed != null) Text(installed, style: const TextStyle(fontFamily: mono, fontSize: minMono, color: caption)),
       const SizedBox(height: 8),
-      Text('Offered: ${m.offerTitle} · about ${m.offerGb} GB · ${m.licence}', key: const Key('model-offer'), style: smallCaption),
+      Tooltip(
+        message: 'Licence: ${m.licence}',
+        child: Text('Recommended: ${m.offerTitle} · about ${m.offerGb} GB', key: const Key('model-offer'), style: smallCaption),
+      ),
       if (m.fetching) ...[
         const SizedBox(height: 10),
         ThinBar(progress ?? 0),
