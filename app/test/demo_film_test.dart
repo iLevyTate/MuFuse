@@ -1,7 +1,7 @@
 // The demo film (024, 027): first the desk strip noticing a change, asking about it and talking
 // it through in the chat; then every view of the monitor window with a simulated stream playing
-// into it. A frame every 1/8 s into build/film/strip/ and build/film/window/, with what happens
-// when in each folder's script.txt. Nothing on the screen, mouse or keyboard is used, and the
+// into it. 30 frames a second into build/film/strip/, build/film/window1/ and build/film/window2/
+// (028), with what happens when in each folder's script.txt. Nothing on the screen, mouse or keyboard is used, and the
 // chat's replies are examples (each passes chat/filter.py). Runs only when asked:
 //
 //   MUFUSE_FILM=1 flutter test test/demo_film_test.dart
@@ -24,7 +24,7 @@ import 'fonts.dart';
 import 'monitor_fixture.dart';
 import 'monitor_rig.dart';
 
-const fps = 8;
+const fps = 30;
 
 /// The chat's replies in the film: examples of the local model's answers, each passing the filter.
 const replyWhat = 'In the last minute, alpha at your forehead rose above your usual range. Heart rate stayed '
@@ -85,9 +85,11 @@ class Camera {
     await images();
   }
 
+  /// Typed at about 20 letters a second.
   Future<void> type(Finder field, String words) async {
     for (var i = 1; i <= words.length; i++) {
       await tester.enterText(field, words.substring(0, i));
+      await shot();
       if (i.isEven) await shot();
     }
   }
@@ -161,9 +163,8 @@ void main() {
     var elapsed = 1265.0;
     var line = 'alpha within your usual';
     int? open; // the check-in the engine holds open
-    var tick = 0;
     cam.everyFrame = () {
-      if (tick++ % fps == 0) {
+      if (cam.frame % fps == 0) {
         elapsed += 1;
         link.messages.add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}, 'elapsed': elapsed, 'line': line, 'open_checkin': open});
         // this second against the baseline: alpha up once the change starts, the rest steady
@@ -173,7 +174,7 @@ void main() {
           ...f,
           't': 1700000000.0 + elapsed,
           'values': {...f['values'] as Map, 'alpha_share': up ? .29 : .19, 'blinks_per_min': 11.0},
-          'z': {...f['z'] as Map, 'alpha_share': up ? 2.3 + .2 * (tick % 3) / 3 : .3, 'blinks_per_min': -.4},
+          'z': {...f['z'] as Map, 'alpha_share': up ? 2.3 + .2 * (cam.frame ~/ fps % 3) / 3 : .3, 'blinks_per_min': -.4},
           'words': {...f['words'] as Map, 'alpha_share': up ? 'higher' : 'usual', 'blinks_per_min': 'usual'},
         });
       }
@@ -222,46 +223,12 @@ void main() {
     c.dispose();
     await link.messages.close();
     await tester.pump();
-  }, timeout: const Timeout(Duration(minutes: 30)));
+  }, timeout: const Timeout(Duration(minutes: 60)));
 
-  testWidgets('demo film: every view of the window, live', skip: skip, (tester) async {
-    final boundary = GlobalKey();
-    final rig = Rig(replayedState().copyWith(day: () => Day.of(dayOf())));
-    await rig.pump(tester, boundary: boundary, today: '2023-11-14');
-    final cam = Camera(tester, boundary, 'build/film/window', 1.25);
-
-    var later = 0; // whole seconds of the stream played past `now`
-    var contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
-    final last = <String, double>{};
-    for (final m in replay()) {
-      final type = m['type'] as String;
-      final t = (m['t'] as num?)?.toDouble() ?? 0;
-      if (t > (last[type] ?? 0)) last[type] = t;
-    }
-    final raws = <Map<String, dynamic>>[];
-    void nextSecond() {
-      later++;
-      for (final m in replay(upTo: 120 + later, contact: contact)) {
-        final type = m['type'] as String;
-        if (!const {'monitor_second', 'features', 'status', 'monitor_raw'}.contains(type)) continue;
-        final t = (m['t'] as num).toDouble();
-        if (t <= (last[type] ?? 0)) continue;
-        last[type] = t;
-        if (type == 'monitor_raw') {
-          raws.add(m);
-        } else {
-          rig.state.value = reduceMonitor(rig.state.value, m);
-        }
-      }
-    }
-
-    var tick = 0;
-    cam.everyFrame = () {
-      if (tick % fps == 0) nextSecond();
-      if (tick % 2 == 0 && raws.isNotEmpty) rig.state.value = reduceMonitor(rig.state.value, raws.removeAt(0));
-      tick++;
-    };
-    await cam.images();
+  // The window in two parts, so each renders in a few minutes; the stream goes on in both.
+  testWidgets('demo film: the window, part 1', skip: skip, (tester) async {
+    final w = await Window.open(tester, 'build/film/window1');
+    final cam = w.cam;
 
     cam.scene('Live', 'Your brain rhythms as they happen, each against your own usual range.');
     await cam.hold(6);
@@ -285,13 +252,19 @@ void main() {
     await cam.tap(key('tab-All data'));
     await cam.hold(2);
     for (var i = 0; i < 4 * fps; i++) {
-      await tester.drag(key('all-data'), const Offset(0, -45));
+      await tester.drag(key('all-data'), const Offset(0, -12));
       await cam.shot();
     }
     await cam.hold(1);
+    cam.end();
+  }, timeout: const Timeout(Duration(minutes: 60)));
+
+  testWidgets('demo film: the window, part 2', skip: skip, (tester) async {
+    final w = await Window.open(tester, 'build/film/window2');
+    final cam = w.cam;
 
     cam.scene('Write a note', 'Press n any time. The note is kept with this moment of your signal.');
-    await cam.tap(key('tab-Overview'));
+    await cam.hold(1);
     await cam.tap(key('write-note'));
     await cam.hold(.5);
     await cam.type(key('note-field'), 'Reading the report, finally focused.');
@@ -300,12 +273,12 @@ void main() {
     await cam.hold(2.5);
 
     cam.scene('Fit', 'Where each sensor sits, and what to fix. Here the right ear sensor settles in.');
-    contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'noisy'};
+    w.contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'noisy'};
     await cam.tap(key('tab-Fit'));
     await cam.hold(3);
-    contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
+    w.contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
     await cam.hold(2);
-    contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'good'};
+    w.contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'good'};
     await cam.hold(2);
     cam.scene('Check the signal', 'Three short checks that what you see is really your signal.');
     await cam.tap(key('tab-Check the signal'));
@@ -325,5 +298,56 @@ void main() {
     await cam.tap(key('settings'));
     await cam.hold(5);
     cam.end();
-  }, timeout: const Timeout(Duration(minutes: 30)));
+  }, timeout: const Timeout(Duration(minutes: 60)));
+}
+
+/// The monitor window with the simulated stream playing into it by film time: a second each
+/// second, raw in quarter seconds, as `serve` sends them.
+class Window {
+  Window._(this.cam);
+  final Camera cam;
+  var contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
+
+  static Future<Window> open(WidgetTester tester, String dir) async {
+    final boundary = GlobalKey();
+    final rig = Rig(replayedState().copyWith(day: () => Day.of(dayOf())));
+    await rig.pump(tester, boundary: boundary, today: '2023-11-14');
+    final w = Window._(Camera(tester, boundary, dir, 1.5));
+    var later = 0; // whole seconds of the stream played past `now`
+    final last = <String, double>{};
+    for (final m in replay()) {
+      final type = m['type'] as String;
+      final t = (m['t'] as num?)?.toDouble() ?? 0;
+      if (t > (last[type] ?? 0)) last[type] = t;
+    }
+    final raws = <Map<String, dynamic>>[];
+    void nextSecond() {
+      later++;
+      for (final m in replay(upTo: 120 + later, contact: w.contact)) {
+        final type = m['type'] as String;
+        if (!const {'monitor_second', 'features', 'status', 'monitor_raw'}.contains(type)) continue;
+        final t = (m['t'] as num).toDouble();
+        if (t <= (last[type] ?? 0)) continue;
+        last[type] = t;
+        if (type == 'monitor_raw') {
+          raws.add(m);
+        } else {
+          rig.state.value = reduceMonitor(rig.state.value, m);
+        }
+      }
+    }
+
+    var quarters = -1;
+    w.cam.everyFrame = () {
+      final f = w.cam.frame;
+      if (f % fps == 0) nextSecond();
+      final q = f * 4 ~/ fps;
+      if (q != quarters && raws.isNotEmpty) {
+        quarters = q;
+        rig.state.value = reduceMonitor(rig.state.value, raws.removeAt(0));
+      }
+    };
+    await w.cam.images();
+    return w;
+  }
 }

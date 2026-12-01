@@ -54,6 +54,9 @@ bool FlutterWindow::OnCreate() {
   DwmSetWindowAttribute(GetHandle(), 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
   DwmSetWindowAttribute(GetHandle(), 34 /* DWMWA_BORDER_COLOR */, &caption, sizeof(caption));
   DwmSetWindowAttribute(GetHandle(), 36 /* DWMWA_TEXT_COLOR */, &text, sizeof(text));
+  // Rounded corners on the strip and the monitor window alike (028; Windows 11, older ignore it).
+  const DWORD round = 2;  // DWMWCP_ROUND
+  DwmSetWindowAttribute(GetHandle(), 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &round, sizeof(round));
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
