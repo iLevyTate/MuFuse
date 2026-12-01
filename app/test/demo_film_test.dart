@@ -1,41 +1,237 @@
-// The demo film (024): the monitor window with a simulated stream playing into it, a frame every
-// 1/8 s into build/film/, and what happens when into build/film/script.txt. Nothing on the
-// screen, mouse or keyboard is used. Runs only when asked:
+// The demo film (024, 027): first the desk strip noticing a change, asking about it and talking
+// it through in the chat; then every view of the monitor window with a simulated stream playing
+// into it. A frame every 1/8 s into build/film/strip/ and build/film/window/, with what happens
+// when in each folder's script.txt. Nothing on the screen, mouse or keyboard is used, and the
+// chat's replies are examples (each passes chat/filter.py). Runs only when asked:
 //
 //   MUFUSE_FILM=1 flutter test test/demo_film_test.dart
-//   uv run --with pillow python scripts/demo/make_film.py OUT.mp4
+//   uv run --with pillow python scripts/demo/make_video.py OUT.mp4
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mufuse_strip/src/controller.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';
+import 'package:mufuse_strip/src/serve_file.dart';
+import 'package:mufuse_strip/src/strip_view.dart';
 
+import 'examples.dart';
 import 'fonts.dart';
 import 'monitor_fixture.dart';
 import 'monitor_rig.dart';
 
 const fps = 8;
-const scale = 1.25; // 1280 x 830 window -> 1600 x 1038 frames
+
+/// The chat's replies in the film: examples of the local model's answers, each passing the filter.
+const replyWhat = 'In the last minute, alpha at your forehead rose above your usual range. Heart rate stayed '
+    'within your usual. Alpha often rises when the eyes rest or attention drifts from the screen, '
+    'though people differ. Does that fit anything you noticed?';
+const replyThanks = 'Thanks. Your answer is kept with this moment. Next time alpha rises like this, Look '
+    'back shows both on your Day, so you can compare them.';
+
+/// Frames of one RepaintBoundary into `dir`, with the script beside them.
+class Camera {
+  Camera(this.tester, this.boundary, this.dir, this.scale) {
+    final d = Directory(dir);
+    if (d.existsSync()) d.deleteSync(recursive: true);
+    d.createSync(recursive: true);
+  }
+  final WidgetTester tester;
+  final GlobalKey boundary;
+  final String dir;
+  final double scale;
+  final script = StringBuffer();
+  var frame = 0;
+  void Function()? everyFrame; // the stream's next piece, before each frame is drawn
+
+  Future<void> shot() async {
+    everyFrame?.call();
+    await tester.pump(const Duration(milliseconds: 1000 ~/ fps));
+    expect(tester.takeException(), isNull);
+    final name = '$dir/${frame.toString().padLeft(5, '0')}.png';
+    await tester.runAsync(() async {
+      final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await render.toImage(pixelRatio: scale);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File(name).writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    frame++;
+  }
+
+  Future<void> hold(double seconds) async {
+    for (var i = 0; i < (seconds * fps).round(); i++) {
+      await shot();
+    }
+  }
+
+  void scene(String title, String caption) => script.writeln('scene\t$frame\t$title\t$caption');
+
+  Future<void> images() => tester.runAsync(() async {
+        for (final e in find.byType(Image).evaluate()) {
+          await precacheImage((e.widget as Image).image, e);
+        }
+      });
+
+  Future<void> tap(Finder f) async {
+    final box = boundary.currentContext!.findRenderObject()! as RenderBox;
+    final at = box.globalToLocal(tester.getCenter(f.first));
+    script.writeln('tap\t$frame\t${at.dx * scale}\t${at.dy * scale}');
+    await tester.tap(f.first);
+    await tester.pump();
+    await images();
+  }
+
+  Future<void> type(Finder field, String words) async {
+    for (var i = 1; i <= words.length; i++) {
+      await tester.enterText(field, words.substring(0, i));
+      if (i.isEven) await shot();
+    }
+  }
+
+  void end() {
+    script.writeln('end\t$frame');
+    File('$dir/script.txt').writeAsStringSync(script.toString());
+  }
+}
+
+/// The strip's engine in the film: messages handed over as the script goes, commands answered ok.
+class FilmLink implements EngineLink {
+  final messages = StreamController<Map<String, dynamic>>();
+  final sent = <Map<String, Object?>>[];
+
+  @override
+  Stream<Map<String, dynamic>> events() => messages.stream;
+
+  @override
+  Future<Map<String, dynamic>> command(Map<String, Object?> body) async {
+    sent.add(body);
+    return {'v': 1, 'type': 'ok'};
+  }
+
+  @override
+  void close() {}
+}
+
+Finder key(String k) => find.byKey(Key(k));
 
 void main() {
   setUpAll(loadFonts);
+  final skip = !Platform.environment.containsKey('MUFUSE_FILM');
 
-  testWidgets('demo film', skip: !Platform.environment.containsKey('MUFUSE_FILM'), (tester) async {
-    final dir = Directory('build/film');
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
-    dir.createSync(recursive: true);
-    final script = StringBuffer();
+  testWidgets('demo film: the strip notices, asks, and talks it through', skip: skip, (tester) async {
+    tester.view.physicalSize = const Size(824, 620);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final link = FilmLink();
+    final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link);
+    unawaited(c.run());
+    final boundary = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: stripTheme(),
+      home: Align(
+        alignment: Alignment.topCenter,
+        child: RepaintBoundary(
+          key: boundary,
+          child: ListenableBuilder(
+            listenable: c,
+            builder: (_, _) => StripView(
+              state: c.state,
+              engineRunning: c.engineRunning,
+              onCheckIn: c.checkIn,
+              onMark: c.mark,
+              onSnooze: c.snooze,
+              onAnswer: c.answer,
+              chatOpen: c.chatOpen,
+              onChat: c.toggleChat,
+              onAsk: c.ask,
+              onCloud: c.setCloud,
+              onTone: c.setTone,
+              onNotNow: c.notNow,
+            ),
+          ),
+        ),
+      ),
+    ));
+    final cam = Camera(tester, boundary, 'build/film/strip', 2);
+    var elapsed = 1265.0;
+    var line = 'alpha within your usual';
+    int? open; // the check-in the engine holds open
+    var tick = 0;
+    cam.everyFrame = () {
+      if (tick++ % fps == 0) {
+        elapsed += 1;
+        link.messages.add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}, 'elapsed': elapsed, 'line': line, 'open_checkin': open});
+        // this second against the baseline: alpha up once the change starts, the rest steady
+        final up = line.contains('higher');
+        final f = example('features');
+        link.messages.add({
+          ...f,
+          't': 1700000000.0 + elapsed,
+          'values': {...f['values'] as Map, 'alpha_share': up ? .29 : .19, 'blinks_per_min': 11.0},
+          'z': {...f['z'] as Map, 'alpha_share': up ? 2.3 + .2 * (tick % 3) / 3 : .3, 'blinks_per_min': -.4},
+          'words': {...f['words'] as Map, 'alpha_share': up ? 'higher' : 'usual', 'blinks_per_min': 'usual'},
+        });
+      }
+    };
+    link.messages.add(example('hello'));
+    await tester.pump();
+    await tester.pump();
+
+    cam.scene('At your desk', 'A slim strip sits at the top of the screen while you work.');
+    await cam.hold(3.5);
+
+    cam.scene('It notices', 'When your signal moves away from your own usual, it asks. It never tells you what you feel.');
+    line = 'alpha higher than your last half hour';
+    final checkin = {
+      ...example('checkin'),
+      'source': 'shift',
+      'prompt': "Alpha has been higher than your last half hour for the last 15 seconds. What's going on?",
+    };
+    open = checkin['id'] as int;
+    link.messages.add(checkin);
+    await cam.hold(5);
+
+    cam.scene('You answer', 'Your answer is what counts. It is kept with that moment of your signal.');
+    await cam.tap(find.text('daydreaming'));
+    open = null;
+    link.messages.add({'v': 1, 'type': 'checkin_closed', 'id': checkin['id']});
+    await cam.hold(2);
+
+    cam.scene('Talk it through', 'Ask the chat. A model on this computer answers from your numbers.');
+    await cam.tap(find.text('chat'));
+    await cam.hold(1);
+    await cam.type(key('ask'), 'What changed just now?');
+    await cam.tap(key('ask-send'));
+    await cam.hold(1.2);
+    link.messages.add({...example('chat'), 'text': replyWhat, 'source': 'model', 't': 1700000030.0});
+    await cam.hold(9);
+
+    cam.scene('Talk it through', 'It says what the signal did and asks. Words about you come from you.');
+    await cam.type(key('ask'), 'I was staring out the window, thinking about the weekend.');
+    await cam.tap(key('ask-send'));
+    await cam.hold(1.2);
+    link.messages.add({...example('chat'), 'text': replyThanks, 'source': 'model', 't': 1700000045.0});
+    await cam.hold(6);
+    cam.end();
+
+    c.dispose();
+    await link.messages.close();
+    await tester.pump();
+  }, timeout: const Timeout(Duration(minutes: 30)));
+
+  testWidgets('demo film: every view of the window, live', skip: skip, (tester) async {
     final boundary = GlobalKey();
     final rig = Rig(replayedState().copyWith(day: () => Day.of(dayOf())));
     await rig.pump(tester, boundary: boundary, today: '2023-11-14');
+    final cam = Camera(tester, boundary, 'build/film/window', 1.25);
 
-    var frame = 0;
     var later = 0; // whole seconds of the stream played past `now`
     var contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
-    var live = true;
     final last = <String, double>{};
     for (final m in replay()) {
       final type = m['type'] as String;
@@ -43,14 +239,6 @@ void main() {
       if (t > (last[type] ?? 0)) last[type] = t;
     }
     final raws = <Map<String, dynamic>>[];
-
-    Future<void> images() => tester.runAsync(() async {
-          for (final e in find.byType(Image).evaluate()) {
-            await precacheImage((e.widget as Image).image, e);
-          }
-        });
-
-    // One more second of the stream: its second, its measures and status now, raw in quarters.
     void nextSecond() {
       later++;
       for (final m in replay(upTo: 120 + later, contact: contact)) {
@@ -67,120 +255,75 @@ void main() {
       }
     }
 
-    Future<void> shot() async {
-      if (live) {
-        if (frame % fps == 0) nextSecond();
-        if (frame % 2 == 0 && raws.isNotEmpty) rig.state.value = reduceMonitor(rig.state.value, raws.removeAt(0));
-      }
-      await tester.pump(const Duration(milliseconds: 1000 ~/ fps));
-      expect(tester.takeException(), isNull);
-      final name = 'build/film/${frame.toString().padLeft(5, '0')}.png';
-      await tester.runAsync(() async {
-        final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final image = await render.toImage(pixelRatio: scale);
-        final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        File(name).writeAsBytesSync(png!.buffer.asUint8List());
-      });
-      frame++;
-    }
+    var tick = 0;
+    cam.everyFrame = () {
+      if (tick % fps == 0) nextSecond();
+      if (tick % 2 == 0 && raws.isNotEmpty) rig.state.value = reduceMonitor(rig.state.value, raws.removeAt(0));
+      tick++;
+    };
+    await cam.images();
 
-    Future<void> hold(double seconds) async {
-      for (var i = 0; i < (seconds * fps).round(); i++) {
-        await shot();
-      }
-    }
+    cam.scene('Live', 'Your brain rhythms as they happen, each against your own usual range.');
+    await cam.hold(6);
+    cam.scene('Live', "If a reading doesn't match how you feel, say so. That is kept too.");
+    await cam.tap(find.text("Doesn't match how I feel"));
+    await cam.hold(3);
 
-    void scene(String title, String caption) => script.writeln('scene\t$frame\t$title\t$caption');
+    cam.scene('Brain map', "Each sensor's rhythm on your head. Grey is your usual; colour is the change.");
+    await cam.tap(key('tab-Map'));
+    await cam.hold(6);
 
-    Future<void> tap(Finder f) async {
-      final at = tester.getCenter(f.first);
-      script.writeln('tap\t$frame\t${at.dx * scale}\t${at.dy * scale}');
-      await tester.tap(f.first);
-      await tester.pump();
-      await images();
-    }
+    cam.scene('Behind the ears', 'The ear sensors count too, in the seconds they read clean.');
+    await cam.tap(key('tab-Behind the ears'));
+    await cam.hold(5);
 
-    Finder key(String k) => find.byKey(Key(k));
+    cam.scene('Signals', 'The raw signal, your heart and blood oxygen (Experimental), live.');
+    await cam.tap(key('tab-Signals'));
+    await cam.hold(6);
 
-    await images();
-    scene('Live', 'Your brain rhythms as they happen, against your own usual.');
-    await hold(9);
-
-    scene('Brain map', "Each sensor's rhythm on your head. Grey is your usual; colour is the change.");
-    await tap(key('tab-Map'));
-    await hold(7);
-
-    scene('Behind the ears', 'The ear sensors count too, in the seconds they read clean.');
-    await tap(key('tab-Behind the ears'));
-    await hold(6);
-
-    scene('Signals', 'The raw signal, your heart and blood oxygen (Experimental), live.');
-    await tap(key('tab-Signals'));
-    await hold(7);
-
-    scene('All data', 'Every measure the headband gives, each against your usual.');
-    await tap(key('tab-All data'));
-    await hold(2.5);
+    cam.scene('All data', 'Every measure the headband gives, each against your usual.');
+    await cam.tap(key('tab-All data'));
+    await cam.hold(2);
     for (var i = 0; i < 4 * fps; i++) {
       await tester.drag(key('all-data'), const Offset(0, -45));
-      await shot();
+      await cam.shot();
     }
-    await hold(1.5);
+    await cam.hold(1);
 
-    scene('Write a note', 'Press n any time. The note is kept with this moment of your signal.');
-    await tap(key('tab-Overview'));
-    await tap(key('write-note'));
-    await hold(.5);
-    const words = 'Reading the report, finally focused.';
-    for (var i = 1; i <= words.length; i++) {
-      await tester.enterText(key('note-field'), words.substring(0, i));
-      if (i.isEven) await shot();
-    }
-    await hold(1);
+    cam.scene('Write a note', 'Press n any time. The note is kept with this moment of your signal.');
+    await cam.tap(key('tab-Overview'));
+    await cam.tap(key('write-note'));
+    await cam.hold(.5);
+    await cam.type(key('note-field'), 'Reading the report, finally focused.');
+    await cam.hold(.8);
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await hold(3);
+    await cam.hold(2.5);
 
-    scene('Fit', 'Where each sensor sits, and what to fix. Here the right ear sensor settles in.');
+    cam.scene('Fit', 'Where each sensor sits, and what to fix. Here the right ear sensor settles in.');
     contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'noisy'};
-    await tap(key('tab-Fit'));
-    await hold(4);
+    await cam.tap(key('tab-Fit'));
+    await cam.hold(3);
     contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
-    await hold(3);
+    await cam.hold(2);
     contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'good'};
-    await hold(3);
+    await cam.hold(2);
+    cam.scene('Check the signal', 'Three short checks that what you see is really your signal.');
+    await cam.tap(key('tab-Check the signal'));
+    await cam.hold(4);
 
-    // Try it runs on the engine clock: 2 minutes of the eyes run, shown 8 times faster.
-    scene('Try it', 'Small experiments on your own signal: close your eyes, see what alpha does.');
-    await tap(key('tab-Try it'));
-    await hold(2.5);
-    await tap(key('guess-rise'));
-    await hold(1.5);
-    await tap(key('try-start'));
-    live = false;
-    scene('Try it', 'Eyes closed vs open, three rounds (shown 8 times faster).');
-    final start = now + later;
-    for (var k = 1; k <= 120; k++) {
-      rig.state.value = tick(rig.state.value, start + k, alpha: eyesAlpha(k), earsAlpha: earsEyesAlpha(k));
-      await shot();
-    }
-    scene('Try it', 'The result, in your own numbers. Nothing is judged.');
-    await hold(4);
+    cam.scene('Your day', 'Your notes and answers beside what your signal did around them.');
+    await cam.tap(key('tab-Look back'));
+    await cam.hold(3);
+    await cam.tap(key('note-flag-1'));
+    await cam.hold(4);
 
-    scene('Your day', 'Your notes and check-ins beside what your signal did around them.');
-    await tap(key('tab-Look back'));
-    await hold(3);
-    await tap(key('note-flag-1'));
-    await hold(4);
+    cam.scene('Learn', 'What each rhythm is, what moves it, and how far to trust it.');
+    await cam.tap(key('tab-Learn'));
+    await cam.hold(5);
 
-    scene('Learn', 'What each rhythm is, what moves it, and how far to trust it.');
-    await tap(key('tab-Learn'));
-    await hold(5);
-
-    scene('Private', 'Everything stays on this computer, encrypted. Export or delete in one step.');
-    await tap(key('settings'));
-    await hold(5);
-
-    script.writeln('end\t$frame');
-    File('build/film/script.txt').writeAsStringSync(script.toString());
+    cam.scene('Private', 'The chat model and everything else stay on this computer, encrypted.');
+    await cam.tap(key('settings'));
+    await cam.hold(5);
+    cam.end();
   }, timeout: const Timeout(Duration(minutes: 30)));
 }

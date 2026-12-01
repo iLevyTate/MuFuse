@@ -1,12 +1,14 @@
-"""Make the MuFuse demo video from the demo film's frames (024).
+"""Make the MuFuse demo video from the demo film's frames (024, 027).
 
     cd app && MUFUSE_FILM=1 flutter test test/demo_film_test.dart
     uv run --with pillow python scripts/demo/make_video.py OUT.mp4
 
-The film test plays a simulated stream into the real monitor window and writes a frame every
-1/8 s to app/build/film/, with script.txt saying when each scene starts and where each tap
-lands. This puts each frame on a 1920 x 1080 card with the scene's caption, marks each tap,
-adds a title and an end card, and joins them into an MP4. No window, mouse or keyboard is used.
+The film test writes two parts, a frame every 1/8 s, each with a script.txt saying when each
+scene starts and where each tap lands: app/build/film/strip/ (the desk strip noticing a change,
+asking, and the chat) and app/build/film/window/ (every view of the monitor window, live). This
+puts each frame on a 1920 x 1080 card with its scene's caption, marks each tap, adds a title, a
+card between the parts and an end card, and joins them into an MP4. No window, mouse or keyboard
+is used.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -28,8 +31,13 @@ BG = (13, 15, 17)
 INK = (241, 243, 246)
 SOFT = (154, 163, 174)
 COBALT = (91, 141, 239)
-FRAME_H = 920  # the window's height on the card
+EDGE = (40, 45, 52)
 TAP_FRAMES = 6
+CAPTION_Y = 1012
+
+Scene = tuple[int, str, str]
+Tap = tuple[int, float, float]
+Placed = tuple[Image.Image, int, int, float]
 
 
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -49,9 +57,11 @@ def card(title: str, line: str, small: str) -> Image.Image:
     return im
 
 
-def read_script() -> tuple[list[tuple[int, str, str]], list[tuple[int, float, float]], int]:
-    scenes, taps, end = [], [], 0
-    for line in (FILM / "script.txt").read_text(encoding="utf-8").splitlines():
+def read_script(part: Path) -> tuple[list[Scene], list[Tap], int]:
+    scenes: list[Scene] = []
+    taps: list[Tap] = []
+    end = 0
+    for line in (part / "script.txt").read_text(encoding="utf-8").splitlines():
         kind, *rest = line.split("\t")
         if kind == "scene":
             scenes.append((int(rest[0]), rest[1], rest[2]))
@@ -62,38 +72,55 @@ def read_script() -> tuple[list[tuple[int, str, str]], list[tuple[int, float, fl
     return scenes, taps, end
 
 
-def compose(i: int, scenes, taps, fonts) -> Image.Image:
-    shot = Image.open(FILM / f"{i:05d}.png").convert("RGB")
-    k = FRAME_H / shot.height
-    shot = shot.resize((round(shot.width * k), FRAME_H), Image.LANCZOS)
-    x, y = (W - shot.width) // 2, 28
-    im = Image.new("RGB", (W, H), BG)
-    im.paste(shot, (x, y))
-    d = ImageDraw.Draw(im, "RGBA")
-    d.rounded_rectangle(
-        (x - 1, y - 1, x + shot.width, y + shot.height), radius=10, outline=(40, 45, 52), width=2
-    )
-    for f, tx, ty in taps:  # a ring that grows and fades where the tap landed
-        age = i - f
-        if 0 <= age < TAP_FRAMES:
-            r = 16 + 7 * age
-            a = int(230 * (1 - age / TAP_FRAMES))
-            cx, cy = x + tx * k, y + ty * k
-            d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(*COBALT, a), width=4)
-    title, caption = next(((t, c) for f, t, c in reversed(scenes) if f <= i), ("", ""))
-    t_font, c_font = fonts
-    tw = d.textlength(title + "   ", font=t_font)
-    left = (W - tw - d.textlength(caption, font=c_font)) / 2
-    cy = y + FRAME_H + (H - y - FRAME_H) / 2
-    d.text((left, cy), title, fill=COBALT, font=t_font, anchor="lm")
-    d.text((left + tw, cy), caption, fill=INK, font=c_font, anchor="lm")
-    return im
+class Composer:
+    """Puts one part's frames on cards: `place` sizes a frame and says where it goes."""
+
+    def __init__(self, part: Path, place: Callable[[Image.Image], Placed]):
+        self.part = part
+        self.place = place
+        self.scenes, self.taps, self.end = read_script(part)
+        self.title_font = font("IBMPlexSans-SemiBold.ttf", 36)
+        self.caption_font = font("IBMPlexSans-Regular.ttf", 32)
+
+    def frame(self, i: int) -> Image.Image:
+        shot, x, y, k = self.place(Image.open(self.part / f"{i:05d}.png").convert("RGB"))
+        im = Image.new("RGB", (W, H), BG)
+        im.paste(shot, (x, y))
+        d = ImageDraw.Draw(im, "RGBA")
+        d.rounded_rectangle(
+            (x - 1, y - 1, x + shot.width, y + shot.height), radius=10, outline=EDGE, width=2
+        )
+        for f, tx, ty in self.taps:  # a ring that grows and fades where the tap landed
+            age = i - f
+            if 0 <= age < TAP_FRAMES:
+                r = 16 + 7 * age
+                a = int(230 * (1 - age / TAP_FRAMES))
+                cx, cy = x + tx * k, y + ty * k
+                d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(*COBALT, a), width=4)
+        title, caption = next(((t, c) for f, t, c in reversed(self.scenes) if f <= i), ("", ""))
+        tw = d.textlength(title + "   ", font=self.title_font)
+        left = (W - tw - d.textlength(caption, font=self.caption_font)) / 2
+        d.text((left, CAPTION_Y), title, fill=COBALT, font=self.title_font, anchor="lm")
+        d.text((left + tw, CAPTION_Y), caption, fill=INK, font=self.caption_font, anchor="lm")
+        return im
+
+
+def strip_place(shot: Image.Image) -> Placed:
+    """The strip at the top of the screen, as it sits on a desk, growing down as it opens."""
+    k = 1300 / shot.width
+    shot = shot.resize((1300, round(shot.height * k)), Image.LANCZOS)
+    return shot, (W - shot.width) // 2, 48, k
+
+
+def window_place(shot: Image.Image) -> Placed:
+    k = 920 / shot.height
+    shot = shot.resize((round(shot.width * k), 920), Image.LANCZOS)
+    return shot, (W - shot.width) // 2, 28, k
 
 
 def main() -> int:
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "mufuse-demo.mp4").resolve()
-    scenes, taps, end = read_script()
-    fonts = (font("IBMPlexSans-SemiBold.ttf", 36), font("IBMPlexSans-Regular.ttf", 32))
+    small = "Muse S Athena · simulated data, example chat replies · not a medical device"
     with tempfile.TemporaryDirectory() as tmp:
         n = 0
 
@@ -107,15 +134,19 @@ def main() -> int:
                 n += 1
 
         put(
-            card(
-                "MuFuse",
-                "See your own brain and body signals, live, in plain words.",
-                "Muse S Athena · simulated data in this video · not a medical device",
-            ),
+            card("MuFuse", "Notices when your signal changes, asks, and talks it through.", small),
             3 * FPS,
         )
-        for i in range(end):
-            put(compose(i, scenes, taps, fonts))
+        strip = Composer(FILM / "strip", strip_place)
+        for i in range(strip.end):
+            put(strip.frame(i))
+        put(
+            card("Look closer", "Every view of your signal, live, against your own usual.", small),
+            2 * FPS,
+        )
+        window = Composer(FILM / "window", window_place)
+        for i in range(window.end):
+            put(window.frame(i))
         put(card("MuFuse", "Local. Private. Yours.", "github.com/iLevyTate/MuFuse"), 3 * FPS)
         total = n / FPS
         subprocess.run(
