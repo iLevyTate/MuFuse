@@ -50,6 +50,10 @@ def _word(value: float, usual: tuple[float, float] | None) -> str:
     return "within your usual"
 
 
+def _against(usual: Mapping[str, tuple[float, float]] | None) -> str:
+    return "against your usual range" if usual else "no usual range yet"
+
+
 def reading_card(
     surface_id: str,
     values: Mapping[str, float | None],
@@ -59,7 +63,8 @@ def reading_card(
     One `createSurface` carrying its components and data model."""
     comps: list[Message] = [
         {"id": "root", "component": "Card", "child": "col"},
-        {"id": "head", "component": "Text", "text": "### What I looked at"},
+        # 038: name the baseline, so it is not mistaken for the strip's last half hour
+        {"id": "head", "component": "Text", "text": f"### What I looked at · {_against(usual)}"},
     ]
     rows: list[str] = []
     for series, name, kind in MEASURES:

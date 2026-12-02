@@ -59,7 +59,7 @@ class NowCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text('NOW, AGAINST YOUR BASELINE', style: label),
+                  const Text('NOW, AGAINST THE LAST HALF HOUR', style: label), // 038: not the usual range
                   const Spacer(),
                   Text('$good of 2 forehead sensors good', style: label.copyWith(letterSpacing: 0.4)),
                 ],

@@ -153,16 +153,11 @@ class _SourceCardState extends State<SourceCard> {
             view: HeadView.top,
             paintKey: const Key('head'),
             marks: SensorMark.all(state.contact, counts: state.counts),
-            hearing: !_map,
             lit: pulse,
             note: _map ? mapNote : headNote,
             activity: _map ? activityOf(state, _band) : null,
             activityColour: bandColours[_band]!,
             band: _band,
-            repaint: clock,
-            level: clock == null || _map || state.eeg.isEmpty
-                ? null
-                : (sensor) => state.counts(sensor) ? liveLevel(state.eeg, sensor, clock.raw.endFor(state.eeg.t.last)) : null,
           ),
         ),
         if (_map) ...[
@@ -190,7 +185,11 @@ class _SourceCardState extends State<SourceCard> {
           ('TP10', 'behind right ear'),
         ])
           _row(
-            glyph: GlyphMark(Glyph.dot, colour: sensorColour(sensor, state.contact(sensor), state.counts(sensor)), dashed: !state.counts(sensor)),
+            glyph: SignalBars(
+              signalBars(sensor, state.contact(sensor), state.counts(sensor)),
+              key: Key('bars-$sensor'),
+              colour: sensorColour(sensor, state.contact(sensor), state.counts(sensor)),
+            ),
             name: sensor,
             place: place,
             trace: MiniTracePainter(state.eeg, sensor, dim: !state.counts(sensor), clock: clock),
@@ -236,7 +235,7 @@ class _SourceCardState extends State<SourceCard> {
 }
 
 /// The caption under the head on Live.
-const headNote = "Seen from above · circles glow with each sensor's signal · dashed: an ear sensor not reading clean";
+const headNote = 'Seen from above · bars show how well each sensor reads';
 
 /// "Brain rhythms · last 10 s": the forehead's five bars, delta and gamma faded; or, behind the
 /// ears, their theta, alpha and beta against their own usual (018).
