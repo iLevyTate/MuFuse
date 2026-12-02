@@ -88,26 +88,28 @@ def main() -> int:
     stripped = (420, 0, 2140, 967)  # the strip with its panel open
     chat = (500, 300, 2050, 1172)  # closer on the chat, its reply above the title
     shots: list[Frames] = [
-        tr.intro(behind=frames(video, 21.0, 24.4)),  # the raw signal runs behind the logo
+        tr.intro(behind=frames(video, 27.0, 30.4)),  # the raw signal runs behind the logo
         # the brain first
-        shot(video, 8.6, 12.1, "See your brain.", "Live", head, (1.0, 1.1)),
+        shot(
+            video, 10.4, 15.4, "See your brain.", "Live", head, (1.0, 1.1)
+        ),  # alpha, then theta, beta
         shot(video, 2.0, 5.0, "Every rhythm, as it happens.", box=rhythms),
         shot(video, 4.4, 7.4, "Against your own usual.", box=chart),
         shot(video, 1.4, 3.9, "Every sensor, live.", box=head, zoom=(1.04, 1.12)),
         shot(
-            video, 21.0, 24.5, "Raw signal. Heart. Blood oxygen.", "Signals", (60, 300, 1700, 1222)
+            video, 27.5, 31.0, "Raw signal. Heart. Blood oxygen.", "Signals", (60, 300, 1700, 1222)
         ),
         # at the desk
         shot(
-            video, 34.0, 37.0, "Right at the top of your screen.", "At your desk", zoom=(1.0, 1.03)
+            video, 40.0, 43.0, "Right at the top of your screen.", "At your desk", zoom=(1.0, 1.03)
         ),
-        shot(video, 37.4, 40.9, "Check in any time.", box=stripped),
-        shot(video, 45.2, 53.6, "Talk it through.", "On your own computer", chat, (1.0, 1.04)),
+        shot(video, 43.8, 47.3, "Check in any time.", box=stripped),
+        shot(video, 53.0, 60.4, "Talk it through.", "On your own computer", chat, (1.0, 1.04)),
         # the rest
-        shot(video, 77.4, 80.6, "Your day, in context.", "Look back", (200, 128, 2360, 1343)),
-        shot(video, 67.8, 71.8, "A good fit, sensor by sensor.", "Fit", (40, 200, 1500, 1021)),
+        shot(video, 83.5, 86.7, "Your day, in context.", "Look back", (200, 128, 2360, 1343)),
+        shot(video, 73.9, 77.4, "A good fit, sensor by sensor.", "Fit", (40, 200, 1500, 1021)),
         tr.statement("Local. Private. Yours.", frames(video, 3.2, 6.4)),  # the rhythms move behind
-        tr.outro(behind=frames(video, 28.0, 33.2)),  # All data scrolls behind the last card
+        tr.outro(behind=frames(video, 34.0, 39.2)),  # All data scrolls behind the last card
     ]
     encode = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"]
     encode += ["-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow"]

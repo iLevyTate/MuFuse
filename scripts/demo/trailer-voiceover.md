@@ -9,14 +9,14 @@ carry one thought across a cut.
 | Time | On screen | Voiceover |
 |---|---|---|
 | 0:00 | The logo draws itself | Your brain never stops talking. |
-| 0:03 | Brain map, pushing in · **See your brain.** | MuFuse lets you see it, live. |
-| 0:07 | The rhythm bars · **Every rhythm, as it happens.** | Every rhythm, as it happens… |
-| 0:10 | The last two minutes · **Against your own usual.** | …against your own usual. Not anyone else's. |
-| 0:13 | The head, each sensor glowing · **Every sensor, live.** | Every sensor, live. |
-| 0:15 | Signals · **Raw signal. Heart. Blood oxygen.** | Your raw signal. Your heartbeat. Even blood oxygen, still experimental. |
-| 0:19 | The strip above the window · **Right at the top of your screen.** | While you work, it waits quietly at the top of your screen. |
-| 0:22 | The check-in · **Check in any time.** | Check in any time. Your answer is kept with the moment. |
-| 0:25 | The chat · **Talk it through.** | Ask what changed. It answers from your own numbers, on your own computer, and asks you back. |
+| 0:03 | Brain map: alpha, then theta and beta · **See your brain.** | MuFuse lets you see it, live. |
+| 0:08 | The rhythm bars · **Every rhythm, as it happens.** | Every rhythm, as it happens… |
+| 0:11 | The last two minutes · **Against your own usual.** | …against your own usual. Not anyone else's. |
+| 0:14 | The head, each sensor glowing · **Every sensor, live.** | Every sensor, live. |
+| 0:17 | Signals · **Raw signal. Heart. Blood oxygen.** | Your raw signal. Your heartbeat. Even blood oxygen, still experimental. |
+| 0:20 | The strip above the window · **Right at the top of your screen.** | While you work, it waits quietly at the top of your screen. |
+| 0:23 | The check-in · **Check in any time.** | Check in any time. Your answer is kept with the moment. |
+| 0:27 | The chat · **Talk it through.** | Ask what changed. It answers from your own numbers, on your own computer, and asks you back. |
 | 0:34 | Your day · **Your day, in context.** | Look back on your day: your notes, right beside your signal. |
 | 0:37 | Fit · **A good fit, sensor by sensor.** | Fit shows each sensor, and what to fix. |
 | 0:41 | **Local. Private. Yours.** | Local. Private. Yours. |
