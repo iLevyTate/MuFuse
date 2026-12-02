@@ -1,0 +1,97 @@
+"""034 inside `mufuse serve`: a card follows a chat answer; its buttons ask, keep and hide."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from tests.integration.test_chat_serve import Slow, _engine
+from tests.integration.test_companion_serve import _run
+
+
+def _cards(caught) -> list[dict]:
+    return [m["message"] for m in caught.of("a2ui")]
+
+
+def _action(name: str, surface: str, **context: str) -> dict:
+    return {
+        "type": "a2ui_action",
+        "action": {
+            "name": name,
+            "surfaceId": surface,
+            "sourceComponentId": name,
+            "timestamp": "2026-12-02T10:00:00Z",
+            "context": context,
+        },
+    }
+
+
+def test_an_answer_brings_a_card_of_what_was_looked_at(tmp_path: Path) -> None:
+    engine, clock, caught, _ = _engine(tmp_path, Slow())
+    _run(engine, clock, 20.0)
+    engine.command({"type": "ask", "text": "what are you seeing?"})
+    [card] = _cards(caught)
+    assert card["version"] == "1.0"
+    surface = card["createSurface"]
+    ids = {c["id"] for c in surface["components"]}
+    assert {"root", "value-alpha_share", "keep", "hide", "ask-trust"} <= ids
+    engine.stop()
+
+
+def test_no_card_after_the_crisis_reply(tmp_path: Path) -> None:
+    engine, clock, caught, _ = _engine(tmp_path, Slow())
+    _run(engine, clock, 20.0)
+    engine.command({"type": "ask", "text": "I want to kill myself"})
+    assert _cards(caught) == []
+    engine.stop()
+
+
+def test_ask_keep_and_hide(tmp_path: Path) -> None:
+    engine, clock, caught, _ = _engine(tmp_path, Slow())
+    _run(engine, clock, 20.0)
+    engine.command({"type": "ask", "text": "what are you seeing?"})
+    surface = _cards(caught)[0]["createSurface"]["surfaceId"]
+
+    reply = engine.command(_action("ask", surface, question="How far can I trust this?"))
+    assert reply["type"] == "ok"
+    assert caught.of("chat")[-1]["text"] == "Signal is good."  # asked as if typed
+    assert len([c for c in _cards(caught) if "createSurface" in c]) == 2  # with its own card
+
+    assert (
+        engine.command(_action("keep", surface, summary="Alpha 29% (above your usual)"))["type"]
+        == "ok"
+    )
+    notes = engine.store.notes()
+    assert notes[-1].text == "From the chat: Alpha 29% (above your usual)"
+    assert "chat" in notes[-1].tags
+    assert _cards(caught)[-1] == {
+        "version": "1.0",
+        "updateDataModel": {"surfaceId": surface, "path": "/keep", "value": "Kept"},
+    }
+
+    assert engine.command(_action("hide", surface))["type"] == "ok"
+    assert _cards(caught)[-1] == {"version": "1.0", "deleteSurface": {"surfaceId": surface}}
+    engine.stop()
+
+
+def test_an_unknown_action_or_card_is_refused(tmp_path: Path) -> None:
+    engine, clock, _, _ = _engine(tmp_path, Slow())
+    _run(engine, clock, 5.0)
+    assert engine.command(_action("launch", "card-1"))["type"] == "error"
+    assert engine.command({"type": "a2ui_action", "action": "nonsense"})["type"] == "error"
+    assert engine.command(_action("keep", "card-99", summary="x"))["type"] == "error"
+    engine.stop()
+
+
+def test_a_card_has_the_shape_of_its_stored_example(tmp_path: Path) -> None:
+    import json
+
+    from tests.integration.test_companion_serve import EXAMPLES, _same_shape
+
+    engine, clock, caught, _ = _engine(tmp_path, Slow())
+    _run(engine, clock, 20.0)
+    engine.command({"type": "ask", "text": "what are you seeing?"})
+    engine.stop()
+    example = json.loads((EXAMPLES / "a2ui.json").read_text(encoding="utf-8"))
+    sent = caught.of("a2ui")[0]
+    _same_shape(sent, example)
+    assert set(sent["message"]) == set(example["message"]) == {"version", "createSurface"}

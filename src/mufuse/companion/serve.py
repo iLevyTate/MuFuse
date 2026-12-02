@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import parse_qs, urlparse
 
 import numpy as np
@@ -49,6 +49,7 @@ from mufuse.chat.llm_files import (
 from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
 from mufuse.chat.summary import Summary
+from mufuse.companion import a2ui
 from mufuse.companion.describe import baseline_line, said
 from mufuse.companion.monitor import (
     EEG_COLUMNS,
@@ -176,6 +177,8 @@ class Engine:
         self._moving: deque[Span] = deque()
         self._answer: QualityAnswer | None = None
         self._frame: FeatureFrame | None = None
+        self._cards = 0  # A2UI cards sent so far (034), for their surface ids
+        self._open_cards: set[str] = set()
         self._focus = False
         self._open: _Open | None = None
         self._last_status = -np.inf
@@ -672,6 +675,8 @@ class Engine:
         kind = body.get("type")
         if kind == "ask":  # outside the lock: a slow model never holds up the headband loop
             return self._ask_cmd(body)
+        if kind == "a2ui_action":  # a card's button (034); "ask" runs the chat, also unlocked
+            return self._a2ui_cmd(body)
         if kind == "export":  # outside the lock too: writing files never holds up the headband
             now = self.clock()
             folder = export_folder(now)
@@ -815,7 +820,56 @@ class Engine:
             t=self.clock(),
         )
         self.hub.publish(message)
+        if reply.source not in ("crisis", "late"):
+            self._card()
         return {**message, "type": "ok", "reply": reply.text}
+
+    def _card(self) -> None:
+        """A card of what the answer looked at (034): the numbers, by code, as A2UI messages."""
+        with self._lock:
+            frame, usual = self._frame, self._usual
+            if frame is None:
+                return
+            self._cards += 1
+            surface = f"card-{self._cards}"
+            self._open_cards.add(surface)
+        for m in a2ui.reading_card(surface, frame.values, usual):
+            self.hub.publish(self._message("a2ui", message=m))
+
+    def _a2ui_cmd(self, body: Mapping[str, Any]) -> Message:
+        """A button on a card (034): an A2UI `action` with `name`, `surfaceId` and `context`."""
+        action = body.get("action")
+        if not isinstance(action, Mapping):
+            return self._message("error", error="no action")
+        act = cast(Mapping[str, Any], action)
+        name, surface = act.get("name"), str(act.get("surfaceId") or "")
+        given = act.get("context")
+        context: Mapping[str, Any] = (
+            cast(Mapping[str, Any], given) if isinstance(given, Mapping) else {}
+        )
+        if surface not in self._open_cards:
+            return self._message("error", error="no such card")
+        if name == "ask":
+            question = str(context.get("question") or "")
+            if question not in {q for _, _, q in a2ui.FOLLOW_UPS}:
+                return self._message("error", error="not a question this card offers")
+            return self._ask_cmd({"text": question})
+        if name == "keep":
+            summary = str(context.get("summary") or "").strip()
+            if not summary:
+                return self._message("error", error="nothing to keep")
+            with self._lock:
+                now = self.clock()
+                self.store.note(
+                    t=now, text=f"From the chat: {summary}", tags=["chat"], session=self.session
+                )
+            self.hub.publish(self._message("a2ui", message=a2ui.kept(surface)))
+            return self._message("ok", t=now)
+        if name == "hide":
+            self._open_cards.discard(surface)
+            self.hub.publish(self._message("a2ui", message=a2ui.deleted(surface)))
+            return self._message("ok", t=self.clock())
+        return self._message("error", error=f"unknown action {name!r}")
 
     def _answer_cmd(self, body: Mapping[str, Any], now: float) -> Message:
         if self._open is None or body.get("id") != self._open.id:

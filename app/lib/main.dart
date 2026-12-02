@@ -80,6 +80,7 @@ class StripApp extends StatelessWidget {
               onSaveNote: controller.writeNote,
               mini: controller.mini,
               onMini: controller.toggleMini,
+              onCardAction: controller.cardAction,
             ),
           ),
         ),

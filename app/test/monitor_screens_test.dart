@@ -106,6 +106,7 @@ Future<void> _map(WidgetTester tester) =>
 
 void main() {
   setUpAll(loadFonts);
+  _cardScreens();
 
   final state = replayedState().copyWith(
     shown: () => Lookback.of(lookbackOf(ended: now)),
@@ -416,6 +417,61 @@ void main() {
     await tester.pump();
     await tester.pump();
     await capture(tester, boundary, 'strip-prompt');
+    c.dispose();
+    await link.messages.close();
+    await tester.pump();
+  });
+}
+
+void _cardScreens() {
+  testWidgets('the strip chat with a card (034)', (tester) async {
+    tester.view.physicalSize = const Size(1040, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final link = FakeLink();
+    final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link);
+    unawaited(c.run());
+    final boundary = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+      theme: stripTheme(),
+      home: Align(
+        alignment: Alignment.topCenter,
+        child: RepaintBoundary(
+          key: boundary,
+          child: ListenableBuilder(
+            listenable: c,
+            builder: (_, _) => StripView(
+              state: c.state,
+              engineRunning: c.engineRunning,
+              onCheckIn: () {},
+              onMark: () async => null,
+              onSnooze: () {},
+              onAnswer: (_, _, _) {},
+              chatOpen: c.chatOpen,
+              onChat: c.toggleChat,
+              onAsk: c.ask,
+              onCardAction: c.cardAction,
+            ),
+          ),
+        ),
+      ),
+    ));
+    link.messages
+      ..add(example('hello'))
+      ..add({...example('status'), 'sensors': {'AF7': 'good', 'AF8': 'good'}, 'elapsed': 1265.0, 'line': 'alpha higher than your last half hour'})
+      ..add({...example('chat'), 'role': 'you', 'text': 'What changed just now?'})
+      ..add({
+        ...example('chat'),
+        'text': 'Against your own baseline right now: alpha a little higher, heart rate steady. Both forehead sensors read well, '
+            'so this is a fair reading. Does that fit anything you noticed just then?',
+        'source': 'model',
+      })
+      ..add(example('a2ui'));
+    await tester.pump();
+    await tester.pump();
+    c.toggleChat();
+    await tester.pump();
+    await capture(tester, boundary, 'strip-card');
     c.dispose();
     await link.messages.close();
     await tester.pump();
