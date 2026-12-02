@@ -108,6 +108,9 @@ class StripController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A card's button (034): the A2UI action, sent to the engine as `a2ui_action`.
+  Future<String?> cardAction(Map<String, dynamic> action) => send({'type': 'a2ui_action', 'action': action});
+
   /// Whether the chat panel is open: the wearer's choice, kept here so the view stays plain.
   bool chatOpen = false;
 

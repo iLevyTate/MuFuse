@@ -39,6 +39,7 @@ class StripView extends StatelessWidget {
     this.onSaveNote,
     this.mini = false,
     this.onMini,
+    this.onCardAction,
   });
 
   final StripState state;
@@ -60,6 +61,7 @@ class StripView extends StatelessWidget {
   final SaveNote? onSaveNote;
   final bool mini; // made small (033): only the pill shows
   final VoidCallback? onMini; // makes it small, or opens it again; no button when null
+  final void Function(Map<String, dynamic> action)? onCardAction; // a card's button (034)
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +109,7 @@ class StripView extends StatelessWidget {
           if (engineRunning && chatOpen && checkin == null && !writing) ...[
             Flexible(
               // takes what the window has left, up to its own height; the lines shrink, not the ask field
-              child: ChatSheet(state: state, onAsk: onAsk ?? (_) {}, onCloud: onCloud ?? (_) {}),
+              child: ChatSheet(state: state, onAsk: onAsk ?? (_) {}, onCloud: onCloud ?? (_) {}, onCardAction: onCardAction),
             ),
           ],
         ],
