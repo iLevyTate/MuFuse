@@ -308,11 +308,11 @@ class Window {
   final Camera cam;
   var contact = const {'AF7': 'good', 'AF8': 'good', 'TP9': 'good', 'TP10': 'settling'};
 
-  static Future<Window> open(WidgetTester tester, String dir) async {
+  static Future<Window> open(WidgetTester tester, String dir, {double scale = 1.5}) async {
     final boundary = GlobalKey();
     final rig = Rig(replayedState().copyWith(day: () => Day.of(dayOf())));
     await rig.pump(tester, boundary: boundary, today: '2023-11-14');
-    final w = Window._(Camera(tester, boundary, dir, 1.5));
+    final w = Window._(Camera(tester, boundary, dir, scale));
     var later = 0; // whole seconds of the stream played past `now`
     final last = <String, double>{};
     for (final m in replay()) {

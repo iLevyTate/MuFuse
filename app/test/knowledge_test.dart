@@ -17,7 +17,7 @@ void main() {
     expect(alpha.series, contains('alpha_share'));
     expect(alpha.movesIt, startsWith('closed or heavy eyes'));
     expect(alpha.sources, isNotEmpty);
-    expect(notes.map((n) => n.tier).toSet(), {'Well established', 'Personal pattern', 'Experimental', 'Not shown'});
+    expect(notes.map((n) => n.tier).toSet(), {'Well established', 'Personal pattern', 'Experimental', 'Mostly not brain'});
   });
 
   test("a note's body is paragraphs, each line joined", () {

@@ -55,11 +55,12 @@ class StripApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: stripTheme(),
         color: canvas,
-        home: WindowFit(
-          background: canvas,
-          child: ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => StripView(
+        home: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => WindowFit(
+            background: canvas,
+            mini: controller.mini,
+            child: StripView(
               state: controller.state,
               engineRunning: controller.engineRunning,
               error: controller.lastError,
@@ -77,6 +78,9 @@ class StripApp extends StatelessWidget {
               writing: controller.writing,
               onWrite: controller.toggleWrite,
               onSaveNote: controller.writeNote,
+              mini: controller.mini,
+              onMini: controller.toggleMini,
+              onCardAction: controller.cardAction,
             ),
           ),
         ),

@@ -56,7 +56,10 @@ class StripController extends ChangeNotifier {
           await for (final message in link.events()) {
             if (_stopped) break;
             engineRunning = true;
+            final before = state.checkin?.id;
             state = reduce(state, message);
+            // a new check-in opens the small strip again, so a question is never missed (033)
+            if (mini && state.checkin != null && state.checkin!.id != before) mini = false;
             notifyListeners();
           }
         } catch (_) {
@@ -91,6 +94,22 @@ class StripController extends ChangeNotifier {
     notifyListeners();
     return (lastError, reply);
   }
+
+  /// Whether the strip is made small (033): a floating pill until it is clicked, or a check-in
+  /// comes; making it small closes the chat and the note box.
+  bool mini = false;
+
+  void toggleMini() {
+    mini = !mini;
+    if (mini) {
+      chatOpen = false;
+      writing = false;
+    }
+    notifyListeners();
+  }
+
+  /// A card's button (034): the A2UI action, sent to the engine as `a2ui_action`.
+  Future<String?> cardAction(Map<String, dynamic> action) => send({'type': 'a2ui_action', 'action': action});
 
   /// Whether the chat panel is open: the wearer's choice, kept here so the view stays plain.
   bool chatOpen = false;

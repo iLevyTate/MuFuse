@@ -27,7 +27,7 @@ class Note {
 
   final String id;
   final String title;
-  final String tier; // Well established / Personal pattern / Experimental / Not shown
+  final String tier; // Well established / Personal pattern / Experimental / Mostly not brain
   final List<String> series; // the measures it explains
   final String movesIt; // what else changes it
   final List<String> sources;
@@ -67,13 +67,14 @@ Note? noteFor(List<Note> notes, String series) {
 String seriesName(String id) {
   if (id.startsWith('af7_')) return 'left forehead';
   if (id.startsWith('af8_')) return 'right forehead';
+  if (id.startsWith('ears_')) return 'behind the ears';
+  if (id.startsWith('tp9')) return 'behind the left ear';
+  if (id.startsWith('tp10')) return 'behind the right ear';
+  if (id.startsWith('hbo') || id.startsWith('hbr')) return 'the light on the forehead';
   if (id.endsWith('_share') || id == 'exponent') return 'both forehead sensors';
   return switch (id) {
     'hr_bpm' || 'rmssd_ms' => 'heart (from the light)',
     'blinks_per_min' => 'blinks (both forehead sensors)',
-    'hbo' || 'hbr' => 'the light on the forehead',
-    'tp9' => 'behind the left ear',
-    'tp10' => 'behind the right ear',
     'interoception' => 'your own count against the heart',
     'limits' => 'every reading',
     'quality' => 'signal quality',

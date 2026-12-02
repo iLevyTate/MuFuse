@@ -1,0 +1,252 @@
+{
+ "v": 1,
+ "type": "a2ui",
+ "message": {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "card-1",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+   "dataModel": {
+    "keep": "Keep as a note"
+   },
+   "components": [
+    {
+     "id": "root",
+     "component": "Card",
+     "child": "col"
+    },
+    {
+     "id": "head",
+     "component": "Text",
+     "text": "### What I looked at"
+    },
+    {
+     "id": "value-alpha_share",
+     "component": "Text",
+     "text": "Alpha 29%",
+     "weight": 2
+    },
+    {
+     "id": "bar-alpha_share",
+     "component": "UsualBar",
+     "@catalogId": "https://github.com/iLevyTate/MuFuse/catalogs/mufuse/1.0",
+     "value": 0.29,
+     "low": 0.16,
+     "high": 0.25,
+     "weight": 3
+    },
+    {
+     "id": "word-alpha_share",
+     "component": "Text",
+     "text": "above your usual",
+     "variant": "caption",
+     "weight": 2
+    },
+    {
+     "id": "row-alpha_share",
+     "component": "Row",
+     "children": [
+      "value-alpha_share",
+      "bar-alpha_share",
+      "word-alpha_share"
+     ],
+     "align": "center"
+    },
+    {
+     "id": "value-theta_share",
+     "component": "Text",
+     "text": "Theta 21%",
+     "weight": 2
+    },
+    {
+     "id": "bar-theta_share",
+     "component": "UsualBar",
+     "@catalogId": "https://github.com/iLevyTate/MuFuse/catalogs/mufuse/1.0",
+     "value": 0.21,
+     "low": 0.15,
+     "high": 0.21,
+     "weight": 3
+    },
+    {
+     "id": "word-theta_share",
+     "component": "Text",
+     "text": "within your usual",
+     "variant": "caption",
+     "weight": 2
+    },
+    {
+     "id": "row-theta_share",
+     "component": "Row",
+     "children": [
+      "value-theta_share",
+      "bar-theta_share",
+      "word-theta_share"
+     ],
+     "align": "center"
+    },
+    {
+     "id": "value-beta_share",
+     "component": "Text",
+     "text": "Beta 15%",
+     "weight": 2
+    },
+    {
+     "id": "bar-beta_share",
+     "component": "UsualBar",
+     "@catalogId": "https://github.com/iLevyTate/MuFuse/catalogs/mufuse/1.0",
+     "value": 0.15,
+     "low": 0.17,
+     "high": 0.25,
+     "weight": 3
+    },
+    {
+     "id": "word-beta_share",
+     "component": "Text",
+     "text": "below your usual",
+     "variant": "caption",
+     "weight": 2
+    },
+    {
+     "id": "row-beta_share",
+     "component": "Row",
+     "children": [
+      "value-beta_share",
+      "bar-beta_share",
+      "word-beta_share"
+     ],
+     "align": "center"
+    },
+    {
+     "id": "value-hr_bpm",
+     "component": "Text",
+     "text": "Heart rate 72 bpm",
+     "weight": 2
+    },
+    {
+     "id": "bar-hr_bpm",
+     "component": "UsualBar",
+     "@catalogId": "https://github.com/iLevyTate/MuFuse/catalogs/mufuse/1.0",
+     "value": 71.6,
+     "low": 59.0,
+     "high": 68.0,
+     "weight": 3
+    },
+    {
+     "id": "word-hr_bpm",
+     "component": "Text",
+     "text": "above your usual",
+     "variant": "caption",
+     "weight": 2
+    },
+    {
+     "id": "row-hr_bpm",
+     "component": "Row",
+     "children": [
+      "value-hr_bpm",
+      "bar-hr_bpm",
+      "word-hr_bpm"
+     ],
+     "align": "center"
+    },
+    {
+     "id": "ask-trust-label",
+     "component": "Text",
+     "text": "How far can I trust this?"
+    },
+    {
+     "id": "ask-trust",
+     "component": "Button",
+     "child": "ask-trust-label",
+     "variant": "borderless",
+     "action": {
+      "event": {
+       "name": "ask",
+       "context": {
+        "question": "How far can I trust this?"
+       }
+      }
+     }
+    },
+    {
+     "id": "ask-alpha-label",
+     "component": "Text",
+     "text": "What is alpha?"
+    },
+    {
+     "id": "ask-alpha",
+     "component": "Button",
+     "child": "ask-alpha-label",
+     "variant": "borderless",
+     "action": {
+      "event": {
+       "name": "ask",
+       "context": {
+        "question": "What is alpha?"
+       }
+      }
+     }
+    },
+    {
+     "id": "keep-label",
+     "component": "Text",
+     "text": {
+      "@path": "/keep"
+     }
+    },
+    {
+     "id": "keep",
+     "component": "Button",
+     "child": "keep-label",
+     "variant": "primary",
+     "action": {
+      "event": {
+       "name": "keep",
+       "context": {
+        "summary": "Alpha 29% (above your usual); Theta 21% (within your usual); Beta 15% (below your usual); Heart rate 72 bpm (above your usual)"
+       }
+      }
+     }
+    },
+    {
+     "id": "hide-label",
+     "component": "Text",
+     "text": "Hide"
+    },
+    {
+     "id": "hide",
+     "component": "Button",
+     "child": "hide-label",
+     "variant": "borderless",
+     "action": {
+      "event": {
+       "name": "hide"
+      }
+     }
+    },
+    {
+     "id": "buttons",
+     "component": "Row",
+     "children": [
+      "ask-trust",
+      "ask-alpha",
+      "keep",
+      "hide"
+     ],
+     "justify": "start"
+    },
+    {
+     "id": "col",
+     "component": "Column",
+     "children": [
+      "head",
+      "row-alpha_share",
+      "row-theta_share",
+      "row-beta_share",
+      "row-hr_bpm",
+      "buttons"
+     ]
+    }
+   ]
+  }
+ }
+}

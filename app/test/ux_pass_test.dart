@@ -214,7 +214,7 @@ void main() {
 
     testWidgets('F2 welcome says what comes next', (tester) async {
       await open(tester, replayedState());
-      expect(find.text('Takes about three minutes: the chat model, the headband, then a good fit.'), findsOneWidget);
+      expect(find.text('Takes about three minutes: privacy, the chat model, the headband, then Fit.'), findsOneWidget);
     });
 
     testWidgets('F3 privacy points carry line icons', (tester) async {
@@ -224,7 +224,7 @@ void main() {
       }
     });
 
-    testWidgets('F4 before a download: the size on the one amber button, "Not now", the name first', (tester) async {
+    testWidgets('F4 before a download: the size on the one filled button, Next goes on without it, the name first', (tester) async {
       await open(tester, replayedState().copyWith(model: () => offer), to: 2);
       expect(find.text('Download (2.7 GB)'), findsOneWidget);
       expect(button(tester, const Key('model-download')).filled, isTrue);
@@ -232,7 +232,8 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const Key('model-name'))).data, 'Qwen3.5 4B');
       expect(tester.widget<Text>(find.byKey(const Key('model-file'))).data, 'Qwen3.5-4B-Q4_K_M.gguf · Apache-2.0 (Qwen3.5)');
       expect(tester.getRect(find.byKey(const Key('model-name'))).top, lessThan(tester.getRect(find.byKey(const Key('model-file'))).top));
-      await tester.tap(find.text('Not now'));
+      expect(find.text('Not now'), findsNothing); // Next is the way on without a download (ux 030)
+      await tester.tap(find.text('Next'));
       await tester.pump();
       expect(find.byKey(const Key('first-run-headband')), findsOneWidget);
     });
@@ -414,7 +415,7 @@ void main() {
     testWidgets('O4 the head\'s caption is short', (tester) async {
       await pumpView(tester, replayedState());
       final head = tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as dynamic;
-      expect(head.note, 'Seen from above · each circle glows with what its sensor picks up · dashed ring: not clean');
+      expect(head.note, "Seen from above · circles glow with each sensor's signal · dashed: an ear sensor not reading clean");
     });
   });
 
@@ -693,7 +694,7 @@ void main() {
     testWidgets('Se1 friendly model names, the files small; the models folder opens', (tester) async {
       final rig = await openSettings(tester, withModels());
       expect(tester.widget<Text>(find.byKey(const Key('model-installed'))).data, 'In use: Qwen3 4B Instruct 2507');
-      expect(tester.widget<Text>(find.byKey(const Key('model-offer'))).data, startsWith('Offered: Qwen3.5 4B · about 2.7 GB'));
+      expect(tester.widget<Text>(find.byKey(const Key('model-offer'))).data, startsWith('Recommended: Qwen3.5 4B · about 2.7 GB'));
       expect(tester.widget<Text>(find.byKey(const Key('own-my-own-model.Q4_K_M.gguf'))).data, 'my own model');
       await tester.tap(find.byKey(const Key('open-models')));
       expect(rig.asked.opened, [r'C:\Users\a\AppData\Local\mufuse\Models\llm']);

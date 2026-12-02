@@ -20,7 +20,7 @@
     "HEROIC: remote collection of EEG with consumer-grade wearables. Zenodo 11493897 (CC BY 4.0).",
     "Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195."
    ],
-   "body": "Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Alpha share is how much of the 2 to 40 Hz signal sits in that range. Closing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge of that, so for many people the forehead share barely moves when the eyes close: in two public sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few. A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the rise better; MuFuse shows them as their own measure in the seconds they read clean. What a rise means also differs from person to person, so MuFuse only ever compares alpha with your own usual range."
+   "body": "Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Alpha share is how much of the 2 to 40 Hz signal sits in that range.\n\nClosing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge of that, so for many people the forehead share barely moves when the eyes close: in two public sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few. A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the rise better; MuFuse shows them as their own measure in the seconds they read clean.\n\nWhat a rise means also differs from person to person, so MuFuse only ever compares alpha with your own usual range."
   },
   {
    "id": "beat-to-beat",
@@ -34,7 +34,7 @@
     "Shaffer F, Ginsberg JP (2017). An Overview of Heart Rate Variability Metrics and Norms. Frontiers in Public Health 5:258.",
     "Lehrer PM, Gevirtz R (2014). Heart rate variability biofeedback: how and why does it work? Frontiers in Psychology 5:756."
    ],
-   "body": "The time between heartbeats is never quite the same. Beat-to-beat swing is how much it changes from one beat to the next, in milliseconds. The headband reads the light from your forehead 64 times a second, which is coarse for timing beats, so this number reads high and is marked Experimental. The slow-breathing exercise shows the swing more clearly than the number does."
+   "body": "The time between heartbeats is never quite the same. Beat-to-beat swing is how much it changes from one beat to the next, in milliseconds.\n\nThe headband reads the light from your forehead 64 times a second, which is coarse for timing beats, so this number reads high and is marked Experimental. Breathing slowly, about six breaths a minute, makes the swing larger and easier to see."
   },
   {
    "id": "beta",
@@ -50,7 +50,7 @@
     "Engel AK, Fries P (2010). Beta-band oscillations: signalling the status quo? Current Opinion in Neurobiology 20(2):156-165.",
     "Muthukumaraswamy SD (2013). High-frequency brain activity and muscle artifacts in MEG/EEG: a review and recommendations. Frontiers in Human Neuroscience 7:138."
    ],
-   "body": "Beta is the part of the signal that rises and falls 13 to 30 times a second. Beta share is how much of the 2 to 40 Hz signal sits there. At the forehead, beta mixes brain rhythm with the small muscles of the brow and jaw, which are right under the sensors. A change in beta share is often the face moving, so look at the raw trace and the quality strip before reading anything into it."
+   "body": "Beta is the part of the signal that rises and falls 13 to 30 times a second. Beta share is how much of the 2 to 40 Hz signal sits there.\n\nAt the forehead, beta mixes brain rhythm with the small muscles of the brow and jaw, which are right under the sensors. A change in beta share is often the face moving, so look at the raw trace and the quality strip before reading anything into it."
   },
   {
    "id": "blinks",
@@ -63,7 +63,7 @@
    "sources": [
     "Stern JA, Walrath LC, Goldstein R (1984). The endogenous eyeblink. Psychophysiology 21(1):22-33."
    ],
-   "body": "Each blink makes a large, clear spike at the forehead sensors, so MuFuse can count them. The rate is blinks in the last minute. Blink rate changes with what the eyes are doing: people blink less while reading or watching something closely and more while talking. It is one of the plainest signals the headband gives."
+   "body": "Each blink makes a large, clear spike at the forehead sensors, so MuFuse can count them. The rate is blinks in the last minute.\n\nBlink rate changes with what the eyes are doing: people blink less while reading or watching something closely and more while talking. It is one of the plainest signals the headband gives."
   },
   {
    "id": "blood-oxygen",
@@ -81,12 +81,12 @@
     "Ajra Z, Vergotte G, Perrey S, et al. Multimodal dataset from the CMx7-MM Experiment. OpenNeuro ds007554 (CC0).",
     "Tachtsidis I, Scholkmann F (2016). False positives and false negatives in functional near-infrared spectroscopy: issues, challenges, and the way forward. Neurophotonics 3(3):031405."
    ],
-   "body": "The headband shines near-infrared light into the forehead and measures what comes back at four detectors. More oxygen-carrying blood under the pad changes how much light returns. The far detectors reach the outer layer of the brain; the near ones mostly see the scalp. Scalp blood flow changes with posture, breathing and heart rate, so MuFuse shows the two side by side and keeps the whole measure Experimental, in relative units. It changes slowly, over seconds. How far to trust it: on a public set of research-grade forehead recordings (30 people, mental arithmetic and a memory task), MuFuse's method showed the expected rise at the start of a task in about half of the blocks, no more often than chance. A single reading says little; what it means for you can only be learned by repeating the same thing on your own head."
+   "body": "The headband shines near-infrared light into the forehead and measures what comes back at four detectors. More oxygen-carrying blood under the pad changes how much light returns.\n\nThe far detectors reach the outer layer of the brain; the near ones mostly see the scalp. Scalp blood flow changes with posture, breathing and heart rate, so MuFuse shows the two side by side and keeps the whole measure Experimental, in relative units. It changes slowly, over seconds.\n\nHow far to trust it: on a public set of research-grade forehead recordings (30 people, mental arithmetic and a memory task), MuFuse's method showed the expected rise at the start of a task in about half of the blocks, no more often than chance. A single reading says little; what it means for you can only be learned by repeating the same thing on your own head."
   },
   {
    "id": "delta",
    "title": "Delta share",
-   "tier": "Not shown",
+   "tier": "Mostly not brain",
    "series": [
     "delta_share"
    ],
@@ -94,7 +94,7 @@
    "sources": [
     "Croft RJ, Barry RJ (2000). Removal of ocular artifact from the EEG: a review. Neurophysiologie Clinique 30(1):5-19."
    ],
-   "body": "Delta is the slowest part of the signal, rising and falling 2 to 4 times a second. At the forehead almost all of it comes from the eyes: every blink and every glance moves an electrical field that the forehead sensors pick up strongly. That is why MuFuse shows delta faded, never compares it with your usual range, and never builds an observation on it."
+   "body": "Delta is the slowest part of the signal, rising and falling 2 to 4 times a second.\n\nAt the forehead almost all of it comes from the eyes: every blink and every glance moves an electrical field that the forehead sensors pick up strongly. That is why MuFuse shows delta faded, never compares it with your usual range, and never builds an observation on it."
   },
   {
    "id": "ear-sensors",
@@ -111,12 +111,12 @@
    "sources": [
     "Krigolson OE, Williams CC, Norton A, Hassall CD, Colino FL (2017). Choosing MUSE: Validation of a Low-Cost, Portable EEG System for ERP Research. Frontiers in Neuroscience 11:109."
    ],
-   "body": "Two sensors sit behind the ears, over the side of the brain toward the back. On many heads they hear the eyes-closed rhythm better than the forehead does: in public Muse recordings alpha rose about twice as much there when the eyes closed. Their contact comes and goes more easily than the forehead's, so MuFuse counts each ear sensor only in the seconds it reads clean, and keeps the ears as measures of their own, with their own usual range. That way the forehead numbers mean the same whether the ears are reading or not."
+   "body": "Two sensors sit behind the ears, over the side of the brain toward the back. On many heads they hear the eyes-closed rhythm better than the forehead does: in public Muse recordings alpha rose about twice as much there when the eyes closed.\n\nTheir contact comes and goes more easily than the forehead's, so MuFuse counts each ear sensor only in the seconds it reads clean, and keeps the ears as measures of their own, with their own usual range. That way the forehead numbers mean the same whether the ears are reading or not."
   },
   {
    "id": "gamma",
    "title": "Gamma share",
-   "tier": "Not shown",
+   "tier": "Mostly not brain",
    "series": [
     "gamma_share"
    ],
@@ -124,7 +124,7 @@
    "sources": [
     "Muthukumaraswamy SD (2013). High-frequency brain activity and muscle artifacts in MEG/EEG: a review and recommendations. Frontiers in Human Neuroscience 7:138."
    ],
-   "body": "Gamma is the fast part of the signal shown here, 30 to 40 rises and falls a second. At the forehead it is mostly muscle: the brow and jaw muscles fire in this range and are far stronger at the skin than the brain's own fast rhythms. MuFuse shows gamma faded and never compares it with your usual range."
+   "body": "Gamma is the fast part of the signal shown here, 30 to 40 rises and falls a second.\n\nAt the forehead it is mostly muscle: the brow and jaw muscles fire in this range and are far stronger at the skin than the brain's own fast rhythms. MuFuse shows gamma faded and never compares it with your usual range."
   },
   {
    "id": "heart-rate",
@@ -137,7 +137,7 @@
    "sources": [
     "Shaffer F, Ginsberg JP (2017). An Overview of Heart Rate Variability Metrics and Norms. Frontiers in Public Health 5:258."
    ],
-   "body": "The headband sees your pulse in the light that comes back from the forehead: with every beat a little more blood passes under the light pad. MuFuse counts the beats over the last ten seconds. Heart rate is the one measure here you can usually feel for yourself, which makes it a good anchor: try noticing it before you look at the number."
+   "body": "The headband sees your pulse in the light that comes back from the forehead: with every beat a little more blood passes under the light pad. MuFuse counts the beats over the last ten seconds.\n\nHeart rate is the one measure here you can usually feel for yourself, which makes it a good anchor: try noticing it before you look at the number."
   },
   {
    "id": "heartbeat-counting",
@@ -151,7 +151,7 @@
     "Schandry R (1981). Heart beat perception and emotional experience. Psychophysiology 18(4):483-488.",
     "Garfinkel SN, Seth AK, Barrett AB, Suzuki K, Critchley HD (2015). Knowing your own heart: distinguishing interoceptive accuracy from interoceptive awareness. Biological Psychology 104:65-74."
    ],
-   "body": "Sitting still, count the heartbeats you feel for a set time without touching your pulse, then compare your count with the beats the headband saw. The gap between the two is a way to practise noticing your own body. People differ a lot at this, and the gap often shrinks with practice. It is a skill, not a score."
+   "body": "Sitting still, count the heartbeats you feel for a set time without touching your pulse, then compare your count with the beats the headband saw. The gap between the two is a way to practise noticing your own body.\n\nPeople differ a lot at this, and the gap often shrinks with practice. It is a skill, not a score."
   },
   {
    "id": "limits",
@@ -164,7 +164,7 @@
    "sources": [
     "Krigolson OE, Williams CC, Norton A, Hassall CD, Colino FL (2017). Choosing MUSE: Validation of a Low-Cost, Portable EEG System for ERP Research. Frontiers in Neuroscience 11:109."
    ],
-   "body": "Two forehead sensors and two behind the ears hear a blurred sum of millions of cells, mostly near the surface. They cannot make a map of the brain, cannot tell what you think, and cannot name a mood. What they can do is describe how your own signal changes against your own usual. Your account of how a moment felt always counts more than the reading: if they disagree, mark it with \"Doesn't match how I feel\", which helps check what a reading means for you."
+   "body": "Two forehead sensors and two behind the ears hear a blurred sum of millions of cells, mostly near the surface. They cannot make a map of the brain, cannot tell what you think, and cannot name a mood.\n\nWhat they can do is describe how your own signal changes against your own usual. Your account of how a moment felt always counts more than the reading: if they disagree, mark it with \"Doesn't match how I feel\", which helps check what a reading means for you."
   },
   {
    "id": "not-your-brain",
@@ -178,7 +178,7 @@
     "Croft RJ, Barry RJ (2000). Removal of ocular artifact from the EEG: a review. Neurophysiologie Clinique 30(1):5-19.",
     "Muthukumaraswamy SD (2013). High-frequency brain activity and muscle artifacts in MEG/EEG: a review and recommendations. Frontiers in Human Neuroscience 7:138."
    ],
-   "body": "Much of what the forehead sensors pick up is not the brain. A blink is a tall spike; a clenched jaw is a burst of fast fuzz; moving your head shifts the whole line. MuFuse judges every second before it uses it. Seconds that are mostly movement or poor contact are left out and shown as a hatched gap, and nothing is drawn over them. The \"Eyes, jaw and movement\" check in Fit shows each one on your own signal."
+   "body": "Much of what the forehead sensors pick up is not the brain. A blink is a tall spike; a clenched jaw is a burst of fast fuzz; moving your head shifts the whole line.\n\nMuFuse judges every second before it uses it. Seconds that are mostly movement or poor contact are left out and shown as a hatched gap, and nothing is drawn over them. The \"Eyes, jaw and movement\" check in Fit shows each one on your own signal."
   },
   {
    "id": "slope",
@@ -193,7 +193,7 @@
    "sources": [
     "Donoghue T, Haller M, Peterson EJ, et al. (2020). Parameterizing neural power spectra into periodic and aperiodic components. Nature Neuroscience 23(12):1655-1665."
    ],
-   "body": "Under the rhythms, the signal has a background that falls off with speed: slow parts are stronger than fast ones. The 1/f slope says how steeply. It is a newer measure in research, and at the forehead muscle signal easily flattens it, so MuFuse keeps it Experimental and only compares it with your own usual."
+   "body": "Under the rhythms, the signal has a background that falls off with speed: slow parts are stronger than fast ones. The 1/f slope says how steeply.\n\nIt is a newer measure in research, and at the forehead muscle signal easily flattens it, so MuFuse keeps it Experimental and only compares it with your own usual."
   },
   {
    "id": "theta",
@@ -209,7 +209,7 @@
     "Cavanagh JF, Frank MJ (2014). Frontal theta as a mechanism for cognitive control. Trends in Cognitive Sciences 18(8):414-421.",
     "Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195."
    ],
-   "body": "Theta is the part of the signal that rises and falls 4 to 8 times a second. Theta share is how much of the 2 to 40 Hz signal sits there. In lab studies with many sensors, a rise of theta over the middle of the forehead goes with effortful tasks. A two-sensor headband sees only a blurred part of that, and blinks and eye movements spill into it, so treat a change as a pattern to check against how the moment felt, not as a reading of effort."
+   "body": "Theta is the part of the signal that rises and falls 4 to 8 times a second. Theta share is how much of the 2 to 40 Hz signal sits there.\n\nIn lab studies with many sensors, a rise of theta over the middle of the forehead goes with effortful tasks. A two-sensor headband sees only a blurred part of that, and blinks and eye movements spill into it, so treat a change as a pattern to check against how the moment felt, not as a reading of effort."
   },
   {
    "id": "your-usual",
@@ -222,7 +222,7 @@
    "sources": [
     "Krigolson OE, Williams CC, Norton A, Hassall CD, Colino FL (2017). Choosing MUSE: Validation of a Low-Cost, Portable EEG System for ERP Research. Frontiers in Neuroscience 11:109."
    ],
-   "body": "MuFuse never compares you with other people. Your usual range is built only from your own sessions: for each measure, the middle 80 percent of your minutes across your last 14 sessions with at least 10 clean minutes. It is ready after 7 such sessions; until then MuFuse shows readings but makes no comparisons. The strip's line and the observations use something shorter: your last half hour. That catches a change within a sitting. Your usual range says whether today looks typical for you."
+   "body": "MuFuse never compares you with other people. Your usual range is built only from your own sessions: for each measure, the middle 80 percent of your minutes across your last 14 sessions with at least 10 clean minutes. It is ready after 7 such sessions; until then MuFuse shows readings but makes no comparisons.\n\nThe strip's line and the observations use something shorter: your last half hour. That catches a change within a sitting. Your usual range says whether today looks typical for you."
   }
  ]
 }

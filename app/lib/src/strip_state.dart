@@ -1,6 +1,8 @@
 // What the strip shows, reduced from the engine's messages (src/mufuse/companion/serve.py).
 // Words about the signal come from the engine (`status.line`) and are shown as they are.
 
+import 'a2ui_model.dart';
+
 /// How good the signal is. It grades the signal only, never the person (docs/BRAND.md).
 enum Quality { waiting, good, fair, poor }
 
@@ -71,6 +73,7 @@ class StripState {
     this.checkin,
     this.ended = false,
     this.chat = const [],
+    this.cards = const {},
     this.cloud = false,
     this.tone = true,
     this.values = const {},
@@ -94,6 +97,7 @@ class StripState {
   final CheckinView? checkin;
   final bool ended;
   final List<ChatLine> chat;
+  final Map<String, A2uiSurface> cards; // A2UI cards in the chat, by surface id (034)
   final bool cloud; // whether the cloud model is switched on
   final bool tone; // the soft tone with a change prompt (on by default)
   final Map<String, double?> values; // the last feature frame, in each measure's own unit
@@ -139,7 +143,7 @@ class StripState {
     if (sensors.isEmpty) return 'waiting for signal';
     final out = forehead.where((s) => sensors[s] != 'good').toList()
       ..sort((a, b) => (_rank[sensors[a]] ?? 0).compareTo(_rank[sensors[b]] ?? 0));
-    return out.isEmpty ? 'good signal' : 'fix ${out.first}';
+    return out.isEmpty ? 'forehead reading' : 'fix ${out.first}';
   }
 
   String get clock {
@@ -164,6 +168,7 @@ class StripState {
     CheckinView? Function()? checkin,
     bool? ended,
     List<ChatLine>? chat,
+    Map<String, A2uiSurface>? cards,
     bool? cloud,
     bool? tone,
     Map<String, double?>? values,
@@ -187,6 +192,7 @@ class StripState {
         checkin: checkin != null ? checkin() : this.checkin,
         ended: ended ?? this.ended,
         chat: chat ?? this.chat,
+        cards: cards ?? this.cards,
         cloud: cloud ?? this.cloud,
         tone: tone ?? this.tone,
         values: values ?? this.values,
@@ -286,6 +292,19 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
       return s.checkin?.id == m['id'] ? s.copyWith(checkin: () => null) : s;
     case 'chat':
       return s.withLine(ChatLine.of(m));
+    case 'a2ui': // a card in the chat (034): a line of its own, gone when the card is deleted
+      final message = m['message'];
+      if (message is! Map) return s;
+      final env = Map<String, dynamic>.from(message);
+      final cards = reduceA2ui(s.cards, env);
+      final created = env['createSurface'] is Map ? '${(env['createSurface'] as Map)['surfaceId']}' : null;
+      var next = s.copyWith(cards: cards);
+      if (created != null && cards.containsKey(created)) next = next.withLine(ChatLine(role: 'card', text: created));
+      if (env['deleteSurface'] is Map) {
+        final gone = '${(env['deleteSurface'] as Map)['surfaceId']}';
+        next = next.copyWith(chat: [for (final l in next.chat) if (!(l.role == 'card' && l.text == gone)) l]);
+      }
+      return next;
     case 'session':
       return m['state'] == 'ended' ? s.copyWith(ended: true, checkin: () => null) : s;
     default:

@@ -952,6 +952,8 @@ def wearer_from_env() -> Wearer | None:
         return None
     if raw.upper() == "RESTING":  # a still wearer with resting EEG and a pulse (feature 003)
         return Wearer(resting=True)
+    if raw.upper() == "LIVELY":  # the same, each sensor's alpha on its own (032, the demo film)
+        return Wearer(resting=True, lively=True)
     check_id, _, variant = raw.upper().partition(":")
     if check_id not in CHECKS or variant not in ("", "IDLE"):
         raise ValueError(

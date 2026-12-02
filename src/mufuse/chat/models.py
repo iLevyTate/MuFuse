@@ -106,3 +106,44 @@ class Claude:
         if not text:
             raise ModelUnavailableError("Claude API gave an empty answer")
         return text
+
+
+class DemoModel:
+    """A stand-in for the demo film on the simulator (032), where the real model may not fit in
+    memory: it words the summary the engine hands every model, the same facts in plain
+    sentences, then asks back. Its reply goes through the filter like any model's. `mufuse serve`
+    uses it only with `--source sim` and MUFUSE_DEMO_CHAT=1."""
+
+    name = "demo"
+    cloud = False
+
+    def reply(self, system: str, turns: Sequence[Turn]) -> str:
+        facts: dict[str, str] = {}
+        shift = ""
+        for line in system.splitlines():
+            key, _, value = line.partition(": ")
+            if key in ("Signal", "Against the wearer's baseline"):
+                facts[key] = value.strip()
+            elif key == "Observation" and not shift:
+                shift = value.strip()
+        signal = facts.get("Signal", "")
+        if signal.startswith("0 of 2"):
+            return (
+                "I can't read anything clearly right now: "
+                "the forehead sensors need a better fit first."
+            )
+        said = facts.get("Against the wearer's baseline", "").replace(" · ", ", ")
+        parts: list[str] = []
+        if shift:
+            what, _, length = shift.rpartition(" for about ")
+            parts.append(f"For about {length}, {what[0].lower()}{what[1:]}.")
+        if said:
+            parts.append(f"Against your own baseline right now: {said}.")
+        good = signal.startswith("2 of 2")
+        parts.append(
+            "Both forehead sensors read well, so this is a fair reading."
+            if good
+            else "One forehead sensor is reading well, so take it lightly."
+        )
+        parts.append("Does that fit anything you noticed just then?")
+        return " ".join(parts)

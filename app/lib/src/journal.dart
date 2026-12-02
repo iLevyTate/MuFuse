@@ -111,21 +111,24 @@ class _NoteComposerState extends State<NoteComposer> {
   @override
   Widget build(BuildContext context) {
     if (_saved) {
+      // the tick is ink: green grades the signal only (constitution II)
       final saved = Row(key: const Key('note-saved'), mainAxisSize: MainAxisSize.min, children: const [
-        GlyphMark(Glyph.tick, colour: scopeGreen, size: 10),
+        GlyphMark(Glyph.tick, colour: ink, size: 10),
         SizedBox(width: 8),
         Text('Saved', style: TextStyle(fontSize: 14, color: ink)),
       ]);
       if (_crisis == null) return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: saved);
+      // the crisis reply first, its words exactly as sent, its lines as a list; the note's saving
+      // comes after it, quietly (ux 030)
       return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        saved,
-        const SizedBox(height: 12),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           decoration: BoxDecoration(color: surfaceRaised, borderRadius: BorderRadius.circular(12)),
-          child: Text(_crisis!, key: const Key('crisis'), style: const TextStyle(fontSize: 14, height: 1.55, color: inkReading)),
+          child: Text.rich(crisisSpan(_crisis!), key: const Key('crisis'), style: const TextStyle(fontSize: 14, height: 1.55, color: inkReading)),
         ),
+        const SizedBox(height: 8),
+        const Text('Your note is saved.', key: Key('note-saved-quiet'), style: TextStyle(fontSize: 12, color: caption)),
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerRight,
@@ -199,4 +202,25 @@ class _NoteComposerState extends State<NoteComposer> {
       ),
     );
   }
+}
+
+/// The crisis reply as shown: each "- " line a bullet, the numbers to call in bold; the words are
+/// the reply's own, unchanged (chat/crisis.py).
+TextSpan crisisSpan(String reply) {
+  final spans = <InlineSpan>[];
+  final lines = reply.split('\n');
+  for (final (i, line) in lines.indexed) {
+    final item = line.startsWith('- ');
+    final text = item ? line.substring(2) : line;
+    if (item) spans.add(const TextSpan(text: '•  '));
+    var at = 0;
+    for (final m in RegExp(r'\b(988|911)\b').allMatches(text)) {
+      spans.add(TextSpan(text: text.substring(at, m.start)));
+      spans.add(TextSpan(text: m.group(0), style: const TextStyle(fontWeight: FontWeight.w600, color: ink)));
+      at = m.end;
+    }
+    spans.add(TextSpan(text: text.substring(at)));
+    if (i < lines.length - 1) spans.add(const TextSpan(text: '\n'));
+  }
+  return TextSpan(children: spans);
 }

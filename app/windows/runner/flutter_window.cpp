@@ -57,6 +57,30 @@ bool FlutterWindow::OnCreate() {
           result->Success();
           return;
         }
+        // The strip made small (033): narrow to the pill, remembering the width to come back to.
+        if (method == "mini") {
+          const auto* width = std::get_if<double>(call.arguments());
+          RECT outer, client;
+          if (width != nullptr && GetWindowRect(window, &outer) && GetClientRect(window, &client)) {
+            if (full_width_ == 0) full_width_ = outer.right - outer.left;
+            const double scale = GetDpiForWindow(window) / 96.0;
+            const int frame = (outer.right - outer.left) - (client.right - client.left);
+            SetWindowPos(window, nullptr, 0, 0, static_cast<int>(std::ceil(*width * scale)) + frame,
+                         outer.bottom - outer.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+          }
+          result->Success();
+          return;
+        }
+        if (method == "unmini") {
+          RECT outer;
+          if (full_width_ > 0 && GetWindowRect(window, &outer)) {
+            SetWindowPos(window, nullptr, 0, 0, full_width_, outer.bottom - outer.top,
+                         SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+          }
+          full_width_ = 0;
+          result->Success();
+          return;
+        }
         if (method == "close") {
           PostMessage(window, WM_CLOSE, 0, 0);
           result->Success();

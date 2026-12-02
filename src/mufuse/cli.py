@@ -631,6 +631,11 @@ def serve(
         out=(out or recordings_home()) if record else None,
         vault=default_vault() if record else None,  # app sessions are sealed (015 decision 3)
     )
+    if source == SourceKind.sim and os.environ.get("MUFUSE_DEMO_CHAT") == "1":
+        # the demo film's stand-in chat model (032): never with a headband
+        from mufuse.chat.models import DemoModel
+
+        engine.models = lambda _cloud: [DemoModel()]
     try:
         engine.start()
     except SourceError as exc:

@@ -8,6 +8,7 @@ import 'chat_sheet.dart';
 import 'checkin_panel.dart';
 import 'journal.dart';
 import 'monitor_state.dart' show noteTags;
+import 'mini_strip.dart';
 import 'strip_bar.dart';
 import 'strip_state.dart';
 import 'theme.dart';
@@ -36,6 +37,9 @@ class StripView extends StatelessWidget {
     this.writing = false,
     this.onWrite,
     this.onSaveNote,
+    this.mini = false,
+    this.onMini,
+    this.onCardAction,
   });
 
   final StripState state;
@@ -55,10 +59,19 @@ class StripView extends StatelessWidget {
   final bool writing; // the note box is open below the bar
   final VoidCallback? onWrite; // opens or closes it; no "write" pill when null
   final SaveNote? onSaveNote;
+  final bool mini; // made small (033): only the pill shows
+  final VoidCallback? onMini; // makes it small, or opens it again; no button when null
+  final void Function(Map<String, dynamic> action)? onCardAction; // a card's button (034)
 
   @override
   Widget build(BuildContext context) {
     final checkin = state.checkin;
+    if (mini) {
+      return Material(
+        color: canvas,
+        child: MiniStrip(state: state, engineRunning: engineRunning, onExpand: onMini ?? () {}),
+      );
+    }
     return Material(
       color: canvas,
       child: Column(
@@ -77,6 +90,7 @@ class StripView extends StatelessWidget {
             onMonitor: onMonitor,
             onWrite: onWrite,
             writing: writing,
+            onMini: onMini,
           ),
           // The horizon along the bar's bottom edge is the rule between the bar and a panel.
           if (engineRunning && checkin != null)
@@ -95,7 +109,7 @@ class StripView extends StatelessWidget {
           if (engineRunning && chatOpen && checkin == null && !writing) ...[
             Flexible(
               // takes what the window has left, up to its own height; the lines shrink, not the ask field
-              child: ChatSheet(state: state, onAsk: onAsk ?? (_) {}, onCloud: onCloud ?? (_) {}),
+              child: ChatSheet(state: state, onAsk: onAsk ?? (_) {}, onCloud: onCloud ?? (_) {}, onCardAction: onCardAction),
             ),
           ],
         ],

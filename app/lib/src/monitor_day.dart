@@ -85,7 +85,7 @@ List<(String, String)> noteLines(Day d, double t) {
     if (rhythms('ears_') case final r?) ('Behind the ears', r),
     if (heart != null) ('Heart', '${heart.round()} bpm${heartWord == null ? '' : ', $heartWord your usual'}'),
     if (far != null || near != null)
-      ('Blood oxygen', '${[if (far != null) 'far ${_signed(far)}', if (near != null) 'near ${_signed(near)}'].join(' · ')}, relative'),
+      ('Blood oxygen', '${[if (far != null) 'deeper ${_signed(far)}', if (near != null) 'scalp ${_signed(near)}'].join(' · ')}, relative'),
   ];
 }
 
@@ -134,7 +134,7 @@ class _DayPageState extends State<DayPage> {
         dayTitle(d.date),
         '',
         '',
-        d.isEmpty ? 'Sessions you record and notes you write show here, on one line.' : '${daySummary(d)}.${d.notes.isEmpty ? '' : ' Hover or click a note to see the signal around it.'}',
+        d.isEmpty ? 'Your sessions and notes for this day show here.' : '${daySummary(d)}.${d.notes.isEmpty ? '' : ' Hover or click a note to see the signal around it.'}',
       ),
       // what the rhythms lane draws: the rhythms of the forehead or the ears, or one measure (023)
       trailing: d.isEmpty ? null : _lane(),

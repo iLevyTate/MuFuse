@@ -6,13 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'mini_strip.dart' show miniWidth;
+
 const windowChannel = MethodChannel('mufuse/window');
 
 class WindowFit extends StatefulWidget {
-  const WindowFit({super.key, required this.child, this.background = Colors.transparent});
+  const WindowFit({super.key, required this.child, this.background = Colors.transparent, this.mini = false});
 
   final Widget child;
   final Color background;
+  final bool mini; // the strip made small (033): the window is asked to narrow, then to widen back
 
   @override
   State<WindowFit> createState() => _WindowFitState();
@@ -21,6 +24,25 @@ class WindowFit extends StatefulWidget {
 class _WindowFitState extends State<WindowFit> {
   bool _resizable = true; // until the runner shows it cannot
   double? _asked;
+
+  @override
+  void didUpdateWidget(WindowFit old) {
+    super.didUpdateWidget(old);
+    if (old.mini != widget.mini) {
+      // narrowed to the pill, or back to the width it had before (the runner keeps that)
+      _call(widget.mini ? 'mini' : 'unmini', widget.mini ? miniWidth : null);
+    }
+  }
+
+  Future<void> _call(String method, Object? argument) async {
+    try {
+      await windowChannel.invokeMethod<void>(method, argument);
+    } on MissingPluginException {
+      // no runner: the content stays as it is
+    } on PlatformException {
+      // an older runner without it
+    }
+  }
 
   Future<void> _fit(Size size) async {
     if (!_resizable || size.height == _asked) return;

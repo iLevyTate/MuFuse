@@ -1,6 +1,7 @@
 // The chat the strip opens into (005d decision 9): the now-card on top, the engine's words exactly
 // as sent, the wearer's own lines, and the switch to the cloud model. Every cloud line has a badge.
 
+import 'a2ui.dart';
 import 'package:flutter/material.dart';
 
 import 'checkin_panel.dart' show SendButton;
@@ -12,11 +13,12 @@ const sheetHeight = 470.0;
 const _cardPinnedFrom = 380.0; // below this the card scrolls with the lines instead
 
 class ChatSheet extends StatefulWidget {
-  const ChatSheet({super.key, required this.state, required this.onAsk, required this.onCloud});
+  const ChatSheet({super.key, required this.state, required this.onAsk, required this.onCloud, this.onCardAction});
 
   final StripState state;
   final void Function(String text) onAsk;
   final void Function(bool on) onCloud;
+  final void Function(Map<String, dynamic> action)? onCardAction; // a card's button (034)
 
   @override
   State<ChatSheet> createState() => _ChatSheetState();
@@ -45,7 +47,11 @@ class _ChatSheetState extends State<ChatSheet> {
       key: const Key('chat'),
       constraints: const BoxConstraints(maxHeight: sheetHeight),
       child: LayoutBuilder(builder: (context, box) {
-        final pinned = box.maxHeight >= _cardPinnedFrom;
+        // a card under the newest answer shows the same numbers: the baseline card then scrolls with
+        // the lines instead of taking the top (034)
+        final chat = widget.state.chat;
+        final carded = chat.isNotEmpty && chat.last.role == 'card';
+        final pinned = box.maxHeight >= _cardPinnedFrom && !carded;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (pinned) card,
           Expanded(
@@ -53,7 +59,14 @@ class _ChatSheetState extends State<ChatSheet> {
               reverse: true, // the newest line at the bottom, in sight
               padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
               children: [
-                for (final line in widget.state.chat.reversed) _Line(line),
+                for (final line in widget.state.chat.reversed)
+                  if (line.role == 'card')
+                    if (widget.state.cards[line.text] case final card?)
+                      A2uiCard(key: ValueKey('card-${line.text}'), card: card, onAction: widget.onCardAction ?? (_) {})
+                    else
+                      const SizedBox.shrink()
+                  else
+                    _Line(line),
                 if (!pinned) Padding(padding: const EdgeInsets.only(bottom: 8), child: NowCard(state: widget.state)),
               ],
             ),
@@ -155,6 +168,7 @@ class _AskField extends StatelessWidget {
             child: TextField(
               key: const Key('ask'),
               controller: controller,
+              autofocus: true, // opening the chat is asking to type (032)
               style: const TextStyle(color: ink, fontSize: 14),
               decoration: const InputDecoration.collapsed(
                 hintText: 'Ask what it’s seeing…',

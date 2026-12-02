@@ -22,7 +22,7 @@ const welcomeText = 'MuFuse describes your own headband signals against your own
     'device and not an official Muse application.';
 
 /// What comes next, on the welcome page (ux pass F2).
-const welcomeNext = 'Takes about three minutes: the chat model, the headband, then a good fit.';
+const welcomeNext = 'Takes about three minutes: privacy, the chat model, the headband, then Fit.';
 
 const headbandText = 'Turn the headband on. Close the Muse app on your phone: only one device can connect.';
 
@@ -133,7 +133,7 @@ class _FirstRunPageState extends State<FirstRunPage> {
                   child: SingleChildScrollView(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
-                        Expanded(child: Cap('First run · ${_step.index + 1} of ${FirstRunStep.values.length}')),
+                        Expanded(child: Cap('Setup · ${_step.index + 1} of ${FirstRunStep.values.length}')),
                         for (final s in FirstRunStep.values) ...[
                           const SizedBox(width: 6),
                           Container(
@@ -169,7 +169,8 @@ class _FirstRunPageState extends State<FirstRunPage> {
                 ),
                 const SizedBox(height: 24),
                 Row(children: [
-                  MButton('Skip setup', key: const Key('first-run-skip'), ghost: true, onPressed: _finish),
+                  // on the last page its own button already leaves (ux 030)
+                  if (!last) MButton('Skip setup', key: const Key('first-run-skip'), ghost: true, onPressed: _finish),
                   const Spacer(),
                   if (_step != FirstRunStep.welcome) ...[
                     MButton('Back', ghost: true, onPressed: () => _go(FirstRunStep.values[_step.index - 1])),
@@ -248,7 +249,7 @@ class _FirstRunPageState extends State<FirstRunPage> {
       const SizedBox(height: 18),
       if (installed != null)
         Row(children: [
-          const GlyphMark(Glyph.tick, colour: scopeGreen, size: 11),
+          const GlyphMark(Glyph.tick, colour: ink, size: 11),
           const SizedBox(width: 8),
           Expanded(child: Text('Installed: ${modelName(installed)}', key: const Key('model-done'), style: const TextStyle(fontSize: 13.5))),
         ])
@@ -267,8 +268,7 @@ class _FirstRunPageState extends State<FirstRunPage> {
         ],
         Row(children: [
           MButton(error == null ? 'Download (${m.offerGb} GB)' : 'Try again', key: const Key('model-download'), filled: true, onPressed: () => unawaited(_download())),
-          const SizedBox(width: 10),
-          MButton('Not now', key: const Key('model-skip'), ghost: true, onPressed: () => _go(FirstRunStep.headband)),
+          // no "Not now": Next below goes on without it
         ]),
       ],
     ]);

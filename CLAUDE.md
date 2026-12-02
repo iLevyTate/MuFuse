@@ -54,7 +54,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `tests/data/features_reference/` (`scripts/make_features_reference.py`).
 - `companion/` — feature 005: `store.py` (SQLite in the user data folder: sessions, check-ins by
   source, marks), `scheduler.py` (random check-ins ≥ 30%, 15 min spacing, quiet times),
-  `describe.py` (the baseline line, words for the signal only), `serve.py` (`Engine` + `Server`:
+  `describe.py` (the baseline line, words for the signal only), `a2ui.py` (034: A2UI v1.0 cards after
+  chat answers, built by code; `a2ui_action` for their buttons), `serve.py` (`Engine` + `Server`:
   127.0.0.1, per-run token in `serve.json`, SSE `/events`, `POST /command`; message examples in
   `tests/data/serve_messages/`), `hotkey.py` (global mark key for serve, Windows only, 005c).
 - `observe/` — feature 006: `observations.py` (15 s median z ≥ 2 starts, < 1 ends), `interpreters.py`
@@ -76,7 +77,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `POST /command`); state in `strip_state.dart` (pure Dart), look in `theme.dart` (IBM Plex bundled),
   parts `strip_bar` / `horizon` / `now_card` / `checkin_panel` / `chat_sheet`; on Windows the window
   takes its content's height (`window_fit.dart` + `mufuse/window` in the runner); neither window has a
-  system title bar (029, `window_controls.dart`: the bars move the window and hold its buttons); `cd app && flutter
+  system title bar (029, `window_controls.dart`: the bars move the window and hold its buttons); the strip
+  shrinks to a draggable pill (033, `mini_strip.dart`, `mini`/`unmini` on the channel); `cd app && flutter
   test` replays `tests/data/serve_messages/` (layout tests load the real fonts, `test/fonts.dart`).
   Feature 015's monitor window is the same app started with `--monitor` (the strip's "monitor"
   pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`

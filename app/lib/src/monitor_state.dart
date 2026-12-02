@@ -723,7 +723,7 @@ class MonitorState {
   Headline get headline {
     if (seconds.isEmpty) {
       return Headline('', 'Waiting for a reading', '.',
-          connected ? 'Put the headband on; Fit shows each sensor.' : 'Start the engine to see the signal.');
+          connected ? 'Put the headband on; Fit shows each sensor.' : "MuFuse's background service isn't running. Reopen MuFuse to start it.");
     }
     final usual = this.usual;
     if (usual == null) {

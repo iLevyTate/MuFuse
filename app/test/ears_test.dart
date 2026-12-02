@@ -39,7 +39,7 @@ void main() {
     await rig.pump(tester);
     var m = marks(tester);
     expect((m['TP9']!.dashed, m['TP9']!.word, m['TP9']!.colour), (false, 'reading', scopeGreen));
-    expect((m['TP10']!.dashed, m['TP10']!.word), (true, 'dropping out'));
+    expect((m['TP10']!.dashed, m['TP10']!.word), (true, 'settling'));
     expect((m['AF7']!.dashed, m['AF7']!.word), (false, 'reading'));
     expect(word(tester, 'TP9'), 'reading');
     // the next second TP9 still touches, but the engine does not count it (a clenched jaw, say)
