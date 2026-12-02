@@ -82,6 +82,9 @@ colour is written anywhere else.
 - Cobalt is the shift cue (the horizon's rises, a shifting measure's dot) and the one filled
   button ("check in").
 - Status colours still grade signal quality only.
+- The brain map has its own scale (036): `mapLower` = `signal-cobalt`, `mapUsual` `#EEF2F6`,
+  `mapHigher` `#FF8A3D`, and `mapNoReading` `#4A515B` where a sensor has no clean reading. Never
+  a status colour, never good or bad.
 - Type is IBM Plex, bundled with the app. Plex has no ✓ glyph, so ticks are drawn.
 - Small text and captions use `caption` (`#8E97A3`, 5.4:1 on cards); `inkFaint` is too faint to
   read small and stays for lines and decoration only (015 decision 19).
@@ -114,4 +117,5 @@ paragraph, and never use "Muse" in the app's title, subtitle or URL (Muse brand 
 The live view shows electrode contact as a plain position map of the sensors (forehead EEG, the
 fNIRS detectors, the reference, the ear sensors) with a shape, a word and a colour per sensor.
 It is never a horseshoe: Muse's brand guidelines forbid replicating their signal-quality
-indicator or anything like it.
+indicator or anything like it. The desk app shows each sensor as a small pad on the head with a
+phone's four signal bars beside its name (036).

@@ -64,29 +64,21 @@ const renderSpecs = <HeadView, RenderSpec>{
   ),
 };
 
-/// One view of the headband with the sensors' live marks: a dot in the contact's colour, a dashed
-/// ring for a sensor that is not counted this second, and its name and word beside it.
+/// One view of the headband with the sensors' live marks: a small pad in the contact's colour where
+/// the sensor sits, and beside it its name, a phone's signal bars (036) and its word.
 class HeadRender extends StatelessWidget {
   const HeadRender({
     super.key,
     required this.view,
     required this.marks,
     this.labels = true,
-    this.hearing = false,
     this.lit = false,
     this.note = '',
     this.activity,
     this.activityColour = ink,
     this.band = '',
     this.paintKey,
-    this.level,
-    this.repaint,
   });
-
-  /// What each sensor picks up right now, 0 to 1 (025): its circle swells and brightens with it.
-  /// Asked at every paint; null for a sensor that does not count now.
-  final double? Function(String sensor)? level;
-  final Listenable? repaint; // repaints the marks when the live clock moves
 
   final String band; // the rhythm the map shows, named in each sensor's words
 
@@ -95,7 +87,6 @@ class HeadRender extends StatelessWidget {
   final HeadView view;
   final List<SensorMark> marks;
   final bool labels;
-  final bool hearing; // faint circles: roughly what each sensor hears (Live, from above)
   final bool lit; // the pulse is visible: the light pod's mark shows it
   // The brain map (022, constitution 1.3.0 II): one rhythm's share at each sensor's place, against
   // the person's own usual, drawn only at the sensor points; null shows contact instead.
@@ -125,14 +116,11 @@ class HeadRender extends StatelessWidget {
                   spec: spec,
                   marks: marks,
                   labels: labels,
-                  hearing: hearing,
                   lit: lit,
                   note: note,
                   activity: activity,
                   activityColour: activityColour,
                   band: band,
-                  level: level,
-                  repaint: repaint,
                 ),
               ),
             ),
@@ -148,17 +136,13 @@ class RenderMarksPainter extends CustomPainter {
     required this.spec,
     required this.marks,
     required this.labels,
-    required this.hearing,
     required this.lit,
     this.note = '',
     this.activity,
     this.activityColour = ink,
     this.band = '',
-    this.level,
-    super.repaint,
   });
 
-  final double? Function(String sensor)? level;
   final Map<String, ActivityMark>? activity;
   final Color activityColour;
   final String band; // the rhythm the map shows, named in each label
@@ -168,7 +152,6 @@ class RenderMarksPainter extends CustomPainter {
   final String note;
   List<SensorMark> get sensors => marks; // the same name the drawn head used
   final bool labels;
-  final bool hearing;
   final bool lit;
 
   @override
@@ -192,27 +175,23 @@ class RenderMarksPainter extends CustomPainter {
       final f = spec.sensors[m.name];
       if (f == null) continue; // not seen from this side
       final c = at(f);
-      final live = level?.call(m.name);
-      if (hearing) {
-        canvas.drawCircle(c, side * .11, fill(paper(.035 + .07 * (live ?? 0))));
-        dashedCircle(canvas, c, side * .11, stroke(paper(.22 + .25 * (live ?? 0)), 1));
-      }
-      if (live != null) {
-        // the sensor's live glow: wider and brighter the more it picks up (a blink fills it)
-        canvas.drawCircle(c, dot * (2 + 4.5 * live), Paint()..color = m.colour.withValues(alpha: .06 + .4 * live)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7));
-      }
-      canvas.drawCircle(c, dot * 2.1, fill(m.colour.withValues(alpha: .18)));
-      canvas.drawCircle(c, dot * 1.25, fill(canvasDeep));
-      canvas.drawCircle(c, dot, fill(m.colour));
-      if (m.dashed) dashedCircle(canvas, c, dot * 2.4, stroke(m.colour.withValues(alpha: .8), 1.2));
+      // the sensor's pad: small and solid in its contact's colour, ringed dark to stand off the render
+      canvas.drawCircle(c, dot * 1.15, fill(canvasDeep));
+      canvas.drawCircle(c, dot * .8, fill(m.colour));
       if (!labels) continue;
       final left = f.dx < .5;
       final reach = side * (spec.reach[m.name] ?? .085);
       final end = Offset(c.dx + (left ? -reach : reach), c.dy);
-      canvas.drawLine(Offset(c.dx + (left ? -dot * 2.6 : dot * 2.6), c.dy), end, stroke(paper(.35), 1));
+      canvas.drawLine(Offset(c.dx + (left ? -dot * 1.6 : dot * 1.6), c.dy), end, stroke(paper(.35), 1));
       final anchor = left ? Anchor.end : Anchor.start;
       final x = end.dx + (left ? -6 : 6);
-      drawText(canvas, m.name, Offset(x, c.dy - 2), const TextStyle(fontFamily: mono, fontSize: 12.5, fontWeight: FontWeight.w500, color: ink), anchor: anchor);
+      // the name, then its bars like a phone's signal (036), then the word under them
+      const name = TextStyle(fontFamily: mono, fontSize: 12.5, fontWeight: FontWeight.w500, color: ink);
+      final bars = signalBarsSize(_barsHeight);
+      final nameX = left ? x - bars.width - _barsGap : x;
+      drawText(canvas, m.name, Offset(nameX, c.dy - 2), name, anchor: anchor);
+      final barsX = left ? x - bars.width : x + textWidth(m.name, name) + _barsGap;
+      drawSignalBars(canvas, Offset(barsX, c.dy - 2 - _barsHeight), m.bars, m.colour, height: _barsHeight);
       drawText(canvas, m.word, Offset(x, c.dy + 14), TextStyle(fontFamily: sans, fontSize: 11.5, color: m.colour), anchor: anchor);
     }
   }
@@ -221,7 +200,8 @@ class RenderMarksPainter extends CustomPainter {
   /// share and the word against the person's usual beside it. Nothing between the points.
   void _map(Canvas canvas, Map<String, ActivityMark> map, Offset Function(Offset) at, double side, double dot) {
     // the head filled on one colour scale, estimated between the sensors (inverse-distance
-    // weighting); a sensor without a clean reading or a usual pulls its area to grey, so nothing
+    // weighting); a sensor without a clean reading or a usual pulls its area to grey (never the
+    // near-white of "your usual", 036), so nothing
     // borrows colour it was not measured to have (constitution 1.4.0, II)
     final scalp = spec.scalp;
     final known = <(Offset, double)>[];
@@ -256,7 +236,7 @@ class RenderMarksPainter extends CustomPainter {
           for (final q in unknown) {
             unk += _weight(p, q);
           }
-          final colour = Color.lerp(mapColour(num / den), mapUsual, unk / (den + unk))!;
+          final colour = Color.lerp(mapColour(num / den), mapNoReading, unk / (den + unk))!;
           canvas.drawRect(Rect.fromLTWH(origin.dx + i * cell, origin.dy + j * cell, cell + .8, cell + .8), fill(colour.withValues(alpha: .8)));
         }
       }
@@ -268,6 +248,7 @@ class RenderMarksPainter extends CustomPainter {
       final a = map[name];
       final value = a?.share;
       if (value != null) {
+        canvas.drawCircle(c, dot * 1.15, fill(canvasDeep)); // ringed dark to stand off the map's light middle
         canvas.drawCircle(c, dot * .8, fill(ink));
       } else {
         dashedCircle(canvas, c, dot * 1.6, stroke(paper(.45), 1.1));
@@ -290,6 +271,9 @@ class RenderMarksPainter extends CustomPainter {
       }
     }
   }
+
+  static const _barsHeight = 12.0;
+  static const _barsGap = 6.0;
 
   static double _weight(Offset p, Offset q) => 1 / math.pow((p - q).distanceSquared + .004, 1.5);
 

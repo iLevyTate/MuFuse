@@ -86,11 +86,13 @@ ThemeData stripTheme() {
   );
 }
 
-// The brain map's one colour scale (022): lower than your usual, your usual, higher. Never the
-// status colours (they grade signal quality only) and never good or bad.
-const mapLower = Color(0xFF3FA7F5);
-const mapUsual = Color(0xFF9AA0A8);
-const mapHigher = Color(0xFFE84FA6);
+// The brain map's one colour scale (022; 036: cobalt, near-white, orange, the owner's choice after
+// a real sitting): lower than your usual, your usual, higher. Never the status colours (they grade
+// signal quality only) and never good or bad. An area with no clean reading is a dim grey.
+const mapLower = signalCobalt;
+const mapUsual = Color(0xFFEEF2F6);
+const mapHigher = Color(0xFFFF8A3D);
+const mapNoReading = Color(0xFF4A515B);
 
 /// The map colour for `score`: 0 is the middle of your usual, ±1 its edges, beyond is outside it.
 Color mapColour(double score) {

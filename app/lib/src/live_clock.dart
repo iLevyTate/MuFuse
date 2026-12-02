@@ -128,31 +128,6 @@ class LiveClockScope extends InheritedWidget {
   bool updateShouldNotify(LiveClockScope old) => old.clock != clock;
 }
 
-/// How much `sensor` picks up right now, 0 to 1: the spread of its last 0.4 s up to `end`
-/// around its 2 s mean, against 20 µV (a blink fills it). Null with no samples.
-double? liveLevel(Trace trace, String sensor, double end) {
-  final v = trace.v[sensor];
-  if (v == null) return null;
-  var n = 0, sum = 0.0;
-  for (var i = trace.t.length - 1; i >= 0 && trace.t[i] > end - 2; i--) {
-    if (trace.t[i] <= end && v[i].isFinite) {
-      sum += v[i];
-      n++;
-    }
-  }
-  if (n == 0) return null;
-  final mean = sum / n;
-  var m = 0, sq = 0.0;
-  for (var i = trace.t.length - 1; i >= 0 && trace.t[i] > end - .4; i--) {
-    if (trace.t[i] <= end && v[i].isFinite) {
-      sq += (v[i] - mean) * (v[i] - mean);
-      m++;
-    }
-  }
-  if (m == 0) return null;
-  return math.sqrt((math.sqrt(sq / m) / 20).clamp(0.0, 1.0));
-}
-
 /// A value that moves to each new reading over most of a second instead of jumping (025): a
 /// rhythm's bar and its number. No reading shows at once.
 class Glides extends StatelessWidget {

@@ -65,19 +65,6 @@ void main() {
     );
   });
 
-  test('a sensor level is near 0 when flat and rises with a bigger signal', () {
-    Trace of(double amp) => Trace(
-      [for (var i = 0; i < 256; i++) i / 128],
-      {
-        'AF7': [for (var i = 0; i < 256; i++) amp * (i.isEven ? 1 : -1)],
-      },
-    );
-    expect(liveLevel(of(0), 'AF7', 2), closeTo(0, 1e-9));
-    expect(liveLevel(of(8), 'AF7', 2), greaterThan(.2));
-    expect(liveLevel(of(60), 'AF7', 2), 1);
-    expect(liveLevel(of(8), 'TP9', 2), isNull);
-  });
-
   testWidgets(
     'Live keeps moving between batches, then stops when the data does',
     (tester) async {

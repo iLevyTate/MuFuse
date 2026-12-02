@@ -1,7 +1,6 @@
-// What each EEG sensor shows on a head (015, 018): its contact colour, its word, and a dashed ring
-// in the seconds an ear sensor does not read clean. The head itself is the owner's renders
-// (`monitor_renders.dart`, 020); nothing here is coloured by activity, since four sensors cannot
-// make a map.
+// What each EEG sensor shows on a head (015, 018, 036): its contact colour, its word, and a phone's
+// signal bars for how well it reads (an ear reads clean only in the seconds it is counted). The
+// head itself is the owner's renders (`monitor_renders.dart`, 020).
 
 
 import 'package:flutter/material.dart';
@@ -43,9 +42,24 @@ Color sensorColour(String sensor, String? contact, [bool counted = false]) {
   return contact == 'good' ? fairAmber : contactColour(contact);
 }
 
-/// One sensor as drawn: where it sits (degrees from the nose), its colour, word and ring.
+/// How many of four signal bars a sensor shows (036), like a phone's: 4 reading clean, 3 settling,
+/// 2 touching but noisy or not clean yet, 1 an ear touching on and off (Fit's words for an ear that
+/// settles or is noisy, here the noisy one), 0 not touching or nothing yet. The bars grade the
+/// signal only, never the person.
+int signalBars(String sensor, String? contact, [bool counted = false]) {
+  final front = isForehead(sensor);
+  if (!front && counted) return 4;
+  return switch (contact) {
+    'good' => front ? 4 : 2, // an ear touching but not counted this second: not clean yet
+    'settling' => 3,
+    'noisy' => front ? 2 : 1,
+    _ => 0,
+  };
+}
+
+/// One sensor as drawn: where it sits (degrees from the nose), its colour, word and bars.
 class SensorMark {
-  const SensorMark(this.name, this.theta, this.colour, this.word, {required this.dashed});
+  const SensorMark(this.name, this.theta, this.colour, this.word, {required this.bars});
 
   /// The four EEG sensors as drawn for `contact` (sensor → contact state); `counts` says which
   /// sensors count now (the forehead always, an ear only in the seconds it reads clean).
@@ -61,7 +75,7 @@ class SensorMark {
             theta,
             sensorColour(name, contact(name), counts(name)),
             (word ?? sensorWord)(name, contact(name), counts(name)),
-            dashed: !counts(name), // an ear sensor in the seconds it does not read clean
+            bars: signalBars(name, contact(name), counts(name)),
           ),
       ];
 
@@ -69,5 +83,5 @@ class SensorMark {
   final double theta;
   final Color colour;
   final String word;
-  final bool dashed;
+  final int bars; // 0 to 4 (`signalBars`)
 }

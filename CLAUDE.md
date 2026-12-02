@@ -81,7 +81,7 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   shrinks to a draggable pill (033, `mini_strip.dart`, `mini`/`unmini` on the channel); `cd app && flutter
   test` replays `tests/data/serve_messages/` (layout tests load the real fonts, `test/fonts.dart`).
   Feature 015's monitor window is the same app started with `--monitor` (the strip's "monitor"
-  pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`
+  pill; the runner opens it 1280 x 830, not topmost, no height fitting, and only once: a second `--monitor` start brings the open window forward and exits, 036): `monitor_controller.dart`
   (renews the 30 s `monitor` lease every 10 s, gives it back on close), `monitor_state.dart` (pure
   Dart: 8 s of raw, 2 min of seconds and of `features` frames, look back, the day; an ear counts
   only in the seconds its `counted` names it), screens `monitor_live` (Overview | Signals | All data:
@@ -93,7 +93,7 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   and movement, counting heartbeats; timed runs on the engine clock in `try_it_logic.dart`, the
   `chime` command),
   `monitor_settings` (model, tone, `export`, Delete everything = `forget`) and `first_run.dart`
-  (until `first_run_done` sits beside serve.json); the head is the owner's renders (`monitor_renders.dart`, assets in `app/assets/renders/`; `monitor_head.dart` holds each sensor's mark);
+  (until `first_run_done` sits beside serve.json); the head is the owner's renders (`monitor_renders.dart`, assets in `app/assets/renders/`; `monitor_head.dart` holds each sensor's mark: a small pad and 0-4 signal bars from `signalBars`, 036);
   `journal.dart` is the note box (`journal_add`) behind the strip's "write" pill and the window's
   "Write a note" or `n` key; `engine_launcher.dart` starts a bundled `engine/mufuse-engine.exe`
   when serve.json names no live engine (once per start; nothing in development). Command replies

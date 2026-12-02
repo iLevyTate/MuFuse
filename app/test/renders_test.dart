@@ -16,7 +16,7 @@ import 'fonts.dart';
 
 const _contact = {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good', 'TP10': 'settling'};
 
-Future<void> _shoot(WidgetTester tester, HeadView view, {bool hearing = false}) async {
+Future<void> _shoot(WidgetTester tester, HeadView view) async {
   tester.view.physicalSize = const Size(640, 560);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -28,7 +28,7 @@ Future<void> _shoot(WidgetTester tester, HeadView view, {bool hearing = false}) 
       key: boundary,
       child: ColoredBox(
         color: canvasDeep,
-        child: HeadRender(view: view, marks: SensorMark.all((s) => _contact[s]), hearing: hearing, lit: true),
+        child: HeadRender(view: view, marks: SensorMark.all((s) => _contact[s]), lit: true),
       ),
     ),
   ));
@@ -39,7 +39,7 @@ Future<void> _shoot(WidgetTester tester, HeadView view, {bool hearing = false}) 
     final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await render.toImage();
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('build/screens/render-${view.name}${hearing ? '-hearing' : ''}.png')
+    File('build/screens/render-${view.name}.png')
       ..createSync(recursive: true)
       ..writeAsBytesSync(png!.buffer.asUint8List());
   });
@@ -64,7 +64,6 @@ void main() {
   for (final view in HeadView.values) {
     testWidgets('the ${view.name} render with its sensors', (t) => _shoot(t, view));
   }
-  testWidgets('from above with what each sensor hears', (t) => _shoot(t, HeadView.top, hearing: true));
 
   testWidgets('the view switch changes the view', (tester) async {
     var shown = HeadView.top;

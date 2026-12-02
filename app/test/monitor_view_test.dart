@@ -104,13 +104,13 @@ void main() {
     expect(find.text('Recording · private'), findsOneWidget);
   });
 
-  testWidgets('an ear wears a dashed ring while it does not read clean; the forehead sensors never do', (tester) async {
+  testWidgets('an ear shows fewer than four bars while it does not read clean; the forehead follows its contact', (tester) async {
     await pumpMonitor(tester, replayedState());
     final marks = {for (final m in head(tester).sensors) m.name: m};
-    expect(marks['TP9']!.dashed, isFalse); // counted this second (018)
-    expect(marks['TP10']!.dashed, isTrue);
-    expect(marks['AF7']!.dashed, isFalse);
-    expect(marks['AF8']!.dashed, isFalse);
+    expect(marks['TP9']!.bars, 4); // counted this second (018)
+    expect(marks['TP10']!.bars, 3); // settling
+    expect(marks['AF7']!.bars, 4);
+    expect(marks['AF8']!.bars, 4);
     expect(marks['AF7']!.colour, scopeGreen); // colours grade the signal
     expect(marks['TP10']!.colour, fairAmber);
   });
@@ -204,7 +204,7 @@ void main() {
     expect(find.text('Lift hair behind your right ear'), findsOneWidget);
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, 'Almost there. AF8 is touching but not reading cleanly yet.');
-    expect(head(tester).sensors.where((m) => m.dashed).map((m) => m.name), ['TP10']); // TP9 reads clean
+    expect({for (final m in head(tester).sensors) m.name: m.bars}, {'AF7': 4, 'AF8': 2, 'TP9': 4, 'TP10': 3}); // TP9 reads clean
     expect(find.byKey(const Key('fit-start')), findsNothing); // not yet 10 good seconds in a row
     final anyway = tester.widget<TextButton>(find.descendant(of: find.byKey(const Key('start-anyway')), matching: find.byType(TextButton)));
     expect(anyway.onPressed, isNotNull); // at any time: what is missing is marked, never waited for
