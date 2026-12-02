@@ -111,6 +111,10 @@ class StripBar extends StatelessWidget {
       ),
       const SizedBox(width: 16),
       Expanded(child: _line()),
+      if (lowBattery(state.battery) case final colour?) ...[
+        _Chip('battery ${state.battery}%', key: const Key('battery'), colour: colour),
+        const SizedBox(width: 8),
+      ],
       if (state.snoozed) ...[_Chip(snoozeWord(state.snoozedUntil)), const SizedBox(width: 8)],
       _Pill(
         label: 'check in',
@@ -220,14 +224,15 @@ class _Dot extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip(this.text);
+  const _Chip(this.text, {super.key, this.colour});
   final String text;
+  final Color? colour; // a warning in a status colour; plain otherwise
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: const BoxDecoration(color: surfaceRaised, borderRadius: BorderRadius.all(Radius.circular(99))),
-        child: Text(text, style: const TextStyle(fontFamily: mono, fontSize: 11, color: inkSoft)),
+        child: Text(text, style: TextStyle(fontFamily: mono, fontSize: 11, color: colour ?? inkSoft)),
       );
 }
 
@@ -397,3 +402,7 @@ String snoozeWord(double? until) {
   final at = DateTime.fromMillisecondsSinceEpoch((until * 1000).round());
   return 'snoozed till ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
 }
+
+/// The colour a battery warning takes (042): amber at 20% or less, red at 10% or less; null when
+/// there is nothing to say. It grades the headband, never the person.
+Color? lowBattery(int? pct) => pct == null || pct > 20 ? null : (pct <= 10 ? clipRed : fairAmber);
