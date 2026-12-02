@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'client.dart';
+import 'mini_view.dart';
 import 'serve_file.dart';
 import 'strip_state.dart';
 
@@ -31,12 +32,16 @@ class ServeClientLink implements EngineLink {
 }
 
 class StripController extends ChangeNotifier {
-  StripController({FindEngine? find, Connect? connect, this.retry = const Duration(seconds: 3)})
+  StripController({FindEngine? find, Connect? connect, this.retry = const Duration(seconds: 3), MiniViewStore? views})
       : _find = find ?? readServeFile,
-        _connect = connect ?? ServeClientLink.new;
+        _connect = connect ?? ServeClientLink.new,
+        _views = views ?? FileMiniViewStore() {
+    miniView = _views.load();
+  }
 
   final FindEngine _find;
   final Connect _connect;
+  final MiniViewStore _views;
   final Duration retry;
 
   StripState state = const StripState();
@@ -98,6 +103,15 @@ class StripController extends ChangeNotifier {
   /// Whether the strip is made small (033): a floating pill until it is clicked, or a check-in
   /// comes; making it small closes the chat and the note box.
   bool mini = false;
+
+  /// What the pill shows (040): the clock, the activity line or both; kept for next time.
+  MiniView miniView = MiniView.time;
+
+  void setMiniView(MiniView view) {
+    miniView = view;
+    _views.save(view);
+    notifyListeners();
+  }
 
   void toggleMini() {
     mini = !mini;
@@ -177,6 +191,9 @@ class StripController extends ChangeNotifier {
   }
 
   Future<String?> snooze() => send({'type': 'snooze'});
+
+  /// The moon button (040): snooze check-ins, or, while snoozed, resume them.
+  Future<String?> toggleSnooze() => send({'type': state.snoozed ? 'unsnooze' : 'snooze'});
 
   /// "Not now" on a change prompt (ux pass St2): snooze check-ins, then close the panel. The
   /// engine lets the unanswered check-in run out as it would.

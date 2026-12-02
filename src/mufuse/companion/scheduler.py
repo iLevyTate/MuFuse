@@ -133,3 +133,11 @@ class Scheduler:
 
     def snooze(self, t: float) -> None:
         self._snoozed_until = t + self._snooze_s
+
+    def unsnooze(self) -> None:
+        """The wearer ends a snooze early (040)."""
+        self._snoozed_until = -np.inf
+
+    def snoozed_until(self, t: float) -> float | None:
+        """When the snooze ends, while one is on."""
+        return self._snoozed_until if self.snoozed(t) else None

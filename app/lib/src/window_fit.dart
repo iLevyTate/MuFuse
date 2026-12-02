@@ -6,16 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import 'mini_strip.dart' show miniWidth;
+import 'mini_view.dart';
 
 const windowChannel = MethodChannel('mufuse/window');
 
 class WindowFit extends StatefulWidget {
-  const WindowFit({super.key, required this.child, this.background = Colors.transparent, this.mini = false});
+  const WindowFit({super.key, required this.child, this.background = Colors.transparent, this.mini = false, this.miniView = MiniView.time});
 
   final Widget child;
   final Color background;
   final bool mini; // the strip made small (033): the window is asked to narrow, then to widen back
+  final MiniView miniView; // what the pill shows (040), and so how wide it is
 
   @override
   State<WindowFit> createState() => _WindowFitState();
@@ -28,9 +29,10 @@ class _WindowFitState extends State<WindowFit> {
   @override
   void didUpdateWidget(WindowFit old) {
     super.didUpdateWidget(old);
-    if (old.mini != widget.mini) {
-      // narrowed to the pill, or back to the width it had before (the runner keeps that)
-      _call(widget.mini ? 'mini' : 'unmini', widget.mini ? miniWidth : null);
+    if (old.mini != widget.mini || (widget.mini && old.miniView != widget.miniView)) {
+      // narrowed to the pill (or to its new width), or back to the width it had before (the
+      // runner keeps that from the first narrowing)
+      _call(widget.mini ? 'mini' : 'unmini', widget.mini ? miniWidthFor(widget.miniView) : null);
     }
   }
 
