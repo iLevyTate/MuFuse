@@ -143,12 +143,38 @@ def ease(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
-def intro(seconds: float = 3.2) -> Frames:
+def soft(im: Image.Image, dark: float = 0.5, zoom: float = 1.0) -> Image.Image:
+    """A frame of the app, blurred and dimmed, to move behind a card (032: no still cards); `zoom`
+    pushes slowly in, so the card moves in every frame even when the app holds still."""
+    w, h = im.width / zoom, im.height / zoom
+    im = im.crop(
+        (
+            round((im.width - w) / 2),
+            round((im.height - h) / 2),
+            round((im.width + w) / 2),
+            round((im.height + h) / 2),
+        )
+    )
+    small = im.resize((W // 4, H // 4), Image.Resampling.BILINEAR).filter(
+        ImageFilter.GaussianBlur(3)
+    )
+    return Image.blend(
+        small.resize((W, H), Image.Resampling.BICUBIC), Image.new("RGB", (W, H), BG), dark
+    )
+
+
+def _ground(behind: Iterator[Image.Image] | None, i: int = 0, n: int = 1) -> Image.Image:
+    frame = next(behind, None) if behind is not None else None
+    zoom = 1.0 + 0.12 * i / max(1, n - 1)
+    return soft(frame, zoom=zoom) if frame is not None else Image.new("RGB", (W, H), BG)
+
+
+def intro(seconds: float = 3.2, behind: Iterator[Image.Image] | None = None) -> Frames:
     n = int(seconds * FPS)
     word = mv.font(mv.SEMI, 64)
     for i in range(n):
         t = i / FPS
-        im = Image.new("RGB", (W, H), BG)
+        im = _ground(behind, i, n)
         mark = logo(u(300), ease(t / 1.1), ease((t - 0.9) / 0.6))
         im.paste(mark, ((W - mark.width) // 2, H // 2 - mark.height // 2 - u(70)), mark)
         a = ease((t - 1.3) / 0.6)
@@ -164,12 +190,12 @@ def intro(seconds: float = 3.2) -> Frames:
         yield im
 
 
-def outro(seconds: float = 5.0) -> Frames:
+def outro(seconds: float = 5.0, behind: Iterator[Image.Image] | None = None) -> Frames:
     n = int(seconds * FPS)
     word, line, small = mv.font(mv.SEMI, 72), mv.font(mv.SANS, 30), mv.font(mv.SANS, 19)
     for i in range(n):
         t = i / FPS
-        im = Image.new("RGB", (W, H), BG)
+        im = _ground(behind, i, n)
         mark = logo(u(220), ease(t / 0.8), ease((t - 0.5) / 0.5))
         im.paste(mark, ((W - mark.width) // 2, H // 2 - mark.height // 2 - u(150)), mark)
         d = ImageDraw.Draw(im, "RGBA")
@@ -274,13 +300,19 @@ def strip_shot(part: mv.Part, start: int, end: int, title: str, kicker: str = ""
         yield titled(part.frame(i), title, j, kicker)
 
 
-def statement(text: str, behind: Image.Image, seconds: float = 3.0) -> Frames:
-    """Big words over a dark, blurred still."""
-    base = behind.filter(ImageFilter.GaussianBlur(u(28)))
-    base = Image.blend(base, Image.new("RGB", (W, H), BG), 0.72)
+def statement(
+    text: str, behind: Image.Image | Iterator[Image.Image], seconds: float = 3.0
+) -> Frames:
+    """Big words over the app, blurred and dimmed: moving when `behind` is a run of frames."""
+    still = soft(behind, 0.72) if isinstance(behind, Image.Image) else None
     f = mv.font(mv.SEMI, 92)
     for j in range(int(seconds * FPS)):
-        im = base.copy()
+        if still is not None:
+            im = still.copy()
+        else:
+            frame = next(behind, None)  # type: ignore[arg-type]
+            zoom = 1.0 + 0.12 * j / max(1, int(seconds * FPS) - 1)
+            im = soft(frame, 0.62, zoom) if frame is not None else Image.new("RGB", (W, H), BG)
         a = ease(j / 12)
         d = ImageDraw.Draw(im, "RGBA")
         d.text(

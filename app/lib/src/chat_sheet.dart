@@ -155,6 +155,7 @@ class _AskField extends StatelessWidget {
             child: TextField(
               key: const Key('ask'),
               controller: controller,
+              autofocus: true, // opening the chat is asking to type (032)
               style: const TextStyle(color: ink, fontSize: 14),
               decoration: const InputDecoration.collapsed(
                 hintText: 'Ask what it’s seeing…',

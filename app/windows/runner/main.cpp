@@ -42,7 +42,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   } else {
     Win32Window::Point origin(10, 10);
     // A thin strip; the app grows the window for a check-in or the chat (mufuse/window).
-    Win32Window::Size size(840, 104);
+    Win32Window::Size size(1040, 104);  // room for the line beside every pill and the window buttons (032)
     if (!window.Create(L"MuFuse strip", origin, size)) {
       return EXIT_FAILURE;
     }
