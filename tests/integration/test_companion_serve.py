@@ -417,3 +417,21 @@ def test_a_wrong_hotkey_stops_serve_and_none_turns_it_off(
     result = CliRunner().invoke(app, args)
     assert result.exit_code == code, result.output
     assert "marks a moment" not in result.output
+
+
+def test_the_chat_summary_carries_the_numbers_the_session_and_the_marks(tmp_path: Path) -> None:
+    # 038: the chat answered from three words; now it sees what the wearer sees
+    engine, clock, _ = _engine(tmp_path, record=False)
+    _run(engine, clock, 200.0)
+    engine.command({"type": "mark"})
+    _run(engine, clock, 130.0)
+    s = engine.summary()
+    assert s.minutes_in is not None
+    assert 5.0 <= s.minutes_in <= 6.0
+    alpha = next(m for m in s.measures if m.startswith("alpha share of the forehead signal"))
+    assert "% now" in alpha
+    assert "about 5 minutes ago" in alpha
+    assert "first minutes" in alpha
+    assert len(s.marks) == 1
+    assert 2.0 <= s.marks[0] <= 2.5
+    engine.stop()

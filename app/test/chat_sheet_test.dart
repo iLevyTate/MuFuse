@@ -43,4 +43,25 @@ void main() {
     expect(card.bottom, lessThan(line.top));
     expect(tester.takeException(), isNull);
   });
+
+  // 038: a way in, and a sign that an answer is coming
+  testWidgets('before anything is asked, three starters ask with one tap', (tester) async {
+    final asked = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      theme: stripTheme(),
+      home: Material(child: SizedBox(width: 824, child: ChatSheet(state: const StripState(), onAsk: asked.add, onCloud: (_) {}))),
+    ));
+    await tester.tap(find.byKey(const Key('starter-1')));
+    expect(asked, ['What has changed since I started?']);
+    await pumpSheet(tester, const StripState().withLine(const ChatLine(role: 'you', text: 'hi')));
+    expect(find.byKey(const Key('starter-0')), findsNothing);
+  });
+
+  testWidgets('while the answer is on its way the chat says so, and not after', (tester) async {
+    final asked = const StripState().withLine(const ChatLine(role: 'you', text: 'what changed?'));
+    await pumpSheet(tester, asked);
+    expect(find.byKey(const Key('thinking')), findsOneWidget);
+    await pumpSheet(tester, asked.withLine(const ChatLine(role: 'assistant', text: 'Alpha is 9% now.')));
+    expect(find.byKey(const Key('thinking')), findsNothing);
+  });
 }

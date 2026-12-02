@@ -4,7 +4,7 @@ Every candidate gets the same twelve questions with the production prompt (the s
 code and the two best knowledge-base notes) through `llama-server`. Scored per reply:
 - the filter passes it untouched (constitution II);
 - every number in it appears in the facts it was given (no invented numbers);
-- plain text, at most four sentences, no Markdown;
+- plain text, at most six sentences, no Markdown;
 and per model the generation speed (tokens a second) and the time to a whole reply.
 
     uv run python scripts/bench_chat.py --models DIR --runtime DIR --backend cpu --out REPORT.md
@@ -108,7 +108,7 @@ def ask(url: str, question: str) -> dict[str, Any]:
         "grounded": all(n in facts for n in numbers),
         "plain": not _MARKDOWN.search(text)
         and not _LABEL.search(text)
-        and len(_SENTENCE.findall(text)) <= 4
+        and len(_SENTENCE.findall(text)) <= 6
         and bool(text),
         "tokens": int(answer.get("usage", {}).get("completion_tokens", 0)),
         "tok_s": float(timings.get("predicted_per_second", 0.0)),
@@ -138,7 +138,7 @@ def report(results: list[Result], backend: str) -> str:
         f"{len(QUESTIONS)} questions; at most {MAX_TOKENS} tokens; temperature {TEMPERATURE}; "
         "the production prompt with the two best knowledge-base notes.",
         "",
-        "| Model | Filter passes | Numbers grounded | Plain, no labels, ≤ 4 sentences | Tokens/s"
+        "| Model | Filter passes | Numbers grounded | Plain, no labels, ≤ 6 sentences | Tokens/s"
         " | Seconds a reply |",
         "|---|---|---|---|---|---|",
     ]
