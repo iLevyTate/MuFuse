@@ -80,10 +80,10 @@ def test_a_snoozed_engine_sends_no_insight_until_snooze_ends(tmp_path: Path) -> 
     engine, clock, caught = _engine(tmp_path, record=False)
     set_early(engine.store, "attention_drift", True)
     engine.command({"type": "snooze"})
-    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_share=2.0)
+    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_above=2.0)
     assert caught.of("insight") == []
     engine.command({"type": "unsnooze"})
-    _feed(engine, clock, 5, blinks_per_min=2.0, alpha_share=2.0)
+    _feed(engine, clock, 5, blinks_per_min=2.0, alpha_above=2.0)
     assert len(caught.of("insight")) == 1
     engine.stop()
 
