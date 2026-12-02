@@ -216,3 +216,68 @@ def test_without_notes_the_prompt_has_no_background() -> None:
     model = Fake("Blinks rose; the signal is good. What were you doing?")
     _session(model).ask("what changed?", GOOD)
     assert "Background notes" not in model.seen[0][0]
+
+
+# 038: the chat knows the numbers, how they moved, the session and the wearer's own marks and notes
+
+
+def test_the_summary_gives_each_measure_now_before_and_against_both_baselines() -> None:
+    from mufuse.chat.summary import measures
+
+    lines = measures(
+        now={"alpha_share": 0.07, "hr_bpm": 108.4, "theta_share": None},
+        before={"alpha_share": 0.09, "hr_bpm": 96.0},
+        z={"alpha_share": -1.4, "hr_bpm": 0.2},
+        usual={"hr_bpm": (60.0, 80.0)},
+    )
+    text = "\n".join(lines)
+    assert "alpha share of the forehead signal: 7% now, 9% about 5 minutes ago" in text
+    assert "a little lower than the last half hour" in text
+    assert "heart rate: 108 bpm now, 96 bpm about 5 minutes ago" in text
+    assert "above the wearer's usual range (60-80 bpm)" in text
+    assert "theta" not in text  # no value, no line
+
+
+def test_the_model_is_told_the_session_the_numbers_and_the_wearers_own_words() -> None:
+    model = Fake("Alpha is 7% now, down from 9%. Both forehead sensors read well. Anything shift?")
+    summary = Summary(
+        forehead_good=2,
+        fix=None,
+        line="learning your baseline",
+        minutes_in=12.4,
+        measures=("alpha share of the forehead signal: 7% now, 9% about 5 minutes ago",),
+        marks=(3.0, 10.0),
+        notes=("felt foggy after lunch",),
+    )
+    _session(model).ask("what's going on?", summary)
+    system = model.seen[0][0]
+    assert "Session so far: 12 minutes" in system
+    assert "7% now, 9% about 5 minutes ago" in system
+    assert "Marks the wearer set: 3 and 10 minutes ago" in system
+    assert 'Notes the wearer wrote this session: "felt foggy after lunch"' in system
+
+
+def test_the_conversation_so_far_goes_to_the_model() -> None:
+    model = Fake("Alpha is 7% now. Signal is good. What do you notice?")
+    session = _session(model)
+    session.ask("what are you seeing?", GOOD)
+    session.ask("and compared to before?", GOOD)
+    turns = model.seen[1][1]
+    assert [t["role"] for t in turns] == ["user", "assistant", "user"]
+    assert turns[0]["content"] == "what are you seeing?"
+
+
+def test_the_summary_also_gives_the_sessions_first_minutes() -> None:
+    from mufuse.chat.summary import measures
+
+    (line,) = measures(
+        now={"alpha_share": 0.09},
+        before={"alpha_share": 0.07},
+        start={"alpha_share": 0.06},
+        z={},
+        usual=None,
+    )
+    assert line == (
+        "alpha share of the forehead signal: 9% now, 7% about 5 minutes ago,"
+        " 6% in the session's first minutes"
+    )
