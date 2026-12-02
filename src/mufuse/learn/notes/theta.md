@@ -10,7 +10,7 @@ sources:
 - Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195.
 ---
 Theta is the part of the signal that rises and falls 4 to 8 times a second. Theta share is how
-much of the 2 to 40 Hz signal sits there.
+much of the 4 to 30 Hz signal sits there.
 
 In lab studies with many sensors, a rise of theta over the middle of the forehead goes with
 effortful tasks. A two-sensor headband sees only a blurred part of that, and blinks and eye

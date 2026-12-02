@@ -88,7 +88,6 @@ List<Map<String, dynamic>> replay({
                 ('alpha_share', alpha),
                 ('beta_share', beta),
                 ('hr_bpm', bpm),
-                ('rmssd_ms', 41.0),
                 ('blinks_per_min', 6.0),
                 if (earsCounted.isNotEmpty) ...[
                   ('ears_theta_share', earTheta),

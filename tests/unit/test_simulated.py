@@ -163,6 +163,24 @@ def test_a_clench_shows_at_both_ears_and_weaker_on_the_forehead(clock: FakeClock
         assert _grade(data, t, 3.0, forehead) == ("good", "quiet")  # still a usable sensor
 
 
+def test_quiet_muscle_under_one_sensor_flattens_its_spectrum_only(clock: FakeClock) -> None:
+    from mufuse.quality.tension import local_exponent, tension_level
+
+    data, t = _eeg(clock, replace(QUICK, muscle=((0.0, 9.0, "AF7"),)), seconds=8.0)
+    hz = np.fft.rfftfreq(256, 1 / 256)
+    band = (hz >= 15) & (hz <= 30)
+
+    def slope(channel: int) -> float:
+        seconds = [data[(t >= s) & (t < s + 1), channel][:256] for s in range(1, 7)]
+        power = np.median([np.abs(np.fft.rfft(x - x.mean())) ** 2 for x in seconds], axis=0)
+        return local_exponent(hz[band], power[band])
+
+    assert slope(AF7) < 0.0  # rising: not EEG-shaped
+    assert slope(AF8) > 1.0
+    assert tension_level(data[(t >= 3) & (t < 4), AF7][:256]) < 8.0  # quiet: under the limit
+    assert _grade(data, t, 3.0, AF7) == ("good", "quiet")
+
+
 def _grade(data: np.ndarray, t: np.ndarray, second: float, channel: int) -> tuple[str, str]:
     """How the contact check grades one sensor in the second that starts at `second`."""
     reading = grade_window(data[(t >= second) & (t < second + 1.0), channel])
@@ -215,10 +233,11 @@ def test_a_head_turn_swings_the_gyroscope(clock: FakeClock) -> None:
 def test_a_wearer_without_the_new_faults_gives_the_samples_of_before(clock: FakeClock) -> None:
     # Pinned before feature 002 changed the simulator: the checks of feature 001 keep their signal.
     # Fingerprints, not a byte hash: np.sin may differ in the last bit between platforms.
+    # 039 changed the plain EEG once: a 1/f background instead of most of the white noise.
     wearer = replace(QUICK, lifted=((1.0, 2.0, "TP9"),), blinks=((2.0, 4.0),))
     reads = rehearse(wearer, clock, 4.0)
     expected = {
-        StreamKind.EEG: ((1024, 8), (-8827.06028565366, 19444825.82551266, -3350556.694377862)),
+        StreamKind.EEG: ((1024, 8), (-12418.767540189243, 19153410.44765764, -36265158.25788326)),
         StreamKind.MOTION: ((208, 6), (207.66953079969386, 207.88797178244022, 129519.36039476746)),
         StreamKind.OPTICS: (
             (256, 17),

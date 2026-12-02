@@ -24,7 +24,6 @@ NAMES = {
     "beta_share": "beta",
     "blinks_per_min": "blink rate",
     "hr_bpm": "heart rate",
-    "rmssd_ms": "pulse variability",
 }
 
 Direction = Literal["higher", "lower"]

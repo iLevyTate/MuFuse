@@ -60,10 +60,6 @@
   "blinks_per_min": [
    9.0,
    18.0
-  ],
-  "rmssd_ms": [
-   31.0,
-   40.0
   ]
  },
  "compared": {

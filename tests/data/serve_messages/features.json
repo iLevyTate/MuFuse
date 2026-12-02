@@ -54,7 +54,6 @@
   "beta_share": 0.868,
   "blinks_per_min": null,
   "hr_bpm": -0.774,
-  "rmssd_ms": 1.013,
   "ears_theta_share": 0.74,
   "ears_alpha_share": -0.625,
   "ears_beta_share": 0.677
@@ -66,7 +65,6 @@
   "beta_share": "usual",
   "blinks_per_min": null,
   "hr_bpm": "steady",
-  "rmssd_ms": "a little higher",
   "ears_theta_share": "usual",
   "ears_alpha_share": "usual",
   "ears_beta_share": "usual"

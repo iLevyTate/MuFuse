@@ -20,7 +20,13 @@ from mufuse.acquisition.types import Chunk, FloatArray, StreamKind
 from mufuse.features.baseline import Baseline
 from mufuse.features.params import FEATURES_VERSION, PARAMS, Params
 from mufuse.features.pulse import Heart, combined, heart
-from mufuse.features.spectrum import alpha_peak, band_shares, fit_aperiodic, pair_spectrum
+from mufuse.features.spectrum import (
+    alpha_peak,
+    band_shares,
+    fit_aperiodic,
+    pair_spectrum,
+    usable,
+)
 from mufuse.fnirs.live import LiveOxygen, OxygenSecond
 from mufuse.quality.answer import FOREHEAD, Blink, QualityAnswer
 from mufuse.quality.engine import JUDGE_STEP_S, QualityEngine
@@ -38,6 +44,7 @@ _SENSOR_COLUMN = {"TP9": 0, "AF7": 1, "AF8": 2, "TP10": 3}  # in the EEG chunk, 
 # 037: their clean seconds come one at a time, so each counts alone, over the last 30 s.
 EARS = ("TP9", "TP10")
 EAR_BANDS = ("theta", "alpha", "beta")
+FIVE_BANDS = ("delta", "theta", "alpha", "beta", "gamma")
 
 # The series of a frame, in the order a table shows them. The ones with a baseline come first.
 WITH_BASELINE = (
@@ -47,7 +54,6 @@ WITH_BASELINE = (
     "beta_share",
     "blinks_per_min",
     "hr_bpm",
-    "rmssd_ms",
     "ears_theta_share",  # 018
     "ears_alpha_share",
     "ears_beta_share",
@@ -62,6 +68,7 @@ OXYGEN = ("hbo_far", "hbo_near", "hbr_far", "hbr_near")  # 018/023: relative, Ex
 BODY = ("acc_g", "gyro_dps", "moving", "eye_mark", "tension_mark", "battery_pct")
 SERIES = (
     *WITH_BASELINE,
+    "rmssd_ms",  # 039: measured, never compared: it reads about 2.3 times the ECG value here
     "alpha_hz",
     "alpha_height",
     "fit_r2",
@@ -239,13 +246,19 @@ class FeatureEngine:
 
     def _group(self, answer: QualityAnswer, sensors: tuple[str, ...]) -> dict[str, float | None]:
         """Each forehead sensor's own numbers, then the forehead's, the main measures. A sensor
-        counts only in the pairs of seconds it reads clean in both."""
+        counts only in the pairs of seconds it reads clean in both (by its own marks, rules v3).
+
+        039: the shares come from the pairs of the last 8 s, so they follow the eyes closing; the
+        slope and the alpha peak from a sensor's newest `fit_pairs` clean pairs (a minute of clean
+        signal), and a sensor's slope counts only when its line fits and falls (`usable`)."""
         p, out = self._p, dict[str, float | None]()
         before = self._before(answer)
-        spectra: list[FloatArray] = []
-        exponents: list[float] = []
+        recent: list[FloatArray] = []  # each sensor's mean spectrum over the last 8 s
+        fitted: list[tuple[float, FloatArray]] = []  # each usable slope, with its spectrum
+        r2s: list[float] = []
         for sensor in sensors:
             pairs = self._pairs[sensor]
+            name = sensor.lower()
             if before is not None and self._clean(answer, sensor) and self._clean(before, sensor):
                 # the last `pair_n` samples of the two seconds: with jitter they hold 511 to 513
                 _, x = self._eeg.between(before.start - TOUCH_S, answer.end)
@@ -254,39 +267,38 @@ class FeatureEngine:
                     pairs.append(
                         (answer.end, pair_spectrum(x[:, _SENSOR_COLUMN[sensor]], EEG_HZ)[1])
                     )
-            while pairs and pairs[0][0] <= answer.end - p.spectrum_window_s:
+            while pairs and (pairs[0][0] <= answer.end - p.fit_max_s or len(pairs) > p.fit_pairs):
                 pairs.popleft()
-            if len(pairs) < p.spectrum_min_pairs:
+            window = [s for t, s in pairs if t > answer.end - p.spectrum_window_s]
+            if len(window) >= p.spectrum_min_pairs:
+                psd = np.mean(window, axis=0)
+                own = band_shares(self._freqs, psd, p)
+                for band in ("theta", "alpha", "beta"):
+                    out[f"{name}_{band}_share"] = getattr(own, band)
+                recent.append(psd)
+            if len(pairs) < p.fit_pairs:
                 continue
             psd = np.mean([s for _, s in pairs], axis=0)
             fit = fit_aperiodic(self._freqs, psd, p)
             if fit is None:
                 continue
-            out[f"{sensor.lower()}_exponent"] = fit.exponent
-            own = band_shares(self._freqs, psd, p)
-            for band in ("theta", "alpha", "beta"):
-                out[f"{sensor.lower()}_{band}_share"] = getattr(own, band)
-            exponents.append(fit.exponent)
-            spectra.append(psd)
-        if not spectra:
+            r2s.append(fit.r2)
+            if usable(fit, p):
+                out[f"{name}_exponent"] = fit.exponent
+                fitted.append((fit.exponent, psd))
+        if recent:
+            shares = band_shares(self._freqs, np.mean(recent, axis=0), p)  # both, when both count
+            out |= {f"{band}_share": getattr(shares, band) for band in FIVE_BANDS}
+        if r2s:
+            out["fit_r2"] = float(np.mean(r2s))  # also when the gate refused the line
+        if not fitted:
             return out
-        psd = np.mean(spectra, axis=0)  # both sensors of the group, when both count
+        out["exponent"] = float(np.mean([e for e, _ in fitted]))
+        psd = np.mean([s for _, s in fitted], axis=0)
         fit = fit_aperiodic(self._freqs, psd, p)
-        if fit is None:
-            return out
-        shares = band_shares(self._freqs, psd, p)
-        peak = alpha_peak(self._freqs, psd, fit, p)
-        out |= {
-            "exponent": float(np.mean(exponents)),
-            "fit_r2": fit.r2,
-            "theta_share": shares.theta,
-            "alpha_share": shares.alpha,
-            "beta_share": shares.beta,
-            "delta_share": shares.delta,
-            "gamma_share": shares.gamma,
-            "alpha_hz": None if peak is None else peak.hz,
-            "alpha_height": None if peak is None else peak.height,
-        }
+        peak = None if fit is None else alpha_peak(self._freqs, psd, fit, p)
+        out["alpha_hz"] = None if peak is None else peak.hz
+        out["alpha_height"] = None if peak is None else peak.height
         return out
 
     def _ears(self, answer: QualityAnswer) -> tuple[dict[str, float | None], dict[str, float]]:
@@ -314,28 +326,26 @@ class FeatureEngine:
             if len(kept) < p.ears_min_clean_s:
                 continue
             own = self._ear_numbers(np.mean([s for _, s in kept], axis=0))
-            if own is not None:
-                out |= {f"{sensor.lower()}_{k}": v for k, v in own.items()}
+            out |= {f"{sensor.lower()}_{k}": v for k, v in own.items()}
         clean = [a for a in self._answers if start < a.end <= answer.end and self._either(a)]
         out["ears_coverage"] = min(1.0, sum(a.end - a.start for a in clean) / p.ears_window_s)
         pooled = [(t, s) for sensor in EARS for t, s in self._ear_seconds[sensor]]
         if len({t for t, _ in pooled}) >= p.ears_min_clean_s:
             both = self._ear_numbers(np.mean([s for _, s in pooled], axis=0))
-            if both is not None:
-                out |= {f"ears_{k}": v for k, v in both.items()}
+            out |= {f"ears_{k}": v for k, v in both.items()}
         if not now:
             return out, {}
         shares = band_shares(self._ear_freqs, np.mean(now, axis=0), p)
         return out, {band: getattr(shares, band) for band in EAR_BANDS}
 
-    def _ear_numbers(self, psd: FloatArray) -> dict[str, float] | None:
-        fit = fit_aperiodic(self._ear_freqs, psd, self._p)
-        if fit is None:
-            return None
+    def _ear_numbers(self, psd: FloatArray) -> dict[str, float]:
+        """The ears' shares, and their slope when its line counts (039, as the forehead's)."""
         shares = band_shares(self._ear_freqs, psd, self._p)
-        return {"exponent": fit.exponent} | {
-            f"{band}_share": getattr(shares, band) for band in EAR_BANDS
-        }
+        out = {f"{band}_share": getattr(shares, band) for band in EAR_BANDS}
+        fit = fit_aperiodic(self._ear_freqs, psd, self._p)
+        if fit is not None and usable(fit, self._p):
+            out["exponent"] = fit.exponent
+        return out
 
     def _either(self, answer: QualityAnswer) -> bool:
         return not answer.no_data and any(self._clean(answer, s) for s in EARS)

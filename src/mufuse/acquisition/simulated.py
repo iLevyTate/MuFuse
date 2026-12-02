@@ -32,7 +32,8 @@ Clock = Callable[[], float]
 class SimulatedAthena:
     """Generates plausible signals sample-accurately from a (possibly fake) clock.
 
-    EEG: 10 Hz alpha + broadband noise (µV). Motion: gravity on Z + noise. Optics: DC + 1.2 Hz
+    EEG: 10 Hz alpha over a 1/f background, plus a little noise (µV). Motion: gravity on Z +
+    noise. Optics: DC + 1.2 Hz
     pulse. ``dropouts`` are (start, end) windows in seconds after ``start()`` with no samples,
     used to exercise stall handling.
     """
@@ -105,7 +106,11 @@ class SimulatedAthena:
         noise = rng.standard_normal((n, c))
         if kind is StreamKind.EEG:
             alpha = 20.0 * np.sin(2 * np.pi * 10.0 * rel)[:, None]
-            return alpha + 8.0 * noise
+            # 039: over a 1/f background, so the spectrum falls as EEG's does (rules v3 read
+            # white noise as not EEG-shaped); a little white noise on top, as an amplifier adds
+            background = np.zeros((n, c))
+            background[:, :4] = resting_eeg(rel, 1.5, self._seed)
+            return alpha + background + 2.0 * noise
         if kind is StreamKind.MOTION:
             gravity = np.zeros((n, c))
             gravity[:, 2] = 1.0
@@ -187,6 +192,9 @@ class Wearer:
     noisy: tuple[tuple[float, float, str], ...] = ()  # (from, to, EEG channel) touching badly
     flat: tuple[tuple[float, float, str], ...] = ()  # (from, to, EEG channel) gives one value
     railed: tuple[tuple[float, float, str], ...] = ()  # (from, to, EEG channel) at its limit
+    # (from, to, EEG channel): quiet muscle under one sensor, under the tension limit but rising
+    # from 15 to 45 Hz, as one forehead sensor of the owner's unit often reads (039)
+    muscle: tuple[tuple[float, float, str], ...] = ()
     turns: tuple[tuple[float, float], ...] = ()  # (from, to): the head turns there and back
     optics: tuple[tuple[float, Sensors], ...] = ()  # (from, where), in order; on the head before
     keys: tuple[tuple[float, str], ...] = ()  # (when, key); CTRL_C is the signal, not a key
@@ -207,6 +215,7 @@ class Wearer:
 
 
 RESTING_HZ = np.arange(0.4, 100.0, 0.37)  # not a whole-second spacing: never exactly periodic
+
 RESTING_SCALE_UV = 5.0  # about 10 µV spread over all four sensors
 ALPHA_UV, ALPHA_BURST_HZ = 6.0, 0.05  # 10 Hz, waxing and waning over 20 s
 
@@ -240,6 +249,17 @@ def resting_eeg(
         else:
             out[:, k] += ALPHA_UV * burst * np.sin(2 * np.pi * 10.0 * t + phases[k, -1])
     return out
+
+
+MUSCLE_HZ = RESTING_HZ[(RESTING_HZ >= 15.0) & (RESTING_HZ <= 45.0)]
+MUSCLE_RISE_UV = 0.03  # µV per Hz: each sine's amplitude grows with its frequency, ~6 µV rms
+
+
+def muscle_eeg(t: FloatArray, seed: int = 0) -> FloatArray:
+    """Quiet muscle: a sum of sines from 15 to 45 Hz whose power rises with frequency, a
+    function of time alone like `resting_eeg`."""
+    phases = np.random.default_rng([seed, 98]).uniform(0, 2 * np.pi, MUSCLE_HZ.size)
+    return np.sin(2 * np.pi * np.outer(t, MUSCLE_HZ) + phases) @ (MUSCLE_RISE_UV * MUSCLE_HZ)
 
 
 HEMO_RAMP_S = 5.0  # a hemodynamic response rises and falls over this long
@@ -345,6 +365,7 @@ class Rehearsal:
             noisy=on(w.noisy),
             flat=on(w.flat),
             railed=on(w.railed),
+            muscle=on(w.muscle),
             turns=spans(w.turns),
             optics=tuple((t + seconds, where) for t, where in w.optics),
             hemo=tuple((a + seconds, b + seconds, um) for a, b, um in w.hemo),
@@ -442,6 +463,10 @@ class _WornAthena(SimulatedAthena):
                 data[rows, ear] += CLENCH_UV * noise[rows, ear]
             for forehead in (names.index("AF7"), names.index("AF8")):
                 data[rows, forehead] += CLENCH_FOREHEAD_UV * noise[rows, forehead]
+        for start, end, channel in wearer.muscle:
+            rows, ch = (t >= start) & (t < end), names.index(channel)
+            if rows.any():
+                data[rows, ch] += muscle_eeg(t[rows], self._rehearsal.seed)
         for start, end in wearer.blinks:
             phase = (t - start) % 1.0
             rows = (t >= start) & (t < end) & (phase < BLINK_S)

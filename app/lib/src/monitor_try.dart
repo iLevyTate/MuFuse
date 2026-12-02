@@ -580,7 +580,8 @@ class _ChecksPageState extends State<ChecksPage> {
       Experiment.tour => ('', noteById(widget.state.notes, 'not-your-brain')),
       Experiment.heart => ('', noteById(widget.state.notes, 'heartbeat-counting')),
       _ => (
-          'Feeling drowsy also raises alpha. Opening your eyes makes a spike, which is left out. '
+          'Alpha can also rise when the eyes grow heavy; at the forehead the change is often small. '
+              'Opening your eyes makes a spike, which is left out. '
               'Some people show only a small rise.',
           null,
         ),

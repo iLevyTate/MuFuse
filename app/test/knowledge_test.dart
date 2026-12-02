@@ -13,9 +13,9 @@ void main() {
   test('the notes are read with their tier, series, what moves them and sources', () {
     final alpha = noteById(notes, 'alpha')!;
     expect(alpha.title, 'Alpha share');
-    expect(alpha.tier, 'Well established');
+    expect(alpha.tier, 'Personal pattern'); // 039: well established at the back of the head only
     expect(alpha.series, contains('alpha_share'));
-    expect(alpha.movesIt, startsWith('closed or heavy eyes'));
+    expect(alpha.movesIt, startsWith('closing the eyes raises it'));
     expect(alpha.sources, isNotEmpty);
     expect(notes.map((n) => n.tier).toSet(), {'Well established', 'Personal pattern', 'Experimental', 'Mostly not brain'});
   });

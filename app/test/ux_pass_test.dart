@@ -491,11 +491,12 @@ void main() {
     testWidgets('S3 the heart card: decision-17 words with a usual range, beat-to-beat tagged Experimental', (tester) async {
       await pumpView(tester, replayedState(), live: LiveView.signals);
       expect(tester.widget<Text>(find.byKey(const Key('heart-word'))).data, endsWith('your usual range'));
-      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms\nabove your usual range');
+      // 039: the swing reads high from the forehead light, so it says so and is compared with nothing
+      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms\n$swingCaveat');
       expect(tester.widget<Tier>(find.byKey(const Key('swing-tier'))).kind, TierKind.experimental);
       expect(find.textContaining('higher than usual'), findsNothing);
       await pumpView(tester, replayedState(usual: false, sessions: 2), live: LiveView.signals);
-      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms'); // no word without a range
+      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms\n$swingCaveat');
       expect(find.byKey(const Key('swing-tier')), findsOneWidget);
     });
 

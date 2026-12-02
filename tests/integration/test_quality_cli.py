@@ -83,7 +83,7 @@ def test_inspect_ends_with_the_quality_summary(tmp_path: Path, clock: FakeClock)
     before = _hashes(session)
     shown = CliRunner().invoke(app, ["inspect", str(session)])
     assert shown.exit_code == 0, shown.output
-    block = shown.output[shown.output.index("Signal quality (rules 2)") :].splitlines()
+    block = shown.output[shown.output.index("Signal quality (rules 3)") :].splitlines()
     assert block[1].startswith("  judged 0:12 · no data 0:00")
     assert block[2] == "  sensor   good  settling  noisy  no contact  clean"
     assert block[3].startswith("  TP9        0%        0%     0%        100%")
@@ -97,7 +97,7 @@ def test_inspect_judges_an_interrupted_session(tmp_path: Path, clock: FakeClock)
     shown = CliRunner().invoke(app, ["inspect", str(session)])
     assert shown.exit_code == 0, shown.output
     assert "NOT finalized" in shown.output
-    assert "Signal quality (rules 2)" in shown.output
+    assert "Signal quality (rules 3)" in shown.output
 
 
 def test_inspect_of_a_session_without_samples_says_not_available(

@@ -12,4 +12,6 @@ Each blink makes a large, clear spike at the forehead sensors, so MuFuse can cou
 is blinks in the last minute.
 
 Blink rate changes with what the eyes are doing: people blink less while reading or watching
-something closely and more while talking. It is one of the plainest signals the headband gives.
+something closely and more while talking. A blink is
+large and clear, but MuFuse misses some blinks and may count some sideways eye movements as
+blinks, so read the rate as a rough count.

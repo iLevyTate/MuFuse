@@ -1,5 +1,5 @@
 {
- "rules": "2",
+ "rules": "3",
  "answers": [
   {
    "start": 1800000000.0,
@@ -8,26 +8,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.610191876885935,
-     "mains_share": 0.012383364461144132
+     "spread_uv": 19.02706717282107,
+     "mains_share": 0.001011084161446584
     },
     "AF7": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.35090733187384,
-     "mains_share": 0.010349713772155194
+     "spread_uv": 18.008224759425005,
+     "mains_share": 0.002289635222536691
     },
     "AF8": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.54032132811224,
-     "mains_share": 0.016180973663601047
+     "spread_uv": 22.280726107873612,
+     "mains_share": 0.0032961142770840273
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 21.027050141670564,
-     "mains_share": 0.006286824238654936
+     "spread_uv": 16.67142362089906,
+     "mains_share": 0.002022774626216903
     }
    },
    "coverage": {
@@ -41,8 +41,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.276788337952852,
-   "movement": "still"
+   "tension_uv": 1.9865743345200222,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 1.8645756392888253,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 1.9865743345200222,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000001.0,
@@ -51,26 +65,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 18.308929739130992,
-     "mains_share": 0.010072345467428878
+     "spread_uv": 13.729991091099171,
+     "mains_share": 0.0010870009161330855
     },
     "AF7": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.587732597746935,
-     "mains_share": 0.009058896836373972
+     "spread_uv": 17.37541242857174,
+     "mains_share": 0.0038398383133841424
     },
     "AF8": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.141411941472747,
-     "mains_share": 0.008307509282745115
+     "spread_uv": 22.312161122924458,
+     "mains_share": 0.004627558121343702
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 16.9300293262537,
-     "mains_share": 0.014562076135200072
+     "spread_uv": 17.09615706041355,
+     "mains_share": 0.0014499076398518833
     }
    },
    "coverage": {
@@ -84,8 +98,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.504463510073121,
-   "movement": "still"
+   "tension_uv": 2.501476785896813,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.501476785896813,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.140496971391869,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000002.0,
@@ -94,26 +122,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.81305361476155,
-     "mains_share": 0.00477120152104546
+     "spread_uv": 13.529633906042275,
+     "mains_share": 0.006771516294529346
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.384495189602326,
-     "mains_share": 0.01196152272285954
+     "spread_uv": 18.37420382760787,
+     "mains_share": 0.001884692347181812
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.469857101017876,
-     "mains_share": 0.0038543448505932833
+     "spread_uv": 21.188385705367047,
+     "mains_share": 0.0014803312722532875
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.91791722429639,
-     "mains_share": 0.010676435119891723
+     "spread_uv": 17.678879262951877,
+     "mains_share": 0.002495938779378677
     }
    },
    "coverage": {
@@ -122,8 +150,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 3.995010541906012,
-   "movement": "still"
+   "tension_uv": 2.6523285232101164,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.371130152309848,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.6523285232101164,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000003.0,
@@ -132,26 +174,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.217933842829872,
-     "mains_share": 0.010977886398451816
+     "spread_uv": 13.97263948828049,
+     "mains_share": 0.003169634418412139
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.680346904796313,
-     "mains_share": 0.00723805899991187
+     "spread_uv": 17.81422246372376,
+     "mains_share": 0.003058086493796084
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.388249244268405,
-     "mains_share": 0.015366534826773012
+     "spread_uv": 24.176580021981984,
+     "mains_share": 0.002853298110666652
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.80060176369691,
-     "mains_share": 0.007114435353017472
+     "spread_uv": 16.60508552255948,
+     "mains_share": 0.0015733407585133672
     }
    },
    "coverage": {
@@ -160,8 +202,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 6.2570655606744765,
-   "movement": "still"
+   "tension_uv": 2.481157791324397,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.481157791324397,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.4202157896716647,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000004.0,
@@ -170,26 +226,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.31308441322369,
-     "mains_share": 0.01400470467668108
+     "spread_uv": 13.723550867276327,
+     "mains_share": 0.007209468300659723
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.460674920999658,
-     "mains_share": 0.018020702660852858
+     "spread_uv": 15.791408560535602,
+     "mains_share": 0.0029453522996174195
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.498532149010927,
-     "mains_share": 0.008972877314653958
+     "spread_uv": 23.872417083036762,
+     "mains_share": 0.0032714760706953295
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.051957277997857,
-     "mains_share": 0.012775923686270863
+     "spread_uv": 15.694681238018493,
+     "mains_share": 0.0061383667738401215
     }
    },
    "coverage": {
@@ -198,8 +254,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.408983270016126,
-   "movement": "still"
+   "tension_uv": 2.029603947645796,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.029603947645796,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.013798008410991,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000005.0,
@@ -208,26 +278,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.258341953148076,
-     "mains_share": 0.008325238617502596
+     "spread_uv": 14.258722371563875,
+     "mains_share": 0.008533034725147609
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.874212756472897,
-     "mains_share": 0.02538554915135648
+     "spread_uv": 18.098748181182465,
+     "mains_share": 0.003004089458010568
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.412213338742312,
-     "mains_share": 0.01133509282823224
+     "spread_uv": 22.315521666173854,
+     "mains_share": 0.0009755537422667365
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.763170712040843,
-     "mains_share": 0.010151152886330452
+     "spread_uv": 16.97341030222766,
+     "mains_share": 0.0025546701337272396
     }
    },
    "coverage": {
@@ -236,8 +306,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.585490624654903,
-   "movement": "still"
+   "tension_uv": 2.492659977638111,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.1873702880690113,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.492659977638111,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000006.0,
@@ -246,26 +330,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.110679977913296,
-     "mains_share": 0.003152341362560028
+     "spread_uv": 14.161529303264505,
+     "mains_share": 0.0019936443334236807
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.970023796467004,
-     "mains_share": 0.035882906804787326
+     "spread_uv": 17.296339807435885,
+     "mains_share": 0.0035843288172856744
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.97326499806513,
-     "mains_share": 0.013754976094186888
+     "spread_uv": 23.76142128000832,
+     "mains_share": 0.001278536301034053
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.78471550505799,
-     "mains_share": 0.011379678210627577
+     "spread_uv": 17.262464899182888,
+     "mains_share": 0.007124223299200513
     }
    },
    "coverage": {
@@ -274,8 +358,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.430583137433705,
-   "movement": "still"
+   "tension_uv": 2.1893260927277676,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.1893260927277676,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.104263517725441,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000007.0,
@@ -284,26 +382,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.00478361808638,
-     "mains_share": 0.008209111590939441
+     "spread_uv": 14.873009064180135,
+     "mains_share": 0.004054927060595866
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.158659998097217,
-     "mains_share": 0.006982586405050722
+     "spread_uv": 16.588254869608658,
+     "mains_share": 0.0018572356644121686
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.556648246033983,
-     "mains_share": 0.01075318051999148
+     "spread_uv": 22.566285110504605,
+     "mains_share": 0.0008393659122183274
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.355554021323616,
-     "mains_share": 0.01896794467788688
+     "spread_uv": 15.975651209480702,
+     "mains_share": 0.005905750574734478
     }
    },
    "coverage": {
@@ -312,8 +410,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 3.9801888781211323,
-   "movement": "still"
+   "tension_uv": 2.7073789889844053,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.4567397211616973,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.7073789889844053,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000008.0,
@@ -322,26 +434,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.18118452837171,
-     "mains_share": 0.0054645970995577916
+     "spread_uv": 16.55928392597403,
+     "mains_share": 0.0024947502904188504
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 29.157469695970065,
-     "mains_share": 0.003027582993523348
+     "spread_uv": 26.575279593313887,
+     "mains_share": 0.0002929633983360001
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 26.779779488650625,
-     "mains_share": 0.0016573426789812222
+     "spread_uv": 35.52268037112793,
+     "mains_share": 0.0003261554462977156
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.300661027458954,
-     "mains_share": 0.00480181807098097
+     "spread_uv": 17.76430448801184,
+     "mains_share": 0.0023662829986385195
     }
    },
    "coverage": {
@@ -350,8 +462,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 4.463673989139585,
-   "movement": "still"
+   "tension_uv": 1.93850096597444,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 1.9364450562722964,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 1.93850096597444,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000009.0,
@@ -360,26 +486,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.303312449587004,
-     "mains_share": 0.015712399928273182
+     "spread_uv": 14.953445380159515,
+     "mains_share": 0.002873859761257519
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 30.631411264147555,
-     "mains_share": 0.0019304428459945347
+     "spread_uv": 29.783448897722145,
+     "mains_share": 0.0007450248533726589
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 28.597272887318482,
-     "mains_share": 0.003294266845203035
+     "spread_uv": 31.981838693690687,
+     "mains_share": 0.001557734688911405
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.568275173918412,
-     "mains_share": 0.01225539847789304
+     "spread_uv": 17.53793229155981,
+     "mains_share": 0.00364346561898964
     }
    },
    "coverage": {
@@ -388,8 +514,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 4.298005955511941,
-   "movement": "still"
+   "tension_uv": 2.545980908748358,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.545980908748358,
+     "shape": "no",
+     "slope": 1.3352113332137048
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 1.7519358216625804,
+     "shape": "no",
+     "slope": 1.860562709444646
+    }
+   }
   },
   {
    "start": 1800000010.0,
@@ -398,26 +538,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.010380665936573,
-     "mains_share": 0.010562368323547238
+     "spread_uv": 16.115033191052436,
+     "mains_share": 0.0021695436841262573
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 28.693984143717365,
-     "mains_share": 0.0012544555431732616
+     "spread_uv": 33.69391436291765,
+     "mains_share": 0.0003342496964860159
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 29.356623051955296,
-     "mains_share": 0.0005203214798283314
+     "spread_uv": 35.52945184000273,
+     "mains_share": 0.0006073665263607941
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.551905947143183,
-     "mains_share": 0.012682592552093211
+     "spread_uv": 17.920594059145735,
+     "mains_share": 0.0024831285720291305
     }
    },
    "coverage": {
@@ -426,8 +566,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 4.527903092045682,
-   "movement": "still"
+   "tension_uv": 2.623862331161627,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.1360432334108497,
+     "shape": "no",
+     "slope": 1.5136659746207362
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.623862331161627,
+     "shape": "no",
+     "slope": 1.5466993132235887
+    }
+   }
   },
   {
    "start": 1800000011.0,
@@ -436,26 +590,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.65600815641128,
-     "mains_share": 0.014297105589784668
+     "spread_uv": 18.948260270447456,
+     "mains_share": 0.0019422352675700328
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 26.983801785937544,
-     "mains_share": 0.001693446872640798
+     "spread_uv": 27.528883292807983,
+     "mains_share": 0.0004421764960847257
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 30.422305002391237,
-     "mains_share": 0.0010873613738897274
+     "spread_uv": 27.690672641802927,
+     "mains_share": 0.0011760166630811952
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.59204585347593,
-     "mains_share": 0.025569011952370956
+     "spread_uv": 18.41935807234358,
+     "mains_share": 0.0022069609288507025
     }
    },
    "coverage": {
@@ -464,8 +618,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 4.38368623772429,
-   "movement": "still"
+   "tension_uv": 2.1940526623992445,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.1940526623992445,
+     "shape": "no",
+     "slope": 1.763850587764495
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.1451515707813593,
+     "shape": "no",
+     "slope": 1.0964919647413465
+    }
+   }
   },
   {
    "start": 1800000012.0,
@@ -474,26 +642,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.019168271582583,
-     "mains_share": 0.01507977944063029
+     "spread_uv": 19.807860479017645,
+     "mains_share": 0.00456563995302555
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.17805871877773,
-     "mains_share": 0.01703002877418355
+     "spread_uv": 19.930141855476545,
+     "mains_share": 0.00233052717143605
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.984162189956194,
-     "mains_share": 0.007153696476212397
+     "spread_uv": 21.01441590488354,
+     "mains_share": 0.004139449544490567
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.685575996090027,
-     "mains_share": 0.006528938692842762
+     "spread_uv": 19.64125213989161,
+     "mains_share": 0.0012242149171959225
     }
    },
    "coverage": {
@@ -502,8 +670,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.650119573158974,
-   "movement": "still"
+   "tension_uv": 2.184580494343998,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.184580494343998,
+     "shape": "no",
+     "slope": 1.475622936933326
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 1.8835622718947163,
+     "shape": "no",
+     "slope": 1.3514494524463725
+    }
+   }
   },
   {
    "start": 1800000013.0,
@@ -512,26 +694,26 @@
     "TP9": {
      "state": "noisy",
      "reason": "loud",
-     "spread_uv": 221.84232342674932,
-     "mains_share": 0.06995455131327252
+     "spread_uv": 225.71347662571952,
+     "mains_share": 0.07193167614487783
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 32.98779819183835,
-     "mains_share": 0.029725276140908006
+     "spread_uv": 34.155458429632645,
+     "mains_share": 0.03900136569533465
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 33.77827727917897,
-     "mains_share": 0.06068663904988128
+     "spread_uv": 39.1559398168728,
+     "mains_share": 0.04950864538159976
     },
     "TP10": {
      "state": "noisy",
      "reason": "loud",
-     "spread_uv": 185.64463412304016,
-     "mains_share": 0.05611530634791696
+     "spread_uv": 188.45454530389475,
+     "mains_share": 0.05415919019009481
     }
    },
    "coverage": {
@@ -543,8 +725,22 @@
    },
    "eye": "no",
    "tension": "yes",
-   "tension_uv": 14.383547673648438,
-   "movement": "still"
+   "tension_uv": 17.862516392574335,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "yes",
+     "tension_uv": 17.862516392574335,
+     "shape": "no",
+     "slope": 1.724967312897022
+    },
+    "AF8": {
+     "tension": "yes",
+     "tension_uv": 14.920867991203442,
+     "shape": "no",
+     "slope": 1.1603366093434342
+    }
+   }
   },
   {
    "start": 1800000014.0,
@@ -553,26 +749,26 @@
     "TP9": {
      "state": "noisy",
      "reason": "loud",
-     "spread_uv": 229.14722244100804,
-     "mains_share": 0.024615589167382008
+     "spread_uv": 230.96193235569626,
+     "mains_share": 0.024250231893898667
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 29.598372817910725,
-     "mains_share": 0.057525825918545416
+     "spread_uv": 30.69996710755154,
+     "mains_share": 0.05270174102465693
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 33.21037507940328,
-     "mains_share": 0.013995628387312421
+     "spread_uv": 33.554480052379326,
+     "mains_share": 0.018418566241917216
     },
     "TP10": {
      "state": "noisy",
      "reason": "loud",
-     "spread_uv": 217.69675719758774,
-     "mains_share": 0.036767492644235004
+     "spread_uv": 214.16448178987926,
+     "mains_share": 0.03508980069645085
     }
    },
    "coverage": {
@@ -584,8 +780,22 @@
    },
    "eye": "no",
    "tension": "yes",
-   "tension_uv": 16.156702938687737,
-   "movement": "still"
+   "tension_uv": 16.939379556042915,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "yes",
+     "tension_uv": 16.939379556042915,
+     "shape": "no",
+     "slope": 1.8865336894644629
+    },
+    "AF8": {
+     "tension": "yes",
+     "tension_uv": 15.99468572569456,
+     "shape": "no",
+     "slope": 1.036271626891178
+    }
+   }
   },
   {
    "start": 1800000015.0,
@@ -594,26 +804,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.315379303713076,
-     "mains_share": 0.007126379067831444
+     "spread_uv": 19.473901777741283,
+     "mains_share": 0.0025074709909206124
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.127308604412846,
-     "mains_share": 0.007410529488164193
+     "spread_uv": 22.35558167562991,
+     "mains_share": 0.0009678519127079054
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.05211089718793,
-     "mains_share": 0.016983775558446004
+     "spread_uv": 20.374768753159387,
+     "mains_share": 0.0026137037466335755
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.492009452062128,
-     "mains_share": 0.021066879116309126
+     "spread_uv": 20.521349004067904,
+     "mains_share": 0.002653583140338254
     }
    },
    "coverage": {
@@ -625,8 +835,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.109072357233682,
-   "movement": "still"
+   "tension_uv": 2.848651082286642,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.083863426370541,
+     "shape": "no",
+     "slope": 1.656303344911584
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.848651082286642,
+     "shape": "no",
+     "slope": 1.1677351642252696
+    }
+   }
   },
   {
    "start": 1800000016.0,
@@ -635,26 +859,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 18.757977150399338,
-     "mains_share": 0.009924835102228803
+     "spread_uv": 19.78772638986941,
+     "mains_share": 0.001619707210313724
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.02907786785638,
-     "mains_share": 0.025533385580988995
+     "spread_uv": 18.722842649218265,
+     "mains_share": 0.0013247757570804236
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.03331736207031,
-     "mains_share": 0.0037277755857506967
+     "spread_uv": 22.550020625317984,
+     "mains_share": 0.0009302567551502297
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.88140391213142,
-     "mains_share": 0.007795009006947002
+     "spread_uv": 19.550606293786,
+     "mains_share": 0.0015462262242875772
     }
    },
    "coverage": {
@@ -666,8 +890,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.58358538691932,
-   "movement": "moving"
+   "tension_uv": 1.8651284708071323,
+   "movement": "moving",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 1.8441637374378697,
+     "shape": "no",
+     "slope": 1.396920659897205
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 1.8651284708071323,
+     "shape": "no",
+     "slope": 1.1377791538033164
+    }
+   }
   },
   {
    "start": 1800000017.0,
@@ -676,26 +914,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.26959999800849,
-     "mains_share": 0.003967194447722562
+     "spread_uv": 18.73184920995248,
+     "mains_share": 0.0020489721319786594
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.017869661239047,
-     "mains_share": 0.008714669921039711
+     "spread_uv": 19.088346594982728,
+     "mains_share": 0.003752610130550445
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.94822778880356,
-     "mains_share": 0.013591021309172559
+     "spread_uv": 20.5694527441205,
+     "mains_share": 0.0024404522727585177
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.264915889033063,
-     "mains_share": 0.009197896464010402
+     "spread_uv": 18.624566663306055,
+     "mains_share": 0.0025297994875969573
     }
    },
    "coverage": {
@@ -704,8 +942,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.919214043993415,
-   "movement": "moving"
+   "tension_uv": 2.614157771297438,
+   "movement": "moving",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.614157771297438,
+     "shape": "no",
+     "slope": 1.585618635638319
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.01576254171696,
+     "shape": "no",
+     "slope": 1.0740305138562145
+    }
+   }
   },
   {
    "start": 1800000018.0,
@@ -714,26 +966,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.32484147280859,
-     "mains_share": 0.010735132246883803
+     "spread_uv": 19.34125641149643,
+     "mains_share": 0.0011078097720560833
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.774066272744925,
-     "mains_share": 0.012676417627790135
+     "spread_uv": 20.673373997190485,
+     "mains_share": 0.0007128523106003764
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.375734124672295,
-     "mains_share": 0.007570468231565667
+     "spread_uv": 22.079050685068978,
+     "mains_share": 0.0015073606767748529
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.203170968977236,
-     "mains_share": 0.007115641782490886
+     "spread_uv": 21.249850631692464,
+     "mains_share": 0.0033983236960194708
     }
    },
    "coverage": {
@@ -742,8 +994,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.885593787471834,
-   "movement": "still"
+   "tension_uv": 2.484622022452878,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.484622022452878,
+     "shape": "no",
+     "slope": 1.733296115995894
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 2.4796538910956887,
+     "shape": "no",
+     "slope": 1.0390994228654171
+    }
+   }
   },
   {
    "start": 1800000019.0,
@@ -752,14 +1018,14 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.056400421317704,
-     "mains_share": 0.005355540528072959
+     "spread_uv": 19.22584353695933,
+     "mains_share": 0.0006549358369306492
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.087548742734626,
-     "mains_share": 0.019197790901871816
+     "spread_uv": 18.401334443167602,
+     "mains_share": 0.0013523607735787732
     },
     "AF8": {
      "state": "none",
@@ -770,8 +1036,8 @@
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.443455998123568,
-     "mains_share": 0.0182761199212914
+     "spread_uv": 15.671576431088146,
+     "mains_share": 0.0014841689334653858
     }
    },
    "coverage": {
@@ -782,8 +1048,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 5.07750497457867,
-   "movement": "still"
+   "tension_uv": 2.108761706437679,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.108761706437679,
+     "shape": "no",
+     "slope": 1.9088752547001575
+    },
+    "AF8": {
+     "tension": "unavailable",
+     "tension_uv": null,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000020.0,
@@ -792,14 +1072,14 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.109342950924056,
-     "mains_share": 0.010580266431120911
+     "spread_uv": 15.060794043780563,
+     "mains_share": 0.0026305732993931723
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.76122817166582,
-     "mains_share": 0.013521827797950704
+     "spread_uv": 18.260905534506193,
+     "mains_share": 0.004650137298516538
     },
     "AF8": {
      "state": "none",
@@ -810,8 +1090,8 @@
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.81359335660335,
-     "mains_share": 0.005859776552587434
+     "spread_uv": 19.370616647654312,
+     "mains_share": 0.0013858226013346885
     }
    },
    "coverage": {
@@ -822,8 +1102,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 5.6997283750333265,
-   "movement": "still"
+   "tension_uv": 2.437105710389473,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.437105710389473,
+     "shape": "no",
+     "slope": 2.025988149208584
+    },
+    "AF8": {
+     "tension": "unavailable",
+     "tension_uv": null,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000021.0,
@@ -832,14 +1126,14 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.592327497883232,
-     "mains_share": 0.010965870431570487
+     "spread_uv": 16.158627326343414,
+     "mains_share": 0.010471967643117518
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.612887428912735,
-     "mains_share": 0.009861299877632047
+     "spread_uv": 19.43444215375616,
+     "mains_share": 0.003548345594976836
     },
     "AF8": {
      "state": "none",
@@ -850,8 +1144,8 @@
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.942358578487624,
-     "mains_share": 0.005856991074363299
+     "spread_uv": 19.212896233186086,
+     "mains_share": 0.0013509264558363731
     }
    },
    "coverage": {
@@ -862,8 +1156,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.9043780523607445,
-   "movement": "still"
+   "tension_uv": 2.6851897152518633,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.6851897152518633,
+     "shape": "no",
+     "slope": 2.03677609305436
+    },
+    "AF8": {
+     "tension": "unavailable",
+     "tension_uv": null,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000022.0,
@@ -872,26 +1180,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.227504574687604,
-     "mains_share": 0.005139790236163246
+     "spread_uv": 15.59014649668047,
+     "mains_share": 0.0032784317970199115
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.206663361093653,
-     "mains_share": 0.00410734897578994
+     "spread_uv": 17.187211131396875,
+     "mains_share": 0.004327500979951367
     },
     "AF8": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.847203766448857,
-     "mains_share": 0.005060408516155537
+     "spread_uv": 23.617180010990793,
+     "mains_share": 0.0023023915142348678
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.300271224050594,
-     "mains_share": 0.013057088195722556
+     "spread_uv": 15.206988631702773,
+     "mains_share": 0.0034464243737109502
     }
    },
    "coverage": {
@@ -902,8 +1210,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.857464035317999,
-   "movement": "still"
+   "tension_uv": 4.479840308162097,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.450844766468636,
+     "shape": "no",
+     "slope": 1.8772582957284047
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.479840308162097,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000023.0,
@@ -912,26 +1234,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.49968795201387,
-     "mains_share": 0.0269380339819526
+     "spread_uv": 15.989620301418663,
+     "mains_share": 0.005216274482059945
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.66634740250476,
-     "mains_share": 0.006891255280672672
+     "spread_uv": 20.592071815965795,
+     "mains_share": 0.0024251881272929834
     },
     "AF8": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.221350240189288,
-     "mains_share": 0.010041695434304507
+     "spread_uv": 24.37916968714819,
+     "mains_share": 0.0005903249988020943
     },
     "TP10": {
      "state": "noisy",
      "reason": "loud",
-     "spread_uv": 140.07832951833598,
-     "mains_share": 0.06907791730517399
+     "spread_uv": 140.91433737486673,
+     "mains_share": 0.06754127738992545
     }
    },
    "coverage": {
@@ -943,8 +1265,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 5.16174674012867,
-   "movement": "still"
+   "tension_uv": 6.308693080349379,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.0963917339802114,
+     "shape": "no",
+     "slope": 1.771203571249261
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 6.308693080349379,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000024.0,
@@ -953,26 +1289,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.96904993506031,
-     "mains_share": 0.010351969717456912
+     "spread_uv": 18.09006546423305,
+     "mains_share": 0.0018180901674505253
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.255450473303814,
-     "mains_share": 0.0075511556875444905
+     "spread_uv": 18.02257688353711,
+     "mains_share": 0.0027871771987937476
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.839816006183522,
-     "mains_share": 0.01713934860264332
+     "spread_uv": 26.44040667096597,
+     "mains_share": 0.0010725107258848492
     },
     "TP10": {
      "state": "noisy",
      "reason": "loud",
-     "spread_uv": 152.37428534010394,
-     "mains_share": 0.11256267244281348
+     "spread_uv": 156.5945888181696,
+     "mains_share": 0.10937890766879128
     }
    },
    "coverage": {
@@ -983,8 +1319,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.770973959369107,
-   "movement": "still"
+   "tension_uv": 3.9903433361069873,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.1393950728227256,
+     "shape": "no",
+     "slope": 1.6721125838592799
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.9903433361069873,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000025.0,
@@ -993,26 +1343,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.408995052351674,
-     "mains_share": 0.006998565995627748
+     "spread_uv": 16.83526360680959,
+     "mains_share": 0.0020906610302093053
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.067192304661322,
-     "mains_share": 0.005864220248063371
+     "spread_uv": 15.411499499871045,
+     "mains_share": 0.005316899956030177
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.439430120769565,
-     "mains_share": 0.008819607162810352
+     "spread_uv": 25.01427330234123,
+     "mains_share": 0.0006480312217497696
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.160510729843434,
-     "mains_share": 0.008679037532055475
+     "spread_uv": 17.591675241948177,
+     "mains_share": 0.006174127292468452
     }
    },
    "coverage": {
@@ -1023,8 +1373,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.373623007838805,
-   "movement": "still"
+   "tension_uv": 4.290941609989604,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.1985637067651904,
+     "shape": "no",
+     "slope": 1.5483226308168812
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.290941609989604,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000026.0,
@@ -1039,20 +1403,20 @@
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.60329165642976,
-     "mains_share": 0.008944903284759567
+     "spread_uv": 18.392327937416983,
+     "mains_share": 0.0012984763243908423
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.918755756283595,
-     "mains_share": 0.004418979868127381
+     "spread_uv": 24.80312622954283,
+     "mains_share": 0.0008286410842559625
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.5810261424985,
-     "mains_share": 0.00753516008538179
+     "spread_uv": 17.22907736622758,
+     "mains_share": 0.0030330793028043803
     }
    },
    "coverage": {
@@ -1064,8 +1428,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.519207141259569,
-   "movement": "still"
+   "tension_uv": 6.526974827178788,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.304955915724072,
+     "shape": "no",
+     "slope": 1.6957521147093317
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 6.526974827178788,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000027.0,
@@ -1080,20 +1458,20 @@
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.222575810795217,
-     "mains_share": 0.0073187951957792265
+     "spread_uv": 15.980548682519167,
+     "mains_share": 0.00248278452800349
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.935546802744977,
-     "mains_share": 0.011858828575063405
+     "spread_uv": 22.81097606697855,
+     "mains_share": 0.001038723642871302
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.098209650831084,
-     "mains_share": 0.014984726713845707
+     "spread_uv": 16.907918576779462,
+     "mains_share": 0.002984486594003081
     }
    },
    "coverage": {
@@ -1104,8 +1482,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.4100218569096175,
-   "movement": "still"
+   "tension_uv": 3.684965202790931,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.0282198375347438,
+     "shape": "no",
+     "slope": 1.7718657426065902
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.684965202790931,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000028.0,
@@ -1114,26 +1506,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.111764682521315,
-     "mains_share": 0.015201258812787924
+     "spread_uv": 15.819499532413051,
+     "mains_share": 0.002639271103029257
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.232369636462934,
-     "mains_share": 0.006309419659134191
+     "spread_uv": 16.8882014180804,
+     "mains_share": 0.002612485745633912
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.710032665131312,
-     "mains_share": 0.01819749467168329
+     "spread_uv": 26.45178674145825,
+     "mains_share": 0.006416474889175164
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.139747608974407,
-     "mains_share": 0.00986147083800231
+     "spread_uv": 17.95564960004167,
+     "mains_share": 0.0028985556926150284
     }
    },
    "coverage": {
@@ -1144,8 +1536,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.9072326736421905,
-   "movement": "still"
+   "tension_uv": 5.376165155247576,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.88941672328552,
+     "shape": "no",
+     "slope": 1.6916006423258514
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 5.376165155247576,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000029.0,
@@ -1154,8 +1560,8 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.170097728026068,
-     "mains_share": 0.010377366037876872
+     "spread_uv": 16.82737836808608,
+     "mains_share": 0.0034484433924611745
     },
     "AF7": {
      "state": "none",
@@ -1166,14 +1572,14 @@
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.52708857060883,
-     "mains_share": 0.01920030789734564
+     "spread_uv": 24.119773241230448,
+     "mains_share": 0.00243366028567487
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.444966155847716,
-     "mains_share": 0.010799522694020543
+     "spread_uv": 19.047340308991554,
+     "mains_share": 0.0034799466726820254
     }
    },
    "coverage": {
@@ -1185,8 +1591,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.105470084590511,
-   "movement": "still"
+   "tension_uv": 4.543457195923761,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "unavailable",
+     "tension_uv": null,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.543457195923761,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000030.0,
@@ -1195,8 +1615,8 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.61666780705407,
-     "mains_share": 0.015620461843518915
+     "spread_uv": 19.73163527298325,
+     "mains_share": 0.00278294443063942
     },
     "AF7": {
      "state": "none",
@@ -1207,14 +1627,14 @@
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 16.93689222808772,
-     "mains_share": 0.00627270966032412
+     "spread_uv": 22.321464179700435,
+     "mains_share": 0.004303538716791339
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.326081045531936,
-     "mains_share": 0.011140657159904836
+     "spread_uv": 16.220007448392735,
+     "mains_share": 0.0036803343244812795
     }
    },
    "coverage": {
@@ -1225,8 +1645,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.727189736831152,
-   "movement": "still"
+   "tension_uv": 4.222566183246794,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "unavailable",
+     "tension_uv": null,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.222566183246794,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000031.0,
@@ -1235,26 +1669,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.321209779540553,
-     "mains_share": 0.008863727208726203
+     "spread_uv": 18.720778344209684,
+     "mains_share": 0.0025865908834743737
     },
     "AF7": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.192934220648695,
-     "mains_share": 0.008835984409835589
+     "spread_uv": 16.020802204199835,
+     "mains_share": 0.002247307071600012
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.03511498762153,
-     "mains_share": 0.010890730260776069
+     "spread_uv": 23.240327651310714,
+     "mains_share": 0.0019664433128957657
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.72844314602439,
-     "mains_share": 0.022638784810035038
+     "spread_uv": 20.627969123542858,
+     "mains_share": 0.0028117864681365613
     }
    },
    "coverage": {
@@ -1265,8 +1699,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 4.160420262286773,
-   "movement": "still"
+   "tension_uv": 6.14632867066777,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.0961320615262875,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 6.14632867066777,
+     "shape": "yes",
+     "slope": -1.2552935321656506
+    }
+   }
   },
   {
    "start": 1800000032.0,
@@ -1275,26 +1723,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.517049889699603,
-     "mains_share": 0.024130012084571408
+     "spread_uv": 18.94930035920135,
+     "mains_share": 0.0013075225499570666
     },
     "AF7": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 27.793792615151556,
-     "mains_share": 0.0013719738892505142
+     "spread_uv": 32.70550216347134,
+     "mains_share": 0.0005076905999471191
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 31.740572605166367,
-     "mains_share": 0.0015792633255583852
+     "spread_uv": 31.509765986551002,
+     "mains_share": 0.00036607589576599485
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.66168837722889,
-     "mains_share": 0.018828588719773703
+     "spread_uv": 19.255604655415073,
+     "mains_share": 0.0028201270517312386
     }
    },
    "coverage": {
@@ -1305,8 +1753,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 3.898131649889865,
-   "movement": "still"
+   "tension_uv": 3.94508241463695,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.262103738859992,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.94508241463695,
+     "shape": "yes",
+     "slope": -1.1692000933299702
+    }
+   }
   },
   {
    "start": 1800000033.0,
@@ -1315,26 +1777,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.969864274320972,
-     "mains_share": 0.009578133463971484
+     "spread_uv": 20.35039605400939,
+     "mains_share": 0.0009279641735021585
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 28.821898150138814,
-     "mains_share": 0.0038773041875385128
+     "spread_uv": 24.06620715796273,
+     "mains_share": 0.0011343070025468134
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 31.60434388626804,
-     "mains_share": 0.0015215953802042795
+     "spread_uv": 33.43719340128469,
+     "mains_share": 0.0004508217147040402
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.763168180978884,
-     "mains_share": 0.010640249240866284
+     "spread_uv": 18.886057484301983,
+     "mains_share": 0.00566598833055223
     }
    },
    "coverage": {
@@ -1343,8 +1805,22 @@
    },
    "eye": "yes",
    "tension": "no",
-   "tension_uv": 4.447663950296853,
-   "movement": "still"
+   "tension_uv": 3.95328793089639,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.3274540002997846,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.95328793089639,
+     "shape": "yes",
+     "slope": -1.2057238610378176
+    }
+   }
   },
   {
    "start": 1800000034.0,
@@ -1353,26 +1829,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.992800633337385,
-     "mains_share": 0.00882363509296542
+     "spread_uv": 19.440936507026485,
+     "mains_share": 0.0012160152823133573
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 21.711927815865184,
-     "mains_share": 0.007442497041169667
+     "spread_uv": 18.453736067631294,
+     "mains_share": 0.0014752534591125745
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.110996146108487,
-     "mains_share": 0.007776759183753848
+     "spread_uv": 19.98505291091082,
+     "mains_share": 0.0008893700563909349
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.30090711289899,
-     "mains_share": 0.017743731285301496
+     "spread_uv": 19.257860359885175,
+     "mains_share": 0.000988112539646523
     }
    },
    "coverage": {
@@ -1381,8 +1857,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.591876623967275,
-   "movement": "still"
+   "tension_uv": 7.207507573670891,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.598545876911037,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 7.207507573670891,
+     "shape": "yes",
+     "slope": -1.3830631722261177
+    }
+   }
   },
   {
    "start": 1800000035.0,
@@ -1391,26 +1881,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.22686057821643,
-     "mains_share": 0.010231554746239909
+     "spread_uv": 22.451082312348728,
+     "mains_share": 0.0011642426589311868
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.019211713436544,
-     "mains_share": 0.009953141193830178
+     "spread_uv": 19.708564368538944,
+     "mains_share": 0.002859928509991877
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.86895458709154,
-     "mains_share": 0.012027525851852442
+     "spread_uv": 22.838908932553814,
+     "mains_share": 0.001814179335268228
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.228504378690808,
-     "mains_share": 0.0023903531103980848
+     "spread_uv": 18.210506831742023,
+     "mains_share": 0.0013621115716699055
     }
    },
    "coverage": {
@@ -1419,8 +1909,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.92125073254401,
-   "movement": "still"
+   "tension_uv": 3.386135446294665,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.016798694745276,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.386135446294665,
+     "shape": "yes",
+     "slope": -1.2433470657112424
+    }
+   }
   },
   {
    "start": 1800000036.0,
@@ -1434,26 +1938,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.146433390678855,
-     "mains_share": 0.02002258126451833
+     "spread_uv": 19.59313931810264,
+     "mains_share": 0.0036319729467903486
     },
     "AF7": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 19.25463341847842,
-     "mains_share": 0.01128716171900481
+     "spread_uv": 20.379353275063057,
+     "mains_share": 0.004649332819682459
     },
     "AF8": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 17.76993079035881,
-     "mains_share": 0.022904750065280324
+     "spread_uv": 23.40549892870105,
+     "mains_share": 0.0016168434603506493
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.731905735686066,
-     "mains_share": 0.01220505743072472
+     "spread_uv": 14.669453045477574,
+     "mains_share": 0.002459204122551137
     }
    },
    "coverage": {
@@ -1467,8 +1971,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.135178557620034,
-   "movement": "still"
+   "tension_uv": 3.530010851786936,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.3005190305007774,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.530010851786936,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000038.5,
@@ -1477,26 +1995,26 @@
     "TP9": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.290410487656487,
-     "mains_share": 0.01182840907372754
+     "spread_uv": 18.10102505586147,
+     "mains_share": 0.0032447126071308363
     },
     "AF7": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.298178804387145,
-     "mains_share": 0.004111020011503531
+     "spread_uv": 16.534256465250884,
+     "mains_share": 0.004241935715351692
     },
     "AF8": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 20.087185401179074,
-     "mains_share": 0.014282994112745428
+     "spread_uv": 21.784517447099947,
+     "mains_share": 0.0018146506570594137
     },
     "TP10": {
      "state": "settling",
      "reason": null,
-     "spread_uv": 18.932720061131203,
-     "mains_share": 0.005525612425587977
+     "spread_uv": 18.94416754143948,
+     "mains_share": 0.004233857182157382
     }
    },
    "coverage": {
@@ -1510,8 +2028,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.88205600450196,
-   "movement": "still"
+   "tension_uv": 4.122863503908883,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.4282128528598745,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.122863503908883,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000039.5,
@@ -1520,26 +2052,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.3814089310229,
-     "mains_share": 0.01598203261718189
+     "spread_uv": 16.259282732388975,
+     "mains_share": 0.002816277713855239
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.69869974631318,
-     "mains_share": 0.013350062005063999
+     "spread_uv": 19.11732781785822,
+     "mains_share": 0.0012108473881213022
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.933502779752423,
-     "mains_share": 0.008564640628643322
+     "spread_uv": 21.662944928219215,
+     "mains_share": 0.00102148519195453
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.63907209350366,
-     "mains_share": 0.008782022090009941
+     "spread_uv": 16.668801738661045,
+     "mains_share": 0.0012877350679025297
     }
    },
    "coverage": {
@@ -1548,8 +2080,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.35862331646141,
-   "movement": "still"
+   "tension_uv": 6.869492405608537,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.576828636070902,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 6.869492405608537,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000040.5,
@@ -1558,26 +2104,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.558398064204788,
-     "mains_share": 0.0056098174229604995
+     "spread_uv": 16.853545986225186,
+     "mains_share": 0.001581781020148602
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.320792621279704,
-     "mains_share": 0.007140921627647227
+     "spread_uv": 17.51818119454106,
+     "mains_share": 0.0017994017250508863
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.917743017223092,
-     "mains_share": 0.005390677436607201
+     "spread_uv": 23.501140853265436,
+     "mains_share": 0.0011257150664439573
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.83823885824386,
-     "mains_share": 0.010338397732521688
+     "spread_uv": 14.17552131023461,
+     "mains_share": 0.0026890384968050194
     }
    },
    "coverage": {
@@ -1586,8 +2132,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.714309823932787,
-   "movement": "still"
+   "tension_uv": 3.4004700416558475,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 1.8059661643497968,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 3.4004700416558475,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000041.5,
@@ -1596,26 +2156,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.14076907700255,
-     "mains_share": 0.009559351873003375
+     "spread_uv": 16.633620758729435,
+     "mains_share": 0.002027942850647538
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.30170413662592,
-     "mains_share": 0.004145831347015318
+     "spread_uv": 15.254022761015563,
+     "mains_share": 0.004266950671749384
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.960175915701633,
-     "mains_share": 0.010543239555137883
+     "spread_uv": 24.53525411813272,
+     "mains_share": 0.0031906498123852964
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.291243709946112,
-     "mains_share": 0.009930738834255052
+     "spread_uv": 16.26752481755809,
+     "mains_share": 0.002359386641465308
     }
    },
    "coverage": {
@@ -1624,8 +2184,22 @@
    },
    "eye": "unavailable",
    "tension": "no",
-   "tension_uv": 4.0869200550779325,
-   "movement": "still"
+   "tension_uv": 5.275366853079334,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.320119663314291,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 5.275366853079334,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000042.5,
@@ -1634,26 +2208,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.76985548415775,
-     "mains_share": 0.009526685205591853
+     "spread_uv": 13.766575317932014,
+     "mains_share": 0.007067994287989044
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.717350157333897,
-     "mains_share": 0.017769804296455357
+     "spread_uv": 19.36300774096967,
+     "mains_share": 0.0019935042694341656
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.53387032083306,
-     "mains_share": 0.0021395336226561266
+     "spread_uv": 24.700179645843832,
+     "mains_share": 0.0010738489650597323
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.99801070313503,
-     "mains_share": 0.006640632196776697
+     "spread_uv": 14.784330700851957,
+     "mains_share": 0.0022942672465457226
     }
    },
    "coverage": {
@@ -1662,8 +2236,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.057647197521168,
-   "movement": "still"
+   "tension_uv": 4.605531938235205,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.4244218191621605,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.605531938235205,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000043.5,
@@ -1672,26 +2260,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 17.596690026393645,
-     "mains_share": 0.006012876062776536
+     "spread_uv": 15.929013993266574,
+     "mains_share": 0.001576716281894422
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.941000126422765,
-     "mains_share": 0.006560618080834878
+     "spread_uv": 14.677869198635277,
+     "mains_share": 0.0015988686831000878
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.45209580993582,
-     "mains_share": 0.01726342934181971
+     "spread_uv": 23.870992693515753,
+     "mains_share": 0.0026138582789721684
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.99952939660247,
-     "mains_share": 0.018215826372588242
+     "spread_uv": 13.246569950190874,
+     "mains_share": 0.0034867491939441007
     }
    },
    "coverage": {
@@ -1700,8 +2288,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.393382208646404,
-   "movement": "still"
+   "tension_uv": 4.106858459156792,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.032229551867562,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.106858459156792,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000044.5,
@@ -1710,26 +2312,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.45868967100051,
-     "mains_share": 0.003960068907788446
+     "spread_uv": 13.299192024266906,
+     "mains_share": 0.003071684532697577
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.12933717219174,
-     "mains_share": 0.009686408966951112
+     "spread_uv": 15.095682894531802,
+     "mains_share": 0.0032508716057898243
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.227088914067494,
-     "mains_share": 0.008620413554527043
+     "spread_uv": 24.076699606008102,
+     "mains_share": 0.0035481425292037206
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.412403290151243,
-     "mains_share": 0.007181244624892843
+     "spread_uv": 17.80820619714235,
+     "mains_share": 0.004956283625118474
     }
    },
    "coverage": {
@@ -1738,8 +2340,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.585897336795004,
-   "movement": "still"
+   "tension_uv": 5.971495518954562,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 1.9036012215035345,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 5.971495518954562,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000045.5,
@@ -1748,26 +2364,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.191881132477832,
-     "mains_share": 0.004398844452325121
+     "spread_uv": 15.77616351185964,
+     "mains_share": 0.008999036952126303
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.897442682335896,
-     "mains_share": 0.01768613521877002
+     "spread_uv": 18.338300941948518,
+     "mains_share": 0.004638295284934504
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.651121040801375,
-     "mains_share": 0.0069086061099115715
+     "spread_uv": 23.716086853262254,
+     "mains_share": 0.0004087079523237372
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 19.65786351346357,
-     "mains_share": 0.004633655691726018
+     "spread_uv": 14.049364930912466,
+     "mains_share": 0.001867188711733286
     }
    },
    "coverage": {
@@ -1776,8 +2392,22 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.677744084018888,
-   "movement": "still"
+   "tension_uv": 4.165654360679987,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.17964968815215,
+     "shape": "unavailable",
+     "slope": null
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.165654360679987,
+     "shape": "unavailable",
+     "slope": null
+    }
+   }
   },
   {
    "start": 1800000046.5,
@@ -1786,26 +2416,26 @@
     "TP9": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.42004667588945,
-     "mains_share": 0.005763582439287707
+     "spread_uv": 13.502281937306096,
+     "mains_share": 0.004284202743662295
     },
     "AF7": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.477503579798977,
-     "mains_share": 0.004192471925065876
+     "spread_uv": 16.481659727361205,
+     "mains_share": 0.006205569250599334
     },
     "AF8": {
      "state": "good",
      "reason": null,
-     "spread_uv": 18.309738868958533,
-     "mains_share": 0.002944511076929005
+     "spread_uv": 23.912124519049797,
+     "mains_share": 0.0010402223527480594
     },
     "TP10": {
      "state": "good",
      "reason": null,
-     "spread_uv": 20.722452807595094,
-     "mains_share": 0.011184658182896946
+     "spread_uv": 18.10642268381986,
+     "mains_share": 0.005982590372481905
     }
    },
    "coverage": {
@@ -1814,34 +2444,48 @@
    },
    "eye": "no",
    "tension": "no",
-   "tension_uv": 4.871840800290675,
-   "movement": "still"
+   "tension_uv": 4.158633096732249,
+   "movement": "still",
+   "muscle": {
+    "AF7": {
+     "tension": "no",
+     "tension_uv": 2.239192394311056,
+     "shape": "no",
+     "slope": 1.9108545327161213
+    },
+    "AF8": {
+     "tension": "no",
+     "tension_uv": 4.158633096732249,
+     "shape": "yes",
+     "slope": -0.8036018887256842
+    }
+   }
   }
  ],
  "blinks": [
   {
-   "t": 1800000008.0585938,
-   "duration_s": 0.53125
+   "t": 1800000008.0625,
+   "duration_s": 0.4765625
   },
   {
-   "t": 1800000009.0507812,
-   "duration_s": 0.52734375
+   "t": 1800000009.0820312,
+   "duration_s": 0.4375
   },
   {
-   "t": 1800000010.0507812,
-   "duration_s": 0.52734375
+   "t": 1800000010.0742188,
+   "duration_s": 0.45703125
   },
   {
-   "t": 1800000011.0546875,
-   "duration_s": 0.5
+   "t": 1800000011.0820312,
+   "duration_s": 0.42578125
   },
   {
-   "t": 1800000032.0625,
-   "duration_s": 0.48046875
+   "t": 1800000032.0898438,
+   "duration_s": 0.4296875
   },
   {
-   "t": 1800000033.0625,
-   "duration_s": 0.484375
+   "t": 1800000033.0859375,
+   "duration_s": 0.1953125
   }
  ],
  "tension_spans": [

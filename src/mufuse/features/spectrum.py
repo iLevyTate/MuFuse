@@ -1,7 +1,9 @@
 """The forehead spectrum of clean seconds: its aperiodic line, alpha peak and band shares.
 
 The exponent is our own censored regression (003 decision 3): a straight line through log10 power
-against log10 frequency, the alpha range left out, so a peak cannot bend it.
+against log10 frequency, the alpha range left out, so a peak cannot bend it. Since features v6
+(039) it is fitted over 2-33 Hz, leaving out 33-40 Hz where the forehead holds mostly muscle, and a
+fit counts only when the line fits (r² ≥ 0.8) and falls (exponent > 0.3; Kałamała et al. 2025).
 """
 
 from __future__ import annotations
@@ -55,7 +57,7 @@ def _within(freqs: FloatArray, band: tuple[float, float]) -> np.ndarray:
 
 
 def fit_aperiodic(freqs: FloatArray, psd: FloatArray, p: Params = PARAMS) -> AperiodicFit | None:
-    """The line through 2-40 Hz without 7-14 Hz; None when there is nothing to fit."""
+    """The line through 2-33 Hz without 7-14 Hz; None when there is nothing to fit."""
     use = _within(freqs, p.fit_hz) & ~_within(freqs, p.alpha_hz) & (psd > 0)
     if use.sum() < 3:
         return None
@@ -67,35 +69,57 @@ def fit_aperiodic(freqs: FloatArray, psd: FloatArray, p: Params = PARAMS) -> Ape
     return AperiodicFit(exponent=float(-slope), offset=float(offset), r2=r2)
 
 
+def usable(fit: AperiodicFit, p: Params = PARAMS) -> bool:
+    """Whether a fit may be shown: the line fits its points and falls as EEG's does (039)."""
+    return fit.r2 >= p.fit_min_r2 and fit.exponent > p.fit_min_exponent
+
+
 def alpha_peak(
     freqs: FloatArray, psd: FloatArray, fit: AperiodicFit, p: Params = PARAMS
 ) -> AlphaPeak | None:
-    """The highest point above the line within 7-14 Hz, if it stands high enough."""
-    look = _within(freqs, p.alpha_hz) & (psd > 0)
-    if not look.any():
+    """The highest local maximum above the line within 7-14 Hz, if it stands high enough.
+
+    039: a maximum needs both neighbours lower, so a band edge, where a misfitting line leaves
+    its largest residual, is never one; it is refined by a parabola through it and its neighbours
+    (Corcoran et al. 2018), since 0.5 Hz bins are about the size of real changes.
+    """
+    look = np.flatnonzero(_within(freqs, p.alpha_hz) & (psd > 0))
+    if look.size < 3:
         return None
     above = np.log10(psd[look]) - fit.at(freqs[look])
-    i = int(np.argmax(above))
+    inner = [k for k in range(1, look.size - 1) if above[k - 1] < above[k] > above[k + 1]]
+    if not inner:
+        return None
+    i = max(inner, key=lambda k: float(above[k]))
     if above[i] < p.peak_min_log10:
         return None
-    return AlphaPeak(hz=float(freqs[look][i]), height=float(above[i]))
+    a, b, c = float(above[i - 1]), float(above[i]), float(above[i + 1])
+    bend = a - 2 * b + c  # negative at a maximum
+    shift = 0.5 * (a - c) / bend if bend != 0 else 0.0
+    step = float(freqs[look[i + 1]] - freqs[look[i]])
+    return AlphaPeak(hz=float(freqs[look[i]]) + shift * step, height=b - 0.25 * (a - c) * shift)
 
 
 def band_shares(freqs: FloatArray, psd: FloatArray, p: Params = PARAMS) -> BandShares:
-    """Each band's power as a share of the 2-40 Hz power. Delta, theta, alpha and beta are
-    half-open and gamma is closed at 40 Hz, so the five add up to the whole (015)."""
-    total = float(psd[_within(freqs, p.fit_hz)].sum())
+    """Theta, alpha and beta as shares of the 4-30 Hz power, so they add up to 1 (039: eye
+    activity below 4 Hz and muscle above 30 Hz no longer move them). Delta and gamma, mostly eyes
+    and muscle at the forehead, stay shares of the 2-40 Hz power (015). Bands are half-open, but
+    gamma is closed at 40 Hz."""
 
-    def share(band: tuple[float, float]) -> float:
-        # Half-open bands, so neighbours do not count their shared edge twice.
-        inside = (freqs >= band[0]) & (freqs < band[1])
-        return float(psd[inside].sum()) / total if total > 0 else 0.0
+    def power(lo: float, hi: float, *, closed: bool = False) -> float:
+        inside = (freqs >= lo) & ((freqs <= hi) if closed else (freqs < hi))
+        return float(psd[inside].sum())
 
-    gamma = (freqs >= p.gamma_hz[0]) & (freqs <= p.gamma_hz[1])
+    rhythms = power(*p.share_hz)
+    wide = power(*p.wide_hz, closed=True)
+
+    def share(band: tuple[float, float], total: float, *, closed: bool = False) -> float:
+        return power(*band, closed=closed) / total if total > 0 else 0.0
+
     return BandShares(
-        theta=share(p.theta_hz),
-        alpha=share(p.alpha_band_hz),
-        beta=share(p.beta_hz),
-        delta=share(p.delta_hz),
-        gamma=float(psd[gamma].sum()) / total if total > 0 else 0.0,
+        theta=share(p.theta_hz, rhythms),
+        alpha=share(p.alpha_band_hz, rhythms),
+        beta=share(p.beta_hz, rhythms),
+        delta=share(p.delta_hz, wide),
+        gamma=share(p.gamma_hz, wide, closed=True),
     )

@@ -10,7 +10,7 @@ sources:
 - Muthukumaraswamy SD (2013). High-frequency brain activity and muscle artifacts in MEG/EEG: a review and recommendations. Frontiers in Human Neuroscience 7:138.
 ---
 Beta is the part of the signal that rises and falls 13 to 30 times a second. Beta share is how
-much of the 2 to 40 Hz signal sits there.
+much of the 4 to 30 Hz signal sits there.
 
 At the forehead, beta mixes brain rhythm with the small muscles of the brow and jaw, which are
 right under the sensors. A change in beta share is often the face moving, so look at the raw

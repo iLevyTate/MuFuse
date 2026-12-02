@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from mufuse.features.engine import FeatureFrame
-from mufuse.observe.observations import ObservationDetector, ObservationEvent
+from mufuse.observe.observations import NAMES, ObservationDetector, ObservationEvent
 
 
 def _frame(t: float, **z: float | None) -> FeatureFrame:
@@ -20,6 +20,12 @@ def _feed(
     for i, z in enumerate(zs):
         found += d.add(_frame(float(i), **{series: z}))
     return found
+
+
+def test_rmssd_never_starts_an_observation() -> None:
+    # 039: pulse variability from the forehead light reads high; it is compared with nothing
+    assert _feed(ObservationDetector(), [0.0] * 20 + [5.0] * 30, series="rmssd_ms") == []
+    assert "rmssd_ms" not in NAMES
 
 
 def test_a_short_spike_is_not_an_observation() -> None:

@@ -23,7 +23,6 @@ USUAL_SERIES = (
     "beta_share",
     "hr_bpm",
     "blinks_per_min",
-    "rmssd_ms",
     "ears_theta_share",  # 018: from the seconds the ears read clean
     "ears_alpha_share",
     "ears_beta_share",

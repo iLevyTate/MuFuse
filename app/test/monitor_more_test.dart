@@ -90,7 +90,8 @@ void main() {
       await tester.tap(find.text('What else could explain it ›'));
       await tester.pump();
       expect(find.byKey(const Key('no-difference')), findsOneWidget);
-      expect(find.textContaining('Feeling drowsy also raises alpha'), findsWidgets);
+      expect(find.textContaining('Alpha can also rise when the eyes grow heavy'), findsWidgets);
+      expect(find.textContaining('drowsy'), findsNothing); // audit section 12: no state of the person
       await tester.tap(find.byKey(const Key('try-done')));
       await tester.pump();
       expect(find.byKey(const Key('step-predict')), findsOneWidget);

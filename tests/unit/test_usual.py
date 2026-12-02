@@ -4,7 +4,9 @@ import pytest
 from mufuse.features.engine import FeatureFrame
 from mufuse.features.usual import (
     KEEP,
+    MINUTE_SERIES,
     NEEDED,
+    USUAL_SERIES,
     Minute,
     MinuteFolder,
     progress,
@@ -18,6 +20,12 @@ T0 = 1_700_000_040.0  # a minute boundary
 
 def _frame(t: float, **values: float | None) -> FeatureFrame:
     return FeatureFrame(t=t, values=values, z={})
+
+
+def test_rmssd_has_no_usual_range_but_its_minutes_are_kept() -> None:
+    # 039: from the forehead light it reads about 2.3 times the ECG value, so no comparison
+    assert "rmssd_ms" not in USUAL_SERIES
+    assert "rmssd_ms" in MINUTE_SERIES
 
 
 def test_a_minute_comes_out_when_the_next_one_begins() -> None:

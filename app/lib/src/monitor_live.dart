@@ -17,7 +17,12 @@ import 'notes.dart';
 import 'theme.dart';
 
 const bandHz = {'delta': '2–4 Hz', 'theta': '4–8 Hz', 'alpha': '8–13 Hz', 'beta': '13–30 Hz', 'gamma': '30–40 Hz'};
-const faintBandWords = {'delta': 'mostly eye movement here', 'gamma': 'mostly muscle here'};
+const faintBandWords = {'delta': 'of 2–40 Hz · mostly eyes here', 'gamma': 'of 2–40 Hz · mostly muscle'};
+
+/// What the shares are of (039): theta, alpha and beta of the 4–30 Hz signal, so the eyes below
+/// 4 Hz and muscle above 30 Hz do not move them; delta and gamma (faded, their words say so) of
+/// 2–40 Hz.
+const sharesOf = 'of 4–30 Hz';
 
 /// What the rhythm lines need before they are worth drawing (ux pass G5).
 const fewSecondsText = 'Lines appear after a few seconds of reading.';
@@ -261,7 +266,15 @@ class _RhythmsNowCardState extends State<RhythmsNowCard> {
         Row(children: [
           const Cap('Brain rhythms · last 10 s'),
           const SizedBox(width: 10),
-          Expanded(child: note(state.usual != null ? 'shaded = your usual' : state.progress.learning)),
+          Expanded(
+            child: Text(
+              '$sharesOf · ${state.usual != null ? 'shaded = your usual' : state.progress.learning}',
+              key: const Key('shares-of'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: minSans, color: caption),
+            ),
+          ),
           const SizedBox(width: 10),
           SensorsSwitch(key: const Key('rhythms-sensors'), ears: _ears, onChanged: (e) => setState(() => _ears = e)),
         ]),
@@ -351,7 +364,7 @@ class UsualTrack extends StatelessWidget {
   final Color colour;
   final bool glow;
 
-  static const top = .5; // the track runs from 0 to 50%
+  static const top = .8; // the track runs from 0 to 80% (039: theta alone often holds half of 4–30 Hz)
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -459,8 +472,8 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
         const SizedBox(height: 8),
         Text(
           s.usual?['alpha_share'] != null
-              ? "Each line is one rhythm's share of the forehead signal. Shaded: your usual alpha. Hatched: no reading."
-              : "Each line is one rhythm's share of the forehead signal. Hatched: no reading.",
+              ? "Each line is one rhythm's share of the forehead's 4–30 Hz signal (delta and gamma: of 2–40 Hz). Shaded: your usual alpha. Hatched: no reading."
+              : "Each line is one rhythm's share of the forehead's 4–30 Hz signal (delta and gamma: of 2–40 Hz). Hatched: no reading.",
           maxLines: 2,
           style: smallCaption,
         ),
@@ -674,7 +687,11 @@ class _RhythmLinesCardState extends State<RhythmLinesCard> {
   }
 }
 
-/// "Heart": the rate, the pulse trace, the beat-to-beat swing (Experimental, its note's tier).
+/// What the beat-to-beat swing needs said beside it (039, `beat-to-beat` note).
+const swingCaveat = 'reads high from the forehead light; not compared';
+
+/// "Heart": the rate, the pulse trace, the beat-to-beat swing (Experimental, its note's tier; 039:
+/// it reads about 2.3 times an ECG's value, so it says so and is compared with nothing).
 class HeartCard extends StatelessWidget {
   const HeartCard({super.key, required this.state});
   final MonitorState state;
@@ -688,8 +705,6 @@ class HeartCard extends StatelessWidget {
     final heartWord = bpm == null
         ? 'not enough beats yet'
         : (state.usual == null ? 'learning your usual' : rangePhrase(last?.words['hr_bpm']));
-    // decision 17's words only once the usual range exists (ux pass S3)
-    final swingWord = state.usual == null ? '' : rangePhrase(last?.words['rmssd_ms']);
     return MCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const CardHead('Heart · last 8 s', trailing: Tier('Well established', kind: TierKind.well)),
@@ -710,10 +725,7 @@ class HeartCard extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text(
-                [
-                  rmssd == null ? 'Beat-to-beat swing: no reading yet' : 'Beat-to-beat swing ${rmssd.round()} ms',
-                  if (rmssd != null && swingWord.isNotEmpty) swingWord,
-                ].join('\n'),
+                rmssd == null ? 'Beat-to-beat swing: no reading yet' : 'Beat-to-beat swing ${rmssd.round()} ms\n$swingCaveat',
                 key: const Key('swing'),
                 maxLines: 2,
                 style: smallCaption,

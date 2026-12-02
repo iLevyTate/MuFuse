@@ -90,11 +90,11 @@ const _place = {'AF7': 'left forehead', 'AF8': 'right forehead', 'TP9': 'behind 
 /// The groups, in the order All data shows them.
 final measureGroups = <MeasureGroup>[
   const MeasureGroup('Brain · forehead', 'FOREHEAD', [
-    Measure('delta_share', 'Delta share', shape: Shape.share, band: 'delta', note: 'mostly eye movement here'),
-    Measure('theta_share', 'Theta share', shape: Shape.share, band: 'theta'),
-    Measure('alpha_share', 'Alpha share', shape: Shape.share, band: 'alpha'),
-    Measure('beta_share', 'Beta share', shape: Shape.share, band: 'beta'),
-    Measure('gamma_share', 'Gamma share', shape: Shape.share, band: 'gamma', note: 'mostly muscle here'),
+    Measure('delta_share', 'Delta share', shape: Shape.share, band: 'delta', note: 'of 2–40 Hz; mostly eyes here'),
+    Measure('theta_share', 'Theta share', shape: Shape.share, band: 'theta', note: 'of 4–30 Hz'),
+    Measure('alpha_share', 'Alpha share', shape: Shape.share, band: 'alpha', note: 'of 4–30 Hz'),
+    Measure('beta_share', 'Beta share', shape: Shape.share, band: 'beta', note: 'of 4–30 Hz'),
+    Measure('gamma_share', 'Gamma share', shape: Shape.share, band: 'gamma', note: 'of 2–40 Hz; mostly muscle here'),
     Measure('exponent', '1/f slope', minSpan: .3),
     Measure('alpha_hz', 'Alpha peak', unit: 'Hz', digits: 1, minSpan: 2),
     Measure('alpha_height', 'Alpha peak height', note: 'above the slope, log10', minSpan: .3),
@@ -111,7 +111,7 @@ final measureGroups = <MeasureGroup>[
     MeasureGroup('$s · ${_place[s]}', s, _sensorMeasures(s.toLowerCase()), sensor: s, ears: s.startsWith('TP')),
   const MeasureGroup('Heart', 'HEART', [
     Measure('hr_bpm', 'Heart rate', unit: 'bpm', digits: 0, minSpan: 10),
-    Measure('rmssd_ms', 'Beat-to-beat swing', unit: 'ms', digits: 0, experimental: true, minSpan: 20),
+    Measure('rmssd_ms', 'Beat-to-beat swing', unit: 'ms', digits: 0, experimental: true, minSpan: 20, note: 'reads about 2.3x an ECG'),
   ]),
   const MeasureGroup('Eyes and muscle', 'EYES', [
     Measure('blinks_per_min', 'Blinks', unit: '/min', digits: 0, minSpan: 10),

@@ -94,8 +94,10 @@ void main() {
     await pumpMonitor(tester, replayedState());
     expect(tester.widget<Text>(find.byKey(const Key('word-TP9'))).data, 'reading'); // TP9 clean and counted (018)
     expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'settling'); // TP10 is settling
-    expect(find.text('mostly eye movement here'), findsOneWidget);
-    expect(find.text('mostly muscle here'), findsOneWidget);
+    expect(find.text('of 2–40 Hz · mostly eyes here'), findsOneWidget);
+    expect(find.text('of 2–40 Hz · mostly muscle'), findsOneWidget);
+    // 039: the card says what the shares are of
+    expect(tester.widget<Text>(find.byKey(const Key('shares-of'))).data, startsWith('of 4–30 Hz · '));
     expect(find.textContaining('2–4 Hz', findRichText: true), findsOneWidget);
     expect(find.textContaining('30–40 Hz', findRichText: true), findsOneWidget);
     expect(find.byKey(const Key('usual-band')), findsNWidgets(3)); // theta, alpha, beta only
@@ -126,7 +128,7 @@ void main() {
 
   testWidgets('while the usual range is learnt, the window says so and compares nothing', (tester) async {
     await pumpMonitor(tester, replayedState(usual: false, sessions: 2));
-    expect(find.text('Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
+    expect(find.text('of 4–30 Hz · Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
     expect(find.byKey(const Key('usual-band')), findsNothing);
     expect(find.text('above usual'), findsNothing);
     expect(find.text('learning your usual'), findsNWidgets(3));

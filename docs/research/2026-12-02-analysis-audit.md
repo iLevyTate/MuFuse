@@ -97,6 +97,14 @@ The owner's labelled sittings must keep their passes (`scripts/hw_acceptance.py 
 the 2026-11-27 sittings). On HEROIC, check that fewer eyes-closed seconds are lost than are gained
 in exponent reliability (section 3).
 
+**Done in 039** (quality rules v3, `specs/039-analysis-v3/README.md`). Each forehead sensor has its
+own tension mark, and a shape mark: the 15-30 Hz local exponent of the median spectrum of its last
+60 stretches must be above 0.3. The history was fixed on HEROIC sessions 21-65 (the pre-written
+rule missed; 60 was taken, false marks 5.2%, catch 80%). The table above under v2 → v3, sensor-
+sessions with ≥ 10 clean pairs: owner 17 of 44 → **0 of 26**; Ravi 2 of 6 → **0 of 6**; HEROIC
+1-20 12 of 38 → **1 of 38**. The relative muscle limit was not added (the clench detector already
+reads the wearer's own minute).
+
 ## 2. Heart rate and RMSSD from forehead PPG (RMSSD P1)
 
 **What the code does.** `features/pulse.py`:
@@ -141,6 +149,12 @@ about 25 ms per beat, not the heart.
 **Validation.** Turn the scratch comparison into `scripts/datasets/pulse_check.py` (Ravi ECG
 pairs). WildPPG (forehead PPG and ECG, non-commercial, local only) adds people. Do H-003 with a
 chest strap.
+
+**Done in 039.** RMSSD left the z-scores, the usual range, observations and the strip's card; it
+stays a number on the Heart card saying it reads high. `scripts/datasets/pulse_check.py` (a
+5-20 Hz R-peak detector on the ECG): heart rate 9 of 9 within ±3 bpm (mean −0.2, worst 0.6);
+RMSSD 34-50 ms against 16-20 ms on all 9 windows (the 107 ms window was a detection fault), bias
++23.5 ms, ratio **2.27**. The middle-amplitude fiducial was not tried.
 
 ## 3. Aperiodic exponent (P1)
 
@@ -190,6 +204,13 @@ are no impossible values.
 the exponent for 2-40 vs 3-30 vs 2-33 Hz and for 8 / 30 / 60 s windows. Pick the most reliable
 combination. Add the share of exponents ≤ 0.3 as a regression check.
 
+**Done in 039.** Odd/even reliability on HEROIC (92 sensor-sessions, ≥ 120 s clean): 60 s beat
+30 and 8 s for every range; 2-40 Hz 0.82, 2-33 Hz 0.81, 3-30 Hz 0.78 at 60 s. 3-30 Hz was the
+least reliable at every length, so features v6 fit **2-33 Hz** (Kałamała's range) over a sensor's
+newest **60 clean pairs**, and a slope counts only with r² ≥ 0.8 and > 0.3, per sensor before
+averaging. The gate refuses 2% of 60 s estimates on HEROIC. The owner's recordings gave only 3
+units with 120 s of clean data under rules v3.
+
 ## 4. Band shares (P2)
 
 **What the code does.** `spectrum.py:134-151`: δ 2-4, θ 4-8, α 8-13, β 13-30, γ 30-40 Hz, each
@@ -216,6 +237,12 @@ repository's own rhythm check found forehead alpha barely moves when the eyes cl
 split-half reliability for three alpha measures: share of 2-40, share of 4-30, and alpha above the
 line. Adopt the measure that wins on both. Decide the rule before running.
 
+**Done in 039.** Theta, alpha and beta are shares of 4-30 Hz; delta and gamma stay shares of
+2-40 Hz, and the app says which. On 51 HEROIC sessions: eyes-closed effect d_z −0.05 (share of
+2-40), 0.22 (share of 4-30), 0.37 (above the line); reliability 0.59, 0.48, 0.56. The 4-30 share
+failed the pre-written reliability rule (0.11 below, 0.05 allowed) and was adopted on the owner's
+instruction; alpha above the line wins on both and is the candidate for the compared measure.
+
 ## 5. Alpha peak frequency (P2)
 
 **What the code does.** `spectrum.py:120-131` takes the argmax of the residual in 7-14 Hz at
@@ -240,6 +267,10 @@ spectra.
 
 **Validation.** On HEROIC eyes-closed blocks, compare the share of peaks found at the edge (should
 be about 0) and the session-to-session stability within each person.
+
+**Done in 039.** The peak must be a local maximum off the edge bins, refined by a parabola, from
+the same 60 clean pairs as the slope. Peaks on an edge bin in HEROIC eyes-closed frames: 252 of
+1860 (14%) before, 0 after; within-person SD of the session peak 1.41 → 1.11 Hz.
 
 ## 6. Blinks and blink rate (P2)
 
@@ -391,6 +422,9 @@ fit range.
 | `learn/notes/beat-to-beat.md` | "this number reads high" | No size given | "On public Athena data with an ECG reference it read about twice the true value" (section 2) |
 | `learn/notes/slope.md` | "drowsiness tends to steepen it" | The evidence is mainly sleep and anaesthesia | "sleep steepens it" |
 | `observe/manifests/attention_drift.toml` | title "Attention drift" | A state name. It is internal and in shadow mode, and its phrasing is fine | Keep it out of anything the wearer sees until promoted |
+
+**Done in 039:** the first five rows as suggested (alpha's tier is "Personal pattern"; the RMSSD note
+gives the measured ratio). `attention_drift` is unchanged: it stays internal and in shadow mode.
 
 ## Datasets the repository can already use
 

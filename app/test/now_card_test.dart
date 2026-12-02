@@ -80,12 +80,19 @@ void main() {
   });
 
   testWidgets('the scale names its ends, and a measure still learning shows its value', (tester) async {
-    await pumpCard(tester, state.copyWith(values: {...state.values, 'rmssd_ms': 31.0}));
+    await pumpCard(tester, state.copyWith(values: {...state.values, 'exponent': 1.21}));
     expect(find.text('below'), findsOneWidget);
     expect(find.text('above'), findsOneWidget);
-    expect(find.text('31 ms'), findsOneWidget);
+    expect(find.text('1.21'), findsOneWidget);
     expect(find.text('learning baseline'), findsOneWidget);
-    expect(find.byKey(const Key('pt:rmssd_ms')), findsNothing);
+    expect(find.byKey(const Key('pt:exponent')), findsNothing);
+  });
+
+  testWidgets('the beat-to-beat swing is not on the card: it is compared with nothing (039)', (tester) async {
+    await pumpCard(tester, state.copyWith(values: {...state.values, 'rmssd_ms': 31.0}));
+    expect(find.text('HRV'), findsNothing);
+    expect(find.text('31 ms'), findsNothing);
+    expect(rows.map((r) => r.$1), isNot(contains('rmssd_ms')));
   });
 
   testWidgets('on a wide strip the scale keeps a readable width', (tester) async {

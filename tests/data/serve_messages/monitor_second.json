@@ -78,18 +78,13 @@
   "blinks_per_min": [
    9.0,
    18.0
-  ],
-  "rmssd_ms": [
-   31.0,
-   40.0
   ]
  },
  "words": {
   "theta_share": "within",
   "alpha_share": "above",
   "beta_share": "below",
-  "hr_bpm": "above",
-  "rmssd_ms": "above"
+  "hr_bpm": "above"
  },
  "progress": {
   "sessions": 7,

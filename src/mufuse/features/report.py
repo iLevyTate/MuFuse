@@ -49,9 +49,12 @@ _UNITS = {
 _NOTES = {
     "hbo_far": "experimental: blood oxygen, far detectors, changes not levels",
     "hbo_near": "experimental: blood oxygen, near detectors (mostly scalp)",
-    "rmssd_ms": "experimental: reads high at 64 Hz",
-    "delta_share": "mostly eye movement at the forehead",
-    "gamma_share": "mostly muscle at the forehead",
+    "rmssd_ms": "experimental: reads about 2.3x an ECG; compared with nothing",
+    "theta_share": "of 4-30 Hz",  # 039
+    "alpha_share": "of 4-30 Hz",
+    "beta_share": "of 4-30 Hz",
+    "delta_share": "of 2-40 Hz; mostly eye movement at the forehead",
+    "gamma_share": "of 2-40 Hz; mostly muscle at the forehead",
     "ears_coverage": "share of the last 30 s with a clean ear sensor",
 }
 

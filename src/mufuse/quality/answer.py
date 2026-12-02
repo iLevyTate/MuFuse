@@ -50,6 +50,25 @@ def coverage_of(contact: Sequence[ContactState]) -> Coverage:
 
 
 @dataclass(frozen=True)
+class SensorMarks:
+    """One forehead sensor's own marks in a stretch (rules v3, section 5): its muscle level and
+    tension mark, and whether its spectrum over its last stretches is EEG-shaped."""
+
+    sensor: str  # AF7 or AF8
+    tension: Mark
+    tension_uv: float | None
+    shape: Mark  # `yes`: flat or rising over 15-30 Hz, not EEG-shaped
+    slope: float | None  # the local exponent over 15-30 Hz the shape mark read
+
+
+def either(marks: Sequence[Mark]) -> Mark:
+    """A stretch's mark from its sensors' own: `yes` when one is, `no` when one is judged."""
+    if "yes" in marks:
+        return "yes"
+    return "no" if "no" in marks else "unavailable"
+
+
+@dataclass(frozen=True)
 class Blink:
     """One blink or short eye movement on the forehead sensors."""
 
@@ -126,6 +145,9 @@ class QualityAnswer:
     tension_uv: float | None
     movement: Movement
     no_data: bool = False
+    # v3: AF7's and AF8's own marks. `tension` above is then either one's (the strip's "muscle
+    # activity in the signal"); a forehead sensor is clean by its own marks, an ear by `tension`.
+    muscle: tuple[SensorMarks, ...] = ()
 
     @classmethod
     def gap(cls, start: float, end: float) -> QualityAnswer:
@@ -169,18 +191,46 @@ class QualityAnswer:
             found.append("movement_unknown")
         return tuple(found)
 
+    def marks(self, sensor: str) -> SensorMarks | None:
+        """The sensor's own marks (rules v3, forehead only); None for an ear or an older answer."""
+        return next((m for m in self.muscle if m.sensor == sensor), None)
+
+    def _disturbances(self, sensor: str) -> tuple[str, ...]:
+        own = self.marks(sensor)
+        if own is None:
+            return self.disturbances
+        found: list[str] = []
+        if self.eye == "yes":
+            found.append("eye")
+        if own.tension == "yes":
+            found.append("tension")
+        if own.shape == "yes":
+            found.append("shape")
+        if self.movement == "moving":
+            found.append("movement")
+        if self.eye == "unavailable":
+            found.append("eye_unavailable")
+        if own.tension == "unavailable":
+            found.append("tension_unavailable")
+        if own.shape == "unavailable":
+            found.append("shape_unavailable")
+        if self.movement == "unknown":
+            found.append("movement_unknown")
+        return tuple(found)
+
     def clean(self, sensor: str) -> bool:
         return not self.reasons(sensor)
 
     def reasons(self, sensor: str) -> tuple[str, ...]:
-        """Why `sensor` is not clean in this stretch; empty when it is."""
+        """Why `sensor` is not clean in this stretch; empty when it is. A forehead sensor answers
+        to its own tension and shape marks (v3); an ear to the stretch's tension mark."""
         if self.no_data:
             return ("no_data",)
         contact = self.state(sensor)
         if contact.state == "good":
-            return self.disturbances
+            return self._disturbances(sensor)
         part = contact.state if contact.reason is None else f"{contact.state}:{contact.reason}"
-        return (part, *self.disturbances)
+        return (part, *self._disturbances(sensor))
 
 
 def to_json(quality: SessionQuality) -> dict[str, object]:
@@ -208,6 +258,15 @@ def to_json(quality: SessionQuality) -> dict[str, object]:
                 "tension": a.tension,
                 "tension_uv": a.tension_uv,
                 "movement": a.movement,
+                "muscle": {
+                    m.sensor: {
+                        "tension": m.tension,
+                        "tension_uv": m.tension_uv,
+                        "shape": m.shape,
+                        "slope": m.slope,
+                    }
+                    for m in a.muscle
+                },
             }
         )
     return {
