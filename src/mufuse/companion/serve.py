@@ -537,6 +537,8 @@ class Engine:
         """An interpreter's statement, only when promoted or switched on for early feedback."""
         if self._open is not None or t - self._last_insight < INSIGHT_EVERY_S:
             return
+        if self._scheduler.snoozed(self.clock()):  # 040: snooze quiets insights too
+            return
         for interpreter in self._interpreters:
             m = interpreter.manifest
             standing = self.store.interpreter(m.id)
@@ -635,6 +637,7 @@ class Engine:
                 moving=answer is not None and answer.movement == "moving",
                 focus=self._focus,
                 snoozed=self._scheduler.snoozed(now),
+                snoozed_until=self._scheduler.snoozed_until(now),
                 line="waiting for signal" if answer is None else baseline_line(z, fix=fix),
                 open_checkin=None if self._open is None else self._open.id,
             )
@@ -726,6 +729,9 @@ class Engine:
                 return self._answer_cmd(body, now)
             if kind == "snooze":
                 self._scheduler.snooze(now)
+                return self._message("ok", t=now)
+            if kind == "unsnooze":  # 040: the snoozed button resumes check-ins
+                self._scheduler.unsnooze()
                 return self._message("ok", t=now)
             if kind == "note":
                 text = str(body.get("text") or "").strip()

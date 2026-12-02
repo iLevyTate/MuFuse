@@ -259,7 +259,7 @@ void main() {
     expect((dot.decoration! as BoxDecoration).color, fairAmber);
 
     await tester.tap(find.text('mark'));
-    await tester.tap(find.byTooltip('snooze check-ins'));
+    await tester.tap(find.byTooltip('snooze check-ins for an hour'));
     await tester.pump();
     expect(link.sent.map((m) => m['type']), ['mark', 'snooze']);
     expect(c.state.moments.where((m) => m.kind == MomentKind.mark), hasLength(1)); // on the horizon

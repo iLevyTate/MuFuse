@@ -135,11 +135,13 @@ def test_commands_mark_snooze_and_focus(tmp_path: Path) -> None:
     engine, clock, caught = _engine(tmp_path)
     _run(engine, clock, 3.0)
     assert engine.command({"type": "mark"})["type"] == "ok"
+    snoozed_at = clock.now
     assert engine.command({"type": "snooze"})["type"] == "ok"
     assert engine.command({"type": "focus", "on": True})["type"] == "ok"
     _run(engine, clock, 2.0)
     last = caught.of("status")[-1]
     assert last["snoozed"] is True
+    assert last["snoozed_until"] == pytest.approx(snoozed_at + 3600.0)  # 040
     assert last["focus"] is True
     assert [m.label for m in engine.store.marks(engine.session)] == ["moment"]
     engine.stop()
@@ -434,4 +436,17 @@ def test_the_chat_summary_carries_the_numbers_the_session_and_the_marks(tmp_path
     assert "first minutes" in alpha
     assert len(s.marks) == 1
     assert 2.0 <= s.marks[0] <= 2.5
+    engine.stop()
+
+
+def test_unsnooze_lets_check_ins_through_again(tmp_path: Path) -> None:
+    # 040: the snoozed button was dead for the full hour
+    engine, clock, caught = _engine(tmp_path)
+    _run(engine, clock, 3.0)
+    engine.command({"type": "snooze"})
+    assert engine.command({"type": "unsnooze"})["type"] == "ok"
+    _run(engine, clock, 2.0)
+    last = caught.of("status")[-1]
+    assert last["snoozed"] is False
+    assert last["snoozed_until"] is None
     engine.stop()

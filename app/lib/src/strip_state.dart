@@ -69,6 +69,7 @@ class StripState {
     this.sensors = const {},
     this.line = '',
     this.snoozed = false,
+    this.snoozedUntil,
     this.focus = false,
     this.checkin,
     this.ended = false,
@@ -93,6 +94,7 @@ class StripState {
   final Map<String, String> sensors;
   final String line;
   final bool snoozed;
+  final double? snoozedUntil; // when the snooze ends, engine clock (040)
   final bool focus;
   final CheckinView? checkin;
   final bool ended;
@@ -164,6 +166,7 @@ class StripState {
     Map<String, String>? sensors,
     String? line,
     bool? snoozed,
+    double? Function()? snoozedUntil,
     bool? focus,
     CheckinView? Function()? checkin,
     bool? ended,
@@ -188,6 +191,7 @@ class StripState {
         sensors: sensors ?? this.sensors,
         line: line ?? this.line,
         snoozed: snoozed ?? this.snoozed,
+        snoozedUntil: snoozedUntil != null ? snoozedUntil() : this.snoozedUntil,
         focus: focus ?? this.focus,
         checkin: checkin != null ? checkin() : this.checkin,
         ended: ended ?? this.ended,
@@ -243,6 +247,7 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
         sensors: sensors,
         line: (m['line'] as String?) ?? s.line,
         snoozed: m['snoozed'] == true,
+        snoozedUntil: () => (m['snoozed_until'] as num?)?.toDouble(),
         focus: m['focus'] == true,
         // A check-in the engine no longer holds open is gone, whatever message was missed.
         checkin: open == null ? () => null : null,

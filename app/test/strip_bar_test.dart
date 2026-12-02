@@ -101,7 +101,7 @@ void main() {
     final pressed = await pumpBar(tester, live);
     await tester.tap(find.text('check in'));
     await tester.tap(find.text('chat'));
-    await tester.tap(find.byTooltip('snooze check-ins'));
+    await tester.tap(find.byTooltip('snooze check-ins for an hour'));
     expect(pressed, ['check in', 'chat', 'snooze']);
   });
 
@@ -153,11 +153,11 @@ void main() {
     expect(find.text('marked ✓'), findsNothing);
   });
 
-  testWidgets('snoozed shows a chip and the moon cannot be pressed again', (tester) async {
+  testWidgets('snoozed shows a chip, and the moon can be pressed to resume (040)', (tester) async {
     final pressed = await pumpBar(tester, const StripState(connected: true, snoozed: true, line: 'blinks usual'));
-    expect(find.text('snoozed'), findsOneWidget);
-    await tester.tap(find.byTooltip('check-ins snoozed'));
-    expect(pressed, isEmpty);
+    expect(find.text('snoozed'), findsOneWidget); // no end time from the engine: the plain word
+    await tester.tap(find.byTooltip('check-ins snoozed · click to resume'));
+    expect(pressed, isNotEmpty);
   });
 
   testWidgets('a poor signal names the sensor and the dot grades the signal', (tester) async {
