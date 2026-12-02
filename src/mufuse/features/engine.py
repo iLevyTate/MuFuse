@@ -76,6 +76,12 @@ SERIES = (
 )
 
 
+# Two judged seconds follow each other when one ends within this of the next one's start
+# (2026-12-02: a real headband's jittered timing put them a few ms apart, so the rhythms were
+# never measured).
+TOUCH_S = 0.05
+
+
 @dataclass(frozen=True)
 class FeatureFrame:
     """The features of one second (`t` is its end), and their z-scores against the baseline."""
@@ -212,10 +218,13 @@ class FeatureEngine:
         return FeatureFrame(t=answer.end, values=values, z=z)
 
     def _before(self, answer: QualityAnswer) -> QualityAnswer | None:
-        """The judged second just before `answer`, if it touches it."""
+        """The judged second just before `answer`, if it touches it. A headband's samples come
+        with jitter, about 256 Hz but not exactly, so one second's end (its start + 1 s) and the
+        next one's start differ by a few ms either way; within TOUCH_S they still follow each
+        other (a real gap is 0.25 s or more and arrives as no data)."""
         for earlier in reversed(self._answers):
-            if earlier.end <= answer.start + 1e-6:
-                touches = not earlier.no_data and abs(earlier.end - answer.start) < 0.5 / EEG_HZ
+            if earlier.start < answer.start - 1e-9:
+                touches = not earlier.no_data and abs(earlier.end - answer.start) < TOUCH_S
                 return earlier if touches else None
         return None
 
@@ -236,8 +245,10 @@ class FeatureEngine:
         for sensor in sensors:
             pairs = self._pairs[sensor]
             if before is not None and self._clean(answer, sensor) and self._clean(before, sensor):
-                _, x = self._eeg.between(before.start, answer.end)
-                if x.shape[0] == p.pair_n:
+                # the last `pair_n` samples of the two seconds: with jitter they hold 511 to 513
+                _, x = self._eeg.between(before.start - TOUCH_S, answer.end)
+                if x.shape[0] >= p.pair_n:
+                    x = x[-p.pair_n :]
                     pairs.append(
                         (answer.end, pair_spectrum(x[:, _SENSOR_COLUMN[sensor]], EEG_HZ)[1])
                     )

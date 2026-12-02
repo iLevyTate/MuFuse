@@ -25,7 +25,7 @@ def test_power_at_exactly_40_hz_is_gamma() -> None:
 
 
 def test_delta_and_gamma_are_frame_series_without_a_baseline() -> None:
-    assert FEATURES_VERSION == "3"
+    assert FEATURES_VERSION == "4"
     for name in ("delta_share", "gamma_share"):
         assert name in SERIES
         assert name not in WITH_BASELINE

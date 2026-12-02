@@ -9,7 +9,9 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
 import 'live_clock.dart';
+
 import 'package:flutter/services.dart';
 
 import 'first_run.dart';
@@ -86,7 +88,6 @@ class _MonitorViewState extends State<MonitorView> {
   late LiveView _live = widget.live;
   late FitView _fitView = widget.fit;
   late LookbackView _lookback = widget.lookback;
-  double? _fitSince; // the engine clock when Fit was opened
   bool _settings = false;
   bool _writing = false; // the note box is open
   String _note = 'alpha'; // the note Learn opens on
@@ -97,7 +98,6 @@ class _MonitorViewState extends State<MonitorView> {
   @override
   void initState() {
     super.initState();
-    if (_tab == MonitorTab.fit) _fitSince = widget.state.now;
     if (_tab == MonitorTab.lookBack) widget.onOpenLookback?.call();
     HardwareKeyboard.instance.addHandler(_key);
   }
@@ -132,7 +132,6 @@ class _MonitorViewState extends State<MonitorView> {
     if (old.firstRun && !widget.firstRun) {
       // First run ends on Fit (decision 33).
       _tab = MonitorTab.fit;
-      _fitSince = widget.state.now;
     }
   }
 
@@ -140,34 +139,32 @@ class _MonitorViewState extends State<MonitorView> {
     if (laterTabs.contains(tab) || tab == _tab) return;
     setState(() {
       _tab = tab;
-      if (tab == MonitorTab.fit) _fitSince = widget.state.now;
       if (tab == MonitorTab.lookBack) _lookback = LookbackView.day; // Look back opens on the day
     });
     if (tab == MonitorTab.lookBack) widget.onOpenLookback?.call();
   }
 
   /// Seconds on Fit so far, by the engine's clock: "Start anyway" waits 2 minutes.
-  double get _onFit => _fitSince == null ? 0 : widget.state.now - _fitSince!;
 
   /// Learn, opened on `id` (Live's "Read more in Learn ›").
   void _learn(String id) => setState(() {
-        _note = id;
-        _tab = MonitorTab.learn;
-      });
+    _note = id;
+    _tab = MonitorTab.learn;
+  });
 
   /// Live › Signals (Learn's "See it live ›").
   void _seeLive() => setState(() {
-        _tab = MonitorTab.live;
-        _live = LiveView.signals;
-      });
+    _tab = MonitorTab.live;
+    _live = LiveView.signals;
+  });
 
   /// Fit › Check the signal, opened on `e` (Learn's "Check it ›").
   void _check(Experiment e) => setState(() {
-        _experiment = e;
-        _checkOpened++;
-        _fitView = FitView.check;
-        _open(MonitorTab.fit);
-      });
+    _experiment = e;
+    _checkOpened++;
+    _fitView = FitView.check;
+    _open(MonitorTab.fit);
+  });
 
   /// The experiments done today, on this machine's calendar.
   Set<Experiment> get _doneToday {
@@ -186,59 +183,51 @@ class _MonitorViewState extends State<MonitorView> {
       child: DecoratedBox(
         decoration: const BoxDecoration(
           // the glow's brightest point sits above the window, so no smudge shows mid-screen (ux 030)
-          gradient: RadialGradient(
-            center: Alignment(-0.3, -1.3),
-            radius: 1.6,
-            colors: [windowGlow, canvasDeep, canvasEdge],
-            stops: [0, .48, 1],
-          ),
+          gradient: RadialGradient(center: Alignment(-0.3, -1.3), radius: 1.6, colors: [windowGlow, canvasDeep, canvasEdge], stops: [0, .48, 1]),
         ),
-        child: Stack(children: [
-          Positioned.fill(child: _window(s)),
-          if (_settings && !widget.firstRun) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () => setState(() => _settings = false),
-                child: const ColoredBox(color: scrim),
+        child: Stack(
+          children: [
+            Positioned.fill(child: _window(s)),
+            if (_settings && !widget.firstRun) ...[
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () => setState(() => _settings = false),
+                  child: const ColoredBox(color: scrim),
+                ),
               ),
-            ),
-            Positioned(
-              top: 12,
-              right: 16,
-              bottom: 16,
-              width: 460,
-              child: SettingsSheet(
-                state: s,
-                actions: widget.actions,
-                connected: widget.engineRunning,
-                onClose: () => setState(() => _settings = false),
+              Positioned(
+                top: 12,
+                right: 16,
+                bottom: 16,
+                width: 460,
+                child: SettingsSheet(state: s, actions: widget.actions, connected: widget.engineRunning, onClose: () => setState(() => _settings = false)),
               ),
-            ),
-          ],
-          if (_writing && !widget.firstRun && !s.forgetting) ...[
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () => setState(() => _writing = false),
-                child: const ColoredBox(color: scrim),
+            ],
+            if (_writing && !widget.firstRun && !s.forgetting) ...[
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () => setState(() => _writing = false),
+                  child: const ColoredBox(color: scrim),
+                ),
               ),
-            ),
-            Positioned(
-              top: 112,
-              left: 32,
-              right: 32,
-              child: Center(
-                child: SizedBox(
-                  width: 580,
-                  child: WriteSheet(
-                    tags: noteTags(s.answers),
-                    onSave: widget.actions.writeNote ?? (_, _) async => ('not connected', null),
-                    onClose: () => setState(() => _writing = false),
+              Positioned(
+                top: 112,
+                left: 32,
+                right: 32,
+                child: Center(
+                  child: SizedBox(
+                    width: 580,
+                    child: WriteSheet(
+                      tags: noteTags(s.answers),
+                      onSave: widget.actions.writeNote ?? (_, _) async => ('not connected', null),
+                      onClose: () => setState(() => _writing = false),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -246,27 +235,33 @@ class _MonitorViewState extends State<MonitorView> {
   Widget _window(MonitorState s) {
     final Widget page;
     if (s.forgetting) {
-      page = const Center(child: Text(deletingText, key: Key('deleting'), style: TextStyle(fontSize: 16, color: inkSoft)));
+      page = const Center(
+        child: Text(
+          deletingText,
+          key: Key('deleting'),
+          style: TextStyle(fontSize: 16, color: inkSoft),
+        ),
+      );
     } else if (widget.firstRun) {
       page = FirstRunPage(state: s, actions: widget.actions, connected: widget.engineRunning);
     } else {
       page = _page(s);
     }
     final tabs = !widget.firstRun && !s.forgetting;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TopBar(
-            tab: _tab,
-            onTab: _open,
-            trailing: tabs ? _status(s) : const [],
-            tabs: tabs,
-            onSettings: tabs ? () => setState(() => _settings = true) : null,
-          ),
-          Expanded(
-            child: Stack(children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TopBar(tab: _tab, onTab: _open, trailing: tabs ? _status(s) : const [], tabs: tabs, onSettings: tabs ? () => setState(() => _settings = true) : null),
+        Expanded(
+          child: Stack(
+            children: [
               Positioned.fill(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(32, 16, 32, 24),
-                  child: AtLeast(minHeight: 600, child: LiveClockHost(state: s, child: page)),
+                  child: AtLeast(
+                    minHeight: 600,
+                    child: LiveClockHost(state: s, child: page),
+                  ),
                 ),
               ),
               if (tabs && _tab == MonitorTab.live)
@@ -299,57 +294,59 @@ class _MonitorViewState extends State<MonitorView> {
                     ),
                   ),
                 ),
-            ]),
+            ],
           ),
-        ]);
+        ),
+      ],
+    );
   }
 
   Widget _page(MonitorState s) => switch (_tab) {
-        MonitorTab.lookBack when _lookback == LookbackView.day => DayPage(
-            day: s.day,
-            connected: widget.engineRunning,
-            today: widget.today,
-            onDay: (date) => widget.actions.day?.call(date),
-            onSession: (id) {
-              setState(() => _lookback = LookbackView.session);
-              widget.actions.session?.call(id);
-            },
-          ),
-        MonitorTab.lookBack => LookbackPage(
-            lookback: s.shown,
-            connected: widget.engineRunning,
-            patterns: s.patterns,
-            onPrevious: widget.hasPrevious ? widget.onPrevious : null,
-            onNext: widget.hasNext ? widget.onNext : null,
-            onDay: () => setState(() => _lookback = LookbackView.day),
-          ),
-        MonitorTab.fit when _fitView == FitView.check => Padding(
-            padding: const EdgeInsets.only(top: 30), // under the Fit | Check the signal switch
-            child: ChecksPage(
-              key: ValueKey('check-$_checkOpened'),
-              state: s,
-              connected: widget.engineRunning,
-              onChime: widget.actions.chime,
-              initial: _experiment,
-              done: _doneToday,
-              onDone: (e) => setState(() => _tried[e] = DateTime.now()),
-            ),
-          ),
-        MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live), onFit: _onFit),
-        MonitorTab.learn => LearnPage(
-            key: ValueKey('learn-$_note'),
-            notes: s.notes,
-            connected: widget.engineRunning,
-            initial: _note,
-            onSeeLive: _seeLive,
-            onCheck: _check,
-          ),
-        _ => switch (_live) {
-            LiveView.overview => LiveOverview(state: s, onMark: widget.onMark, onWrite: _write),
-            LiveView.signals => LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn, onWrite: _write),
-            LiveView.allData => LiveAllData(state: s, onMark: widget.onMark, onWrite: _write),
-          },
-      };
+    MonitorTab.lookBack when _lookback == LookbackView.day => DayPage(
+      day: s.day,
+      connected: widget.engineRunning,
+      today: widget.today,
+      onDay: (date) => widget.actions.day?.call(date),
+      onSession: (id) {
+        setState(() => _lookback = LookbackView.session);
+        widget.actions.session?.call(id);
+      },
+    ),
+    MonitorTab.lookBack => LookbackPage(
+      lookback: s.shown,
+      connected: widget.engineRunning,
+      patterns: s.patterns,
+      onPrevious: widget.hasPrevious ? widget.onPrevious : null,
+      onNext: widget.hasNext ? widget.onNext : null,
+      onDay: () => setState(() => _lookback = LookbackView.day),
+    ),
+    MonitorTab.fit when _fitView == FitView.check => Padding(
+      padding: const EdgeInsets.only(top: 30), // under the Fit | Check the signal switch
+      child: ChecksPage(
+        key: ValueKey('check-$_checkOpened'),
+        state: s,
+        connected: widget.engineRunning,
+        onChime: widget.actions.chime,
+        initial: _experiment,
+        done: _doneToday,
+        onDone: (e) => setState(() => _tried[e] = DateTime.now()),
+      ),
+    ),
+    MonitorTab.fit => FitPage(state: s, onStart: () => _open(MonitorTab.live)),
+    MonitorTab.learn => LearnPage(
+      key: ValueKey('learn-$_note'),
+      notes: s.notes,
+      connected: widget.engineRunning,
+      initial: _note,
+      onSeeLive: _seeLive,
+      onCheck: _check,
+    ),
+    _ => switch (_live) {
+      LiveView.overview => LiveOverview(state: s, onMark: widget.onMark, onWrite: _write),
+      LiveView.signals => LiveSignals(state: s, onMark: widget.onMark, onLearn: _learn, onWrite: _write),
+      LiveView.allData => LiveAllData(state: s, onMark: widget.onMark, onWrite: _write),
+    },
+  };
 
   /// The same pills on every tab (ux pass G1): the signal, recording, quiet; the gear follows.
   List<Widget> _status(MonitorState s) {

@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'fonts.dart';
+
 import 'package:mufuse_strip/src/now_card.dart';
 import 'package:mufuse_strip/src/strip_state.dart';
 import 'package:mufuse_strip/src/theme.dart';
 
-Future<void> pumpCard(WidgetTester tester, StripState state) => tester.pumpWidget(MaterialApp(
-      theme: stripTheme(),
-      home: Material(color: canvas, child: SizedBox(width: 820, child: NowCard(state: state))),
-    ));
+Future<void> pumpCard(WidgetTester tester, StripState state) => tester.pumpWidget(
+  MaterialApp(
+    theme: stripTheme(),
+    home: Material(
+      color: canvas,
+      child: SizedBox(width: 820, child: NowCard(state: state)),
+    ),
+  ),
+);
 
 void main() {
   setUpAll(loadFonts);
@@ -42,8 +49,7 @@ void main() {
 
   testWidgets('only a measure in an open shift is amber', (tester) async {
     await pumpCard(tester, state);
-    Color colourOf(String series) =>
-        (tester.widget<Container>(find.byKey(Key('pt:$series'))).decoration! as BoxDecoration).color!;
+    Color colourOf(String series) => (tester.widget<Container>(find.byKey(Key('pt:$series'))).decoration! as BoxDecoration).color!;
     expect(colourOf('blinks_per_min'), accent);
     expect(colourOf('hr_bpm'), ink);
   });
@@ -63,5 +69,35 @@ void main() {
     expect(dotShare(3), 1.0);
     expect(dotShare(-9), 0.0); // kept on the scale
     expect(dotShare(1.5), 0.75);
+  });
+
+  testWidgets('a dot past the end of the scale is drawn whole, at the end', (tester) async {
+    await pumpCard(tester, state.copyWith(z: {...state.z, 'blinks_per_min': 5.0}));
+    final scale = tester.getRect(find.byKey(const Key('scale:blinks_per_min')));
+    final dot = tester.getRect(find.byKey(const Key('pt:blinks_per_min')));
+    expect(dot.right, lessThanOrEqualTo(scale.right));
+    expect(dot.right, greaterThan(scale.right - 12));
+  });
+
+  testWidgets('the scale names its ends, and a measure still learning shows its value', (tester) async {
+    await pumpCard(tester, state.copyWith(values: {...state.values, 'rmssd_ms': 31.0}));
+    expect(find.text('below'), findsOneWidget);
+    expect(find.text('above'), findsOneWidget);
+    expect(find.text('31 ms'), findsOneWidget);
+    expect(find.text('learning baseline'), findsOneWidget);
+    expect(find.byKey(const Key('pt:rmssd_ms')), findsNothing);
+  });
+
+  testWidgets('on a wide strip the scale keeps a readable width', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: stripTheme(),
+        home: Material(
+          color: canvas,
+          child: SizedBox(width: 1500, child: NowCard(state: state)),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byKey(const Key('scale:hr_bpm'))).width, lessThanOrEqualTo(360));
   });
 }
