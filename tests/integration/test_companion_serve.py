@@ -450,3 +450,20 @@ def test_unsnooze_lets_check_ins_through_again(tmp_path: Path) -> None:
     assert last["snoozed"] is False
     assert last["snoozed_until"] is None
     engine.stop()
+
+
+def test_while_the_headband_reconnects_the_status_claims_no_contact(tmp_path: Path) -> None:
+    # 041: on the real headband the window kept showing "reading" with full bars after the link
+    # dropped, and the strip kept the last line; nothing is read while reconnecting
+    from mufuse.acquisition.supervisor import State
+
+    engine, clock, _ = _engine(tmp_path, record=False)
+    _run(engine, clock, 5.0)
+    assert engine.status()["sensors"]["AF7"] == "good"
+    engine._sup.state = State.RECONNECTING  # pyright: ignore[reportPrivateUsage]
+    status = engine.status()
+    assert status["link"] == "reconnecting"
+    assert status["sensors"] == {}
+    assert status["coverage"] is None
+    assert status["line"] == "headband reconnecting"
+    engine.stop()
