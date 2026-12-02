@@ -40,3 +40,29 @@ def test_a_shift_comes_first_and_poor_signal_is_said_plainly() -> None:
 def test_it_is_local_and_named_demo() -> None:
     m = DemoModel()
     assert (m.name, m.cloud) == ("demo", False)
+
+
+def test_with_the_measures_it_answers_from_the_numbers_since_the_start() -> None:
+    # 043: the demo reel asks "what has changed since I started?"; the stand-in answers from the
+    # measure lines the engine now gives every model (038), like the local model does
+    lines = [
+        "Signal: 2 of 2 forehead sensors good",
+        "Against the wearer's baseline: alpha a little higher",
+        "Session so far: 9 minutes",
+        "Measures (the wearer's own signal, made by code):",
+        "- alpha share of the forehead signal: 21% now, 17% about 5 minutes ago,"
+        " 14% in the session's first minutes, a little higher than the last half hour,"
+        " above the wearer's usual range (12-18%)",
+        "- theta share of the forehead signal: 24% now, 25% about 5 minutes ago,"
+        " 26% in the session's first minutes, about the same as the last half hour",
+        "- heart rate: 68 bpm now, 71 bpm in the session's first minutes",
+    ]
+    reply = DemoModel().reply(SYSTEM.format(summary="\n".join(lines)), [])
+    assert (
+        "Alpha share of the forehead signal is 21% now, up from 14% in your first minutes" in reply
+    )
+    assert "above your usual range" in reply
+    assert "Theta share of the forehead signal is 24% now, down from 26%" in reply  # two at most
+    assert "9 minutes" in reply
+    assert reply.rstrip().endswith("?")
+    assert check(reply).ok

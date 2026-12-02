@@ -1,7 +1,8 @@
 // The strip made small (033): a floating pill with the mark, the signal dot and, as the wearer
 // chooses (040), the session clock, the activity line or both. Dragged, it moves the window;
-// clicked, it opens the full strip again; right-clicked, it offers what to show. The window takes
-// its size (`mini` and `unmini` on `mufuse/window`, see window_fit.dart).
+// clicked, it opens the full strip again; right-clicked, it shows the next view (043: a menu opened
+// inside the pill's own small window and was clipped). The window takes its size (`mini` and
+// `unmini` on `mufuse/window`, see window_fit.dart).
 
 import 'package:flutter/material.dart';
 
@@ -24,32 +25,14 @@ class MiniStrip extends StatelessWidget {
   final bool engineRunning;
   final VoidCallback onExpand;
   final MiniView view;
-  final void Function(MiniView view)? onView; // no menu when null
-
-  Future<void> _menu(BuildContext context, Offset at) async {
-    final chosen = await showMenu<MiniView>(
-      context: context,
-      position: RelativeRect.fromLTRB(at.dx, at.dy, at.dx, at.dy),
-      color: surfaceRaised,
-      items: [
-        for (final v in MiniView.values)
-          CheckedPopupMenuItem<MiniView>(
-            key: Key('mini-view-${v.name}'),
-            value: v,
-            checked: v == view,
-            child: Text(miniViewNames[v]!, style: const TextStyle(fontSize: 13, color: ink)),
-          ),
-      ],
-    );
-    if (chosen != null) onView?.call(chosen);
-  }
+  final void Function(MiniView view)? onView; // right-click does nothing when null
 
   @override
   Widget build(BuildContext context) {
     final line = view != MiniView.time;
     final time = view != MiniView.line;
     return Tooltip(
-      message: onView == null ? 'Click to open MuFuse · drag to move it' : 'Click to open MuFuse · drag to move it · right-click to choose what it shows',
+      message: onView == null ? 'Click to open MuFuse · drag to move it' : 'Click to open MuFuse · drag to move it · right-click to change what it shows',
       waitDuration: const Duration(milliseconds: 600),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -57,7 +40,7 @@ class MiniStrip extends StatelessWidget {
           key: const Key('mini-strip'),
           behavior: HitTestBehavior.opaque,
           onTap: onExpand,
-          onSecondaryTapUp: onView == null ? null : (d) => _menu(context, d.globalPosition),
+          onSecondaryTap: onView == null ? null : () => onView!(nextMiniView(view)),
           onPanStart: (_) => windowDo('startDrag'),
           child: SizedBox(
             height: 44,

@@ -1,7 +1,7 @@
 """Seed a demo data folder (024): a week of past sessions so "your usual" is ready, and today's
 earlier sessions with notes, check-ins and marks so Look back's Day has something to show.
 
-    MUFUSE_HOME=<empty folder> uv run python scripts/demo/seed.py
+    MUFUSE_HOME=<empty folder> uv run python scripts/demo/seed.py [--lively]
 
 Made-up numbers around the simulator's typical values; never run without MUFUSE_HOME, so the
 person's own data is never touched.
@@ -45,6 +45,12 @@ TYPICAL = {
     "tension_mark": 0.0,
     "battery_pct": 85.0,
 }
+# The lively wearer (032) swings alpha between about 10% and 50% of the signal; with
+# `--lively` (043) the usual sits in the middle of its swings, so the brain map turns blue below it
+# and orange above it as alpha comes and goes, instead of reading "higher" everywhere.
+if "--lively" in sys.argv:
+    TYPICAL.update({"alpha_share": 0.30, "theta_share": 0.18, "beta_share": 0.12})
+    TYPICAL.update({"ears_alpha_share": 0.28, "ears_theta_share": 0.18, "ears_beta_share": 0.12})
 for s in ("af7", "af8", "tp9", "tp10"):
     base = "ears" if s.startswith("tp") else ""
     for b in ("theta", "alpha", "beta"):
