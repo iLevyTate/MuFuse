@@ -14,20 +14,33 @@ forehead (the mean of AF7's and AF8's spectra, each from its clean pairs):
   a peak is found in eyes-closed seconds, how many found peaks sit on an edge bin, and the
   within-person spread of the session peak.
 
-Aggregates only.
+Aggregates only. `--frames` also runs the feature engine itself and compares its own per-second
+`alpha_share` and `alpha_above` (features v7) the same way, per eyes-closed and eyes-open block.
 
-    uv run python scripts/datasets/alpha_check.py
+    uv run python scripts/datasets/alpha_check.py [--frames]
 """
 
 from __future__ import annotations
 
+import argparse
 from collections import defaultdict
 from dataclasses import replace
 
 import numpy as np
 from exponent_check import apart
-from spectra_common import CLOSED, FREQS, OPEN, Pair, clean_pairs, heroic_sources, iterate
+from spectra_common import (
+    CLOSED,
+    FREQS,
+    OPEN,
+    Pair,
+    blocks_of,
+    clean_pairs,
+    heroic_sources,
+    iterate,
+)
 
+from mufuse.datasets.ravi import NO_MOTION
+from mufuse.features.engine import extract
 from mufuse.features.params import PARAMS, Params
 from mufuse.features.spectrum import AlphaPeak, AperiodicFit, alpha_peak, fit_aperiodic
 from mufuse.quality.answer import FOREHEAD
@@ -172,5 +185,54 @@ def main() -> None:
         )
 
 
+def frames() -> None:
+    """The engine's own seconds: per session, the mean of each measure over its eyes-closed and
+    eyes-open blocks; d_z of closed against open, and the odd/even reliability of 10 s chunks."""
+    names = ("alpha_share", "alpha_above")
+    diffs: dict[str, list[float]] = defaultdict(list)
+    halves: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
+    for _, session in iterate(heroic_sources()):
+        found = extract(session, ignore=NO_MOTION)
+        spans = blocks_of(session)
+        means: dict[tuple[str, str], float] = {}
+        for block in (CLOSED, OPEN):
+            inside = [
+                f
+                for f in found
+                if any(b == block and a <= f.t <= z for b, a, z in spans)
+                and all(f.values[n] is not None for n in names)
+            ]
+            if len(inside) < 10:
+                break
+            for n in names:
+                xs = np.array([f.values[n] for f in inside], dtype=float)
+                means[(n, block)] = float(xs.mean())
+                chunks = [xs[i : i + 10].mean() for i in range(0, xs.size - 9, 10)]
+                if len(chunks) >= 2:
+                    halves[(n, block)].append(
+                        (float(np.mean(chunks[0::2])), float(np.mean(chunks[1::2])))
+                    )
+        else:
+            for n in names:
+                c, o = means[(n, CLOSED)], means[(n, OPEN)]
+                diffs[n].append(np.log(c / o) if n == "alpha_share" else c - o)
+    print(f"\nEngine frames (features v7), {len(diffs['alpha_share'])} sessions:")
+    print("| frame series | eyes closed vs open, d_z | reliability (closed, open, mean) |")
+    print("|---|---|---|")
+    for n in names:
+        a = np.asarray(diffs[n])
+        rs = []
+        for block in (CLOSED, OPEN):
+            h = np.asarray(halves[(n, block)])
+            rs.append(float(np.corrcoef(h[:, 0], h[:, 1])[0, 1]))
+        effect = a.mean() / a.std(ddof=1)
+        print(f"| {n} | {effect:.2f} | {rs[0]:.2f}, {rs[1]:.2f}, {np.mean(rs):.2f} |")
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--frames", action="store_true")
+    if parser.parse_args().frames:
+        frames()
+    else:
+        main()

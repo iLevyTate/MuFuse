@@ -100,26 +100,35 @@ def alpha_peak(
     return AlphaPeak(hz=float(freqs[look[i]]) + shift * step, height=b - 0.25 * (a - c) * shift)
 
 
+def alpha_above(
+    freqs: FloatArray, psd: FloatArray, fit: AperiodicFit, p: Params = PARAMS
+) -> float | None:
+    """How far alpha stands above the background slope: the mean log10 power over 8-13 Hz above
+    the aperiodic line, peak or no peak (039; Donoghue et al. 2020). Unlike a share, it does not
+    move when only the background or the eyes and muscle in other bands change. 0 is level with
+    the line, 0.3 is twice its power."""
+    look = (freqs >= p.alpha_band_hz[0]) & (freqs < p.alpha_band_hz[1]) & (psd > 0)
+    if not look.any():
+        return None
+    return float(np.mean(np.log10(psd[look]) - fit.at(freqs[look])))
+
+
 def band_shares(freqs: FloatArray, psd: FloatArray, p: Params = PARAMS) -> BandShares:
-    """Theta, alpha and beta as shares of the 4-30 Hz power, so they add up to 1 (039: eye
-    activity below 4 Hz and muscle above 30 Hz no longer move them). Delta and gamma, mostly eyes
-    and muscle at the forehead, stay shares of the 2-40 Hz power (015). Bands are half-open, but
-    gamma is closed at 40 Hz."""
+    """Each band's power as a share of the 2-40 Hz power. Delta, theta, alpha and beta are
+    half-open and gamma is closed at 40 Hz, so the five add up to the whole (015). 039 tried 4-30
+    Hz for theta, alpha and beta; it was less reliable on HEROIC and was not adopted."""
+    total = float(psd[_within(freqs, p.share_hz)].sum())
 
-    def power(lo: float, hi: float, *, closed: bool = False) -> float:
-        inside = (freqs >= lo) & ((freqs <= hi) if closed else (freqs < hi))
-        return float(psd[inside].sum())
+    def share(band: tuple[float, float]) -> float:
+        # Half-open bands, so neighbours do not count their shared edge twice.
+        inside = (freqs >= band[0]) & (freqs < band[1])
+        return float(psd[inside].sum()) / total if total > 0 else 0.0
 
-    rhythms = power(*p.share_hz)
-    wide = power(*p.wide_hz, closed=True)
-
-    def share(band: tuple[float, float], total: float, *, closed: bool = False) -> float:
-        return power(*band, closed=closed) / total if total > 0 else 0.0
-
+    gamma = (freqs >= p.gamma_hz[0]) & (freqs <= p.gamma_hz[1])
     return BandShares(
-        theta=share(p.theta_hz, rhythms),
-        alpha=share(p.alpha_band_hz, rhythms),
-        beta=share(p.beta_hz, rhythms),
-        delta=share(p.delta_hz, wide),
-        gamma=share(p.gamma_hz, wide, closed=True),
+        theta=share(p.theta_hz),
+        alpha=share(p.alpha_band_hz),
+        beta=share(p.beta_hz),
+        delta=share(p.delta_hz),
+        gamma=float(psd[gamma].sum()) / total if total > 0 else 0.0,
     )

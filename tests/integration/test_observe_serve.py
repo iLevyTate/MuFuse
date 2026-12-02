@@ -31,7 +31,7 @@ def test_a_held_shift_is_published_as_an_observation(tmp_path: Path) -> None:
 def test_every_check_in_stores_every_interpreters_score(tmp_path: Path) -> None:
     engine, clock, _ = _engine(tmp_path, record=False)
     _run(engine, clock, 3.0)
-    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_share=1.0)
+    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_above=1.0)
     engine.command({"type": "checkin"})
     rows = [(i, score, fired) for i, score, fired, _ in engine.store.score_rows()]
     assert rows == [("attention_drift", 1.5, True)]
@@ -40,7 +40,7 @@ def test_every_check_in_stores_every_interpreters_score(tmp_path: Path) -> None:
 
 def test_no_insight_in_shadow_mode(tmp_path: Path) -> None:
     engine, clock, caught = _engine(tmp_path, record=False)
-    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_share=2.0)
+    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_above=2.0)
     assert caught.of("insight") == []
     engine.stop()
 
@@ -50,12 +50,12 @@ def test_with_early_feedback_on_an_insight_carries_the_tag_once_per_15_minutes(
 ) -> None:
     engine, clock, caught = _engine(tmp_path, record=False)
     set_early(engine.store, "attention_drift", True)
-    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_share=2.0)
+    _feed(engine, clock, 40, blinks_per_min=2.0, alpha_above=2.0)
     (insight,) = caught.of("insight")
     assert insight["early"] is True
     assert insight["text"].endswith(f"({EARLY_TAG})")
     assert "you are" not in insight["text"].lower()
-    _feed(engine, clock, 60, blinks_per_min=2.0, alpha_share=2.0)
+    _feed(engine, clock, 60, blinks_per_min=2.0, alpha_above=2.0)
     assert len(caught.of("insight")) == 1
     # A check-in soon after the insight is scored but kept out of the evaluation.
     engine.command({"type": "checkin"})
@@ -67,8 +67,8 @@ def test_with_early_feedback_on_an_insight_carries_the_tag_once_per_15_minutes(
 def test_observation_and_insight_have_the_shape_of_their_examples(tmp_path: Path) -> None:
     engine, clock, caught = _engine(tmp_path, record=False)
     set_early(engine.store, "attention_drift", True)
-    _feed(engine, clock, 20, blinks_per_min=0.0, alpha_share=0.0)
-    _feed(engine, clock, 40, blinks_per_min=3.0, alpha_share=3.0)
+    _feed(engine, clock, 20, blinks_per_min=0.0, alpha_above=0.0)
+    _feed(engine, clock, 40, blinks_per_min=3.0, alpha_above=3.0)
     engine.stop()
     for kind in ("observation", "insight"):
         example = json.loads((EXAMPLES / f"{kind}.json").read_text(encoding="utf-8"))

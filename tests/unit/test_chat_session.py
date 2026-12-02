@@ -208,7 +208,7 @@ def test_notes_ground_the_model_as_background_with_their_tier() -> None:
     _session(model).ask("why is alpha up?", GOOD, notes=[note])
     system = model.seen[0][0]
     assert "Background notes" in system
-    assert "[Personal pattern] Alpha share" in system
+    assert "[Personal pattern] Alpha" in system
     assert "never facts about the wearer" in system
 
 
@@ -231,7 +231,7 @@ def test_the_summary_gives_each_measure_now_before_and_against_both_baselines() 
         usual={"hr_bpm": (60.0, 80.0)},
     )
     text = "\n".join(lines)
-    assert "alpha share of the forehead's 4-30 Hz signal: 7% now, 9% about 5 minutes ago" in text
+    assert "alpha share of the 2-40 Hz forehead signal: 7% now, 9% about 5 minutes ago" in text
     assert "a little lower than the last half hour" in text
     assert "heart rate: 108 bpm now, 96 bpm about 5 minutes ago" in text
     assert "above the wearer's usual range (60-80 bpm)" in text
@@ -245,7 +245,7 @@ def test_the_model_is_told_the_session_the_numbers_and_the_wearers_own_words() -
         fix=None,
         line="learning your baseline",
         minutes_in=12.4,
-        measures=("alpha share of the forehead's 4-30 Hz signal: 7% now, 9% about 5 minutes ago",),
+        measures=("alpha share of the 2-40 Hz forehead signal: 7% now, 9% about 5 minutes ago",),
         marks=(3.0, 10.0),
         notes=("felt foggy after lunch",),
     )
@@ -278,6 +278,6 @@ def test_the_summary_also_gives_the_sessions_first_minutes() -> None:
         usual=None,
     )
     assert line == (
-        "alpha share of the forehead's 4-30 Hz signal: 9% now, 7% about 5 minutes ago,"
+        "alpha share of the 2-40 Hz forehead signal: 9% now, 7% about 5 minutes ago,"
         " 6% in the session's first minutes"
     )

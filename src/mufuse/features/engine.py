@@ -21,6 +21,7 @@ from mufuse.features.baseline import Baseline
 from mufuse.features.params import FEATURES_VERSION, PARAMS, Params
 from mufuse.features.pulse import Heart, combined, heart
 from mufuse.features.spectrum import (
+    alpha_above,
     alpha_peak,
     band_shares,
     fit_aperiodic,
@@ -50,7 +51,7 @@ FIVE_BANDS = ("delta", "theta", "alpha", "beta", "gamma")
 WITH_BASELINE = (
     "exponent",
     "theta_share",
-    "alpha_share",
+    "alpha_above",  # 039: the compared alpha measure; `alpha_share` is a plain number beside it
     "beta_share",
     "blinks_per_min",
     "hr_bpm",
@@ -69,6 +70,7 @@ BODY = ("acc_g", "gyro_dps", "moving", "eye_mark", "tension_mark", "battery_pct"
 SERIES = (
     *WITH_BASELINE,
     "rmssd_ms",  # 039: measured, never compared: it reads about 2.3 times the ECG value here
+    "alpha_share",  # 039: shown, never compared; `alpha_above` is
     "alpha_hz",
     "alpha_height",
     "fit_r2",
@@ -248,9 +250,10 @@ class FeatureEngine:
         """Each forehead sensor's own numbers, then the forehead's, the main measures. A sensor
         counts only in the pairs of seconds it reads clean in both (by its own marks, rules v3).
 
-        039: the shares come from the pairs of the last 8 s, so they follow the eyes closing; the
-        slope and the alpha peak from a sensor's newest `fit_pairs` clean pairs (a minute of clean
-        signal), and a sensor's slope counts only when its line fits and falls (`usable`)."""
+        039: the shares and alpha above the line come from the pairs of the last 8 s, so they
+        follow the eyes closing; the slope and the alpha peak from a sensor's newest `fit_pairs`
+        clean pairs (a minute of clean signal), and a sensor's slope counts only when its line
+        fits and falls (`usable`)."""
         p, out = self._p, dict[str, float | None]()
         before = self._before(answer)
         recent: list[FloatArray] = []  # each sensor's mean spectrum over the last 8 s
@@ -287,8 +290,13 @@ class FeatureEngine:
                 out[f"{name}_exponent"] = fit.exponent
                 fitted.append((fit.exponent, psd))
         if recent:
-            shares = band_shares(self._freqs, np.mean(recent, axis=0), p)  # both, when both count
+            psd = np.mean(recent, axis=0)  # both, when both count
+            shares = band_shares(self._freqs, psd, p)
             out |= {f"{band}_share": getattr(shares, band) for band in FIVE_BANDS}
+            # Alpha above the line of the same 8 s: at 10 Hz, near the middle of the fitted
+            # points, the residual hardly moves with the line's slope, so no gate is needed here.
+            line = fit_aperiodic(self._freqs, psd, p)
+            out["alpha_above"] = None if line is None else alpha_above(self._freqs, psd, line, p)
         if r2s:
             out["fit_r2"] = float(np.mean(r2s))  # also when the gate refused the line
         if not fitted:

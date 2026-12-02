@@ -1,9 +1,9 @@
 ---
 id: alpha
-title: Alpha share
+title: Alpha
 tier: Personal pattern
-series: alpha_share, af7_alpha_share, af8_alpha_share
-keywords: alpha, 8, 13, hz, eyes, closed, rhythm, berger, share, rest, heavy
+series: alpha_above, alpha_share, af7_alpha_share, af8_alpha_share
+keywords: alpha, 8, 13, hz, eyes, closed, rhythm, berger, share, rest, heavy, above, slope, background
 moves_it: closing the eyes raises it, most at the back of the head and often only a little at the forehead; opening them and looking around lower it; jaw tension can hide it.
 sources:
 - Berger H (1929). Über das Elektrenkephalogramm des Menschen. Archiv für Psychiatrie und Nervenkrankheiten 87:527-570.
@@ -12,9 +12,12 @@ sources:
 - HEROIC: remote collection of EEG with consumer-grade wearables. Zenodo 11493897 (CC BY 4.0).
 - Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195.
 ---
-Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Alpha share
-is how much of the 4 to 30 Hz signal sits in that range, so the slow swings of the eyes below 4 Hz
-and the muscle above 30 Hz do not move it.
+Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Under the
+rhythms the signal has a background that falls off with speed; MuFuse measures alpha as how far it
+stands above that background slope, so "2 times" means twice the background's power there. This is
+the alpha it compares with your own usual. Alpha share, how much of the 2 to 40 Hz signal sits in
+the alpha range, is shown beside it but not compared: blinks, eye movements and muscle in other
+bands move a share even when alpha has not moved.
 
 Closing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge
 of that, so for many people the forehead share barely moves when the eyes close: in two public

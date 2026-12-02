@@ -19,7 +19,7 @@ from mufuse.features.engine import SERIES, FeatureFrame
 
 USUAL_SERIES = (
     "theta_share",
-    "alpha_share",
+    "alpha_above",  # 039: the compared alpha measure
     "beta_share",
     "hr_bpm",
     "blinks_per_min",

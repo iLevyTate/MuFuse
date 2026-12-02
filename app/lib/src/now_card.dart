@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'monitor_paint.dart';
+import 'monitor_state.dart' show timesBackground;
 import 'strip_state.dart';
 import 'theme.dart';
 
@@ -16,7 +17,7 @@ import 'theme.dart';
 /// nor does the beat-to-beat swing, which reads high from the forehead light (039).
 const rows = <(String, String, String Function(double))>[
   ('blinks_per_min', 'Blink rate', _perMin),
-  ('alpha_share', 'Alpha', _share),
+  ('alpha_above', 'Alpha', timesBackground), // 039: above the background slope, not a share
   ('theta_share', 'Theta', _share),
   ('hr_bpm', 'Heart rate', _bpm),
   ('exponent', '1/f slope', _slope),

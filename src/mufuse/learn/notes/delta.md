@@ -8,8 +8,7 @@ moves_it: blinks and eye movements, which sit right under the forehead sensors, 
 sources:
 - Croft RJ, Barry RJ (2000). Removal of ocular artifact from the EEG: a review. Neurophysiologie Clinique 30(1):5-19.
 ---
-Delta is the slowest part of the signal, rising and falling 2 to 4 times a second. Its share is
-of the 2 to 40 Hz signal, so it is not part of the theta, alpha and beta shares.
+Delta is the slowest part of the signal, rising and falling 2 to 4 times a second.
 
 At the forehead almost all of it comes from the eyes: every blink and every glance moves an
 electrical field that the forehead sensors pick up strongly. That is why MuFuse shows delta faded,

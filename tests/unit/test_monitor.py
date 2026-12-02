@@ -55,6 +55,7 @@ VALUES = {
     "delta_share": 0.31,
     "theta_share": 0.18,
     "alpha_share": 0.27,
+    "alpha_above": 0.31,
     "beta_share": 0.19,
     "gamma_share": 0.05,
     "af7_theta_share": 0.18,
@@ -84,10 +85,11 @@ def test_the_second_message_before_the_usual_is_ready() -> None:
 
 
 def test_the_second_message_with_the_usual() -> None:
-    usual = {"alpha_share": (0.15, 0.23), "theta_share": (0.14, 0.22), "hr_bpm": (58.0, 70.0)}
+    usual = {"alpha_above": (0.15, 0.23), "theta_share": (0.14, 0.22), "hr_bpm": (58.0, 70.0)}
     m = second_message(FeatureFrame(t=10.0, values=VALUES, z={}), None, usual, NEEDED)
-    assert m["usual"]["alpha_share"] == [0.15, 0.23]
-    assert m["words"] == {"alpha_share": "above", "theta_share": "within", "hr_bpm": "within"}
+    assert m["usual"]["alpha_above"] == [0.15, 0.23]
+    assert m["words"] == {"alpha_above": "above", "theta_share": "within", "hr_bpm": "within"}
+    assert m["alpha_above"] == VALUES["alpha_above"]
     assert m["contact"] == {}
 
 
@@ -142,9 +144,9 @@ def test_look_back_puts_the_numbers_together(tmp_path) -> None:
     s.observation_started(sess, series="alpha_share", direction="higher", t=720.0)
     s.observation_ended(sess, series="alpha_share", t=780.0)
     for i, (good, alpha) in enumerate([(60, 0.10), (60, 0.20), (50, 0.30), (10, 0.9)]):
-        s.add_minute(sess, Minute(t=600.0 + 60 * i, n_good=good, values={"alpha_share": alpha}))
+        s.add_minute(sess, Minute(t=600.0 + 60 * i, n_good=good, values={"alpha_above": alpha}))
     s.end_session(sess, t=840.0)
-    body = lookback(s, sess, {"alpha_share": (0.15, 0.25)}, NEEDED)
+    body = lookback(s, sess, {"alpha_above": (0.15, 0.25)}, NEEDED)
     assert body["session"] == {"id": sess, "started": 600.0, "ended": 840.0}
     assert body["checkins"] == [
         {"t": 660.0, "source": "random", "answer": "planning", "text": None}
@@ -155,5 +157,5 @@ def test_look_back_puts_the_numbers_together(tmp_path) -> None:
     ]
     assert len(body["minutes"]) == 4
     assert body["left_out_s"] == pytest.approx(240 - 180)
-    assert body["compared"]["alpha_share"] == {"below": 1, "within": 1, "above": 1}
+    assert body["compared"]["alpha_above"] == {"below": 1, "within": 1, "above": 1}
     s.close()

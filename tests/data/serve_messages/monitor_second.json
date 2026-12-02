@@ -58,14 +58,15 @@
   1700000020.31
  ],
  "exponent": 1.502,
+ "alpha_above": 0.281,
  "usual": {
   "theta_share": [
    0.147,
    0.21
   ],
-  "alpha_share": [
-   0.16,
-   0.25
+  "alpha_above": [
+   0.12,
+   0.24
   ],
   "beta_share": [
    0.169,
@@ -82,7 +83,7 @@
  },
  "words": {
   "theta_share": "within",
-  "alpha_share": "above",
+  "alpha_above": "above",
   "beta_share": "below",
   "hr_bpm": "above"
  },

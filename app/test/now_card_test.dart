@@ -23,9 +23,9 @@ void main() {
   const state = StripState(
     connected: true,
     sensors: {'AF7': 'good', 'AF8': 'good'},
-    values: {'blinks_per_min': 31.0, 'hr_bpm': 64.2, 'alpha_share': 0.389},
-    z: {'blinks_per_min': 2.4, 'hr_bpm': 0.2, 'alpha_share': -0.4, 'rmssd_ms': null},
-    words: {'blinks_per_min': 'higher', 'hr_bpm': 'steady', 'alpha_share': 'usual', 'rmssd_ms': null},
+    values: {'blinks_per_min': 31.0, 'hr_bpm': 64.2, 'alpha_above': 0.301},
+    z: {'blinks_per_min': 2.4, 'hr_bpm': 0.2, 'alpha_above': -0.4, 'rmssd_ms': null},
+    words: {'blinks_per_min': 'higher', 'hr_bpm': 'steady', 'alpha_above': 'usual', 'rmssd_ms': null},
     moments: [Moment(MomentKind.shift, 10, series: 'blinks_per_min')],
   );
 
@@ -36,7 +36,7 @@ void main() {
     expect(find.text('31 /min'), findsOneWidget);
     expect(find.text('steady'), findsOneWidget);
     expect(find.text('64 bpm'), findsOneWidget);
-    expect(find.text('39%'), findsOneWidget); // alpha share
+    expect(find.text('2.0×'), findsOneWidget); // 039: alpha above the background slope
     expect(find.text('2 of 2 forehead sensors good'), findsOneWidget);
   });
 

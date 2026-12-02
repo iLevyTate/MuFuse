@@ -11,9 +11,10 @@ from dataclasses import dataclass
 # 2: delta and gamma shares, per-sensor shares (015); 3: the ears and blood oxygen (018);
 # 4: judged seconds a few ms apart still follow each other (035, a real headband's timing);
 # 5: the ears from single clean seconds over the last 30 s, and how much of it they read (037);
-# 6: rules v3 cleaning, the slope over 3-30 Hz from 30 s of clean pairs with a gate, theta, alpha
-# and beta as shares of 4-30 Hz, an alpha peak that is a true maximum, RMSSD in no comparison (039)
-FEATURES_VERSION = "6"
+# 6: rules v3 cleaning, the slope over 2-33 Hz from a minute of clean pairs with a gate, an alpha
+# peak that is a true maximum, RMSSD in no comparison (039); 7: alpha above the background slope
+# is the compared alpha measure, and every share is again of 2-40 Hz (039, the owner's decision)
+FEATURES_VERSION = "7"
 
 
 @dataclass(frozen=True)
@@ -39,8 +40,7 @@ class Params:
     fit_min_exponent: float = 0.3  # ... and falls; flatter is muscle or noise, not EEG
     alpha_hz: tuple[float, float] = (7.0, 14.0)  # left out of the fit; where the peak is looked for
     peak_min_log10: float = 0.1
-    share_hz: tuple[float, float] = (4.0, 30.0)  # 039: theta, alpha and beta are shares of this
-    wide_hz: tuple[float, float] = (2.0, 40.0)  # ... and delta and gamma shares of this
+    share_hz: tuple[float, float] = (2.0, 40.0)  # every share is of this (015; 039 kept it)
     delta_hz: tuple[float, float] = (2.0, 4.0)  # 015: mostly eye movement at the forehead
     theta_hz: tuple[float, float] = (4.0, 8.0)
     alpha_band_hz: tuple[float, float] = (8.0, 13.0)

@@ -85,8 +85,8 @@ void main() {
     expect(x.perSensor['AF8']!['alpha'], 0.3393);
     expect(x.bpm, 71.1);
     expect(x.rmssd, 43.5);
-    expect(x.words['alpha_share'], 'above');
-    expect(s.usual!['alpha_share'], (0.16, 0.25));
+    expect(x.words['alpha_above'], 'above'); // 039: the compared alpha
+    expect(s.usual!['alpha_above'], (0.12, 0.24));
     expect((s.progress.sessions, s.progress.needed), (7, 7));
     expect(s.progress.ready, isTrue);
   });
@@ -197,7 +197,7 @@ void main() {
       s = reduceMonitor(s, second(100.0 + i)); // the example: alpha above, theta within, beta below
     }
     final h = s.headline;
-    expect(h.lead, 'Alpha share is ');
+    expect(h.lead, 'Alpha over the background is ');
     expect(h.emphasis, 'above your usual range');
     expect(h.tail, ', 10 of the last 10 seconds.');
     expect(h.more, contains('Heart rate above your usual.'));

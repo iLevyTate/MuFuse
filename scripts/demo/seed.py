@@ -24,6 +24,7 @@ from mufuse.features.usual import Minute
 TYPICAL = {
     "theta_share": 0.25,
     "alpha_share": 0.15,
+    "alpha_above": 0.2,  # 039: the compared alpha, log10 above the background slope
     "beta_share": 0.16,
     "delta_share": 0.38,
     "gamma_share": 0.04,

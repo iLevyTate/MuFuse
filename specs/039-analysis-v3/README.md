@@ -71,6 +71,8 @@ checked as the audit says, with the pass/fail rule written here **before** the c
 Scripts (aggregates only, nothing personal is printed or stored): `scripts/datasets/muscle_check.py`
 (`calibrate`, `table`), `pulse_check.py`, `exponent_check.py`, `alpha_check.py`, sharing
 `spectra_common.py`. Owner data: the 33 recordings of 2026-11-26/27 (`--owner <folder>`).
+Items 1-3 and the alpha peak stand as first published in this note; item 4's share decision was
+changed on the owner's review (features v7), and its section says so.
 
 ### 1. Muscle per sensor and the shape test: validation **pass**, calibration rule **missed**
 
@@ -142,7 +144,7 @@ tie-break applies, and **2-33 Hz / 60 s** is taken: it is Kałamała et al.'s ra
 every length (its fit holds fewer points over a shorter span). The regression number: the gate
 refuses 2% of 60 s estimates on HEROIC.
 
-### 4. Shares and the alpha peak: share check **fails on reliability**; peak **pass**
+### 4. Shares and the alpha peak: 4-30 share **failed, not adopted**; alpha above the line adopted; peak **pass**
 
 HEROIC, 51 sessions with eyes-closed and eyes-open clean pairs:
 
@@ -153,11 +155,26 @@ HEROIC, 51 sessions with eyes-closed and eyes-open clean pairs:
 | above the line | 0.37 | 0.50, 0.63, 0.56 |
 
 The 4-30 share moves with the eyes where the 2-40 share does not, but it is 0.11 less reliable,
-past the 0.05 allowed: **the check fails**. It is adopted anyway, on the owner's instruction and
-because a share that does not move when the eyes close is reliably measuring its denominator (eye
-activity and muscle), not alpha. Alpha above the line wins on effect (0.37) and is nearly as
-reliable as the old share: it is the better compared alpha measure, left for a later feature as
-decided (Open questions).
+past the 0.05 allowed: **the check fails**. Features v6 first adopted it anyway; on review the
+owner decided that a measure that failed its own pre-written rule is not adopted. **Features v7:
+every share is again of 2-40 Hz** (all five add up to one denominator, as before 039), and
+**alpha above the line is the compared alpha** (z-score, usual range, observations, the
+interpreter): it won on effect (0.37 against −0.05) and is nearly as reliable as the share (0.56
+against 0.59). This reverses the note's earlier "left for later", on the owner's decision.
+
+The engine makes it from the same 8 s of clean pairs as the shares (so it follows the eyes): the
+group spectrum's mean log10 power over 8-13 Hz above a line fitted to that same spectrum (2-33 Hz,
+7-14 left out). It has no r² gate: at 10 Hz, near the middle of the fitted points, the residual
+hardly moves with the line's slope, and the shape mark already leaves out sensors that are not
+EEG-shaped. Checked on the engine's own seconds (`alpha_check.py --frames`, HEROIC, 53 sessions;
+reliability here is odd/even 10 s chunks within a block, so higher than above):
+
+| engine frame series | eyes closed vs open, d_z | reliability (closed, open, mean) |
+|---|---|---|
+| `alpha_share` (shown, not compared) | 0.15 | 0.83, 0.85, 0.84 |
+| `alpha_above` (compared) | **0.48** | 0.71, 0.83, 0.77 |
+
+It shows the eyes closing three times as clearly, at a slightly lower within-block reliability.
 
 | alpha peak rule | eyes-closed frames with a peak | peaks on an edge bin | within-person SD |
 |---|---|---|---|
@@ -190,11 +207,20 @@ SD is of the session peak (all eyes-closed pairs), median of 5 people with two s
    a sensor's slope counts only when its line fits (r² ≥ 0.8) and falls (> 0.3), and only those
    sensors make `exponent`, the alpha peak and `alpha_height`. `fit_r2` is the mean r² of the
    sensors fitted, also when the gate refused them. Shares no longer wait for a fit.
-6. **Delta and gamma stay shares of 2-40 Hz**, so their numbers keep their meaning; theta, alpha
-   and beta are shares of 4-30 Hz and add up to 1. The rhythms card says "of 4-30 Hz" in its head,
-   the faded rows say "of 2-40 Hz", the two-minute caption names both, All data and `mufuse
-   features` label each share, and the chat summary names them "share of the forehead's 4-30 Hz
-   signal". The bars' track now runs to 80% (theta alone often holds half of 4-30 Hz).
+6. **Every share is of 2-40 Hz** (features v7; v6's 4-30 Hz for theta, alpha and beta failed its
+   rule and was withdrawn). The rhythms card says "share of 2-40 Hz" in its head, the two-minute
+   caption says "share of the 2-40 Hz forehead signal", All data notes "of the 2-40 Hz signal",
+   and the chat summary names them "share of the 2-40 Hz forehead signal".
+6a. **`alpha_above` is the compared alpha** (features v7): in `WITH_BASELINE`, `USUAL_SERIES`, the
+   observation names ("alpha above the background slope"), the strip's line (`describe.py`), the
+   A2UI card, Look back's "time compared with usual" and the `attention_drift` interpreter
+   (manifest version 2: its input changed, so its ledger starts again). `alpha_share` is still a
+   series, stored per minute and shown, but compared with nothing. In the app it is written as
+   times the background's power (0.3 = "2.0×"): the strip's card ("Alpha"), All data ("Alpha above
+   the slope"), Look back's alpha row and the timeline's ALPHA lane; the rhythms card's alpha bar
+   is still the share, and its word ("over background: within usual") is alpha above the slope
+   against its usual. The forehead's alpha on the brain map is a share and so has no usual word.
+   The ears keep their shares and their usual ranges as before.
 7. **RMSSD** is still computed, stored in minutes and shown on the Heart card as "reads high from
    the forehead light; not compared" with its Experimental tier; it left `WITH_BASELINE`,
    `USUAL_SERIES`, the observation names and the strip's "against the last half hour" card.
@@ -208,16 +234,19 @@ SD is of the session peak (all eyes-closed pairs), median of 5 people with two s
    movements counted; the beat-to-beat note gives the measured ratio; Try it's "Feeling drowsy
    also raises alpha" became "Alpha can also rise when the eyes grow heavy; at the forehead the
    change is often small." All notes pass `chat/filter.py`.
-10. **Versions.** `RULES_VERSION` 3 and `FEATURES_VERSION` 6. The quality reference changed
+10. **Versions.** `RULES_VERSION` 3 and `FEATURES_VERSION` 7 (6 was the 4-30 Hz shares). The quality reference changed
     everywhere (new simulator EEG, the AF8 muscle, and a `muscle` block per answer); the features
     reference is now 180 s (the slope first appears at 119 s, behind the blinks of its first 90 s;
     median 1.395 against the simulator's 1.4) and every forehead value changed.
 
 ## Open questions
-- **Alpha above the line** beat the 4-30 share on effect and reliability; make it the compared
-  alpha measure (z-score, usual range) in a follow-up, with the share kept as a plain number.
-- **Usual ranges** mix v5 and v6 minutes until the v5 ones age out (14 sessions); shares of 4-30
-  Hz read higher than of 2-40 Hz, so a usual range built on old minutes is off until then.
+- **Alpha above the line** has a usual range only from minutes made by features v7; until 7
+  sessions qualify with it, the strip and Live say "learning" for alpha while theta and beta
+  compare.
+- **Alpha on the brain map** is the share at each sensor and so has no usual word; a per-sensor
+  alpha above the line would give it one.
+- **Alpha above the line from 8 s** includes 2-7 Hz in its line, so eye activity left in clean
+  seconds can tilt it; a longer window would be steadier but slower to follow the eyes.
 - **The owner's AF7.** Under rules v3 most of the owner's AF7 seconds are not EEG-shaped; the
   numbers rest on AF8 in those sessions. Whether the cause is the electrode, the fit or a muscle
   is for the owner's next sittings (Fit › Check the signal).
@@ -228,11 +257,15 @@ SD is of the session peak (all eyes-closed pairs), median of 5 people with two s
 ## Done
 - [x] Design note with the gate written before any comparison
 - [x] Tests first: `test_quality_muscle.py`, per-sensor tension tests, reasons with own marks,
-  spectrum (4-30 shares, 2-33 fit, gate, true-maximum peak), engine v6 (a minute of pairs, refused
-  fit, one-sided muscle, RMSSD never compared), usual range, observations, notes wording, app
+  spectrum (2-40 shares, alpha above the line, 2-33 fit, gate, true-maximum peak), engine v7 (a
+  minute of pairs, refused fit, one-sided muscle, RMSSD never compared, alpha above the line with
+  the shares), usual range, observations, notes wording, app
 - [x] Rules v3 (`tension.py`, `engine.py`, `answer.py`), contracts and data model; quality
   reference regenerated (`make_quality_reference.py` also checks slopes against the 0.3 limit)
 - [x] Features v6 (`spectrum.py`, `engine.py`, `params.py`), features reference regenerated
+- [x] Features v7 (the owner's decision): shares of 2-40 Hz again; `alpha_above` the compared alpha
+  in every consumer (baseline, usual range, observations, `attention_drift` v2, strip line, A2UI,
+  Look back, chat summary, the app's strip card, rhythms card word, All data, timeline, Learn)
 - [x] RMSSD out of `WITH_BASELINE`, `USUAL_SERIES`, observations and the strip's card
 - [x] Validation scripts under `scripts/datasets/`, results above
 - [x] App: rhythms card and caption, Heart card, All data labels, Try it wording, strip card
@@ -243,9 +276,9 @@ SD is of the session peak (all eyes-closed pairs), median of 5 people with two s
 
 ## Constitution Check
 I: nothing leaves the machine; the checks read the owner's recordings locally and print
-aggregates only. II: every new word describes the signal (EEG-shaped or not, reads high, a share
-of 4-30 Hz), never the person; "drowsy" left the alpha note and Try it. III: no change to the
-crisis path or the filter; every note still passes it. IV: rules v3 and features v6 with
+aggregates only. II: every new word describes the signal (EEG-shaped or not, reads high, alpha
+over the background), never the person; "drowsy" left the alpha note and Try it. III: no change to the
+crisis path or the filter; every note still passes it. IV: rules v3 and features v7 with
 regenerated references and every pass/fail rule written before its run, misses reported as
 misses. VII: tests written first and seen failing. IX: AF7/AF8 still work alone (each now more
 so), the ears are not loosened, and RMSSD is shown only as what it is.

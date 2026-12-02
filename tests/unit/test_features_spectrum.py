@@ -8,6 +8,7 @@ import pytest
 from mufuse.features.params import PARAMS
 from mufuse.features.spectrum import (
     AperiodicFit,
+    alpha_above,
     alpha_peak,
     band_shares,
     fit_aperiodic,
@@ -85,28 +86,40 @@ def test_a_flat_or_empty_spectrum_has_no_fit() -> None:
     assert fit_aperiodic(freqs, np.zeros_like(freqs)) is None
 
 
-def test_theta_alpha_and_beta_are_shares_of_4_to_30_hz() -> None:
-    # 039: eye activity (2-4 Hz) and muscle (30-40 Hz) no longer move every share
+def test_every_share_is_of_2_to_40_hz() -> None:
+    # 039 tried 4-30 Hz for theta, alpha and beta; it was less reliable and was not adopted
+    assert PARAMS.share_hz == (2.0, 40.0)
     freqs = np.arange(0.0, 128.5, 0.5)
     psd = np.where((freqs >= 2) & (freqs <= 40), 1.0, 0.0)
     shares = band_shares(freqs, psd)
-    assert shares.theta == pytest.approx(8 / 52, abs=1e-9)  # 4-8 Hz: 8 bins of 52 in 4-30 Hz
-    assert shares.alpha == pytest.approx(10 / 52, abs=1e-9)  # 8-13 Hz
-    assert shares.beta == pytest.approx(34 / 52, abs=1e-9)  # 13-30 Hz
-    assert shares.theta + shares.alpha + shares.beta == pytest.approx(1.0, abs=1e-12)
-    assert shares.delta == pytest.approx(4 / 77, abs=1e-9)  # still of 2-40 Hz
+    assert shares.theta == pytest.approx(8 / 77, abs=1e-9)  # 4-8 Hz: 8 bins of 77 in 2-40 Hz
+    assert shares.alpha == pytest.approx(10 / 77, abs=1e-9)  # 8-13 Hz
+    assert shares.beta == pytest.approx(34 / 77, abs=1e-9)  # 13-30 Hz
+    assert shares.delta == pytest.approx(4 / 77, abs=1e-9)
     assert shares.gamma == pytest.approx(21 / 77, abs=1e-9)
 
 
-def test_eye_and_muscle_power_leave_the_three_shares_alone() -> None:
+def test_alpha_above_the_line_is_the_mean_rise_over_8_to_13_hz() -> None:
+    # 039: how far alpha stands above the background slope, peak or no peak
+    freqs, flat = _power_law(1.5)
+    fit = fit_aperiodic(freqs, flat)
+    assert fit is not None
+    assert alpha_above(freqs, flat, fit) == pytest.approx(0.0, abs=1e-9)
+    lifted = flat * np.where((freqs >= 8) & (freqs < 13), 2.0, 1.0)
+    assert alpha_above(freqs, lifted, fit) == pytest.approx(np.log10(2.0), abs=1e-9)
+
+
+def test_alpha_above_the_line_ignores_muscle_above_33_hz_that_a_share_feels() -> None:
     freqs, psd = _power_law(1.5, alpha_gain=3.0)
-    before = band_shares(freqs, psd)
-    louder = psd * np.where(freqs < 4, 20.0, 1.0) * np.where(freqs >= 30, 20.0, 1.0)
-    after = band_shares(freqs, louder)
-    assert (after.theta, after.alpha, after.beta) == pytest.approx(
-        (before.theta, before.alpha, before.beta), abs=1e-12
+    fit = fit_aperiodic(freqs, psd)
+    assert fit is not None
+    louder = psd * np.where(freqs > 33, 20.0, 1.0)  # muscle: outside the fit and the band
+    fit_louder = fit_aperiodic(freqs, louder)
+    assert fit_louder is not None
+    assert alpha_above(freqs, louder, fit_louder) == pytest.approx(
+        alpha_above(freqs, psd, fit), abs=1e-9
     )
-    assert after.delta > before.delta
+    assert band_shares(freqs, louder).alpha < band_shares(freqs, psd).alpha  # a share falls
 
 
 def test_the_fit_range_is_2_to_33_hz() -> None:

@@ -17,12 +17,11 @@ import 'notes.dart';
 import 'theme.dart';
 
 const bandHz = {'delta': '2–4 Hz', 'theta': '4–8 Hz', 'alpha': '8–13 Hz', 'beta': '13–30 Hz', 'gamma': '30–40 Hz'};
-const faintBandWords = {'delta': 'of 2–40 Hz · mostly eyes here', 'gamma': 'of 2–40 Hz · mostly muscle'};
+const faintBandWords = {'delta': 'mostly eye movement here', 'gamma': 'mostly muscle here'};
 
-/// What the shares are of (039): theta, alpha and beta of the 4–30 Hz signal, so the eyes below
-/// 4 Hz and muscle above 30 Hz do not move them; delta and gamma (faded, their words say so) of
-/// 2–40 Hz.
-const sharesOf = 'of 4–30 Hz';
+/// What the bars are (039): each rhythm's share of the 2–40 Hz forehead signal. Alpha's word is not
+/// its share's: it is alpha above the background slope against your usual, the compared alpha.
+const sharesOf = 'share of 2–40 Hz';
 
 /// What the rhythm lines need before they are worth drawing (ux pass G5).
 const fewSecondsText = 'Lines appear after a few seconds of reading.';
@@ -34,6 +33,13 @@ String liveCap(MonitorState s) => 'Live · ${(s.elapsed / 60).floor()} min';
 String bandWord(MonitorState s, String band, {bool ears = false}) {
   final faint = faintBandWords[band];
   if (faint != null) return faint;
+  if (band == 'alpha' && !ears) {
+    // 039: the forehead's alpha is compared as alpha above the background slope, not as a share
+    final range = s.usual?['alpha_above'];
+    if (range == null) return 'learning your usual';
+    final w = usualPhrase(usualWord(s.recentValue('alpha_above'), range));
+    return w.isEmpty ? '' : 'over background: $w';
+  }
   final range = s.usual?['${ears ? 'ears_' : ''}${band}_share'];
   if (range == null) return 'learning your usual';
   return usualPhrase(usualWord(ears ? s.recentEars(band) : s.recentShare(band), range));
@@ -364,7 +370,7 @@ class UsualTrack extends StatelessWidget {
   final Color colour;
   final bool glow;
 
-  static const top = .8; // the track runs from 0 to 80% (039: theta alone often holds half of 4–30 Hz)
+  static const top = .5; // the track runs from 0 to 50%
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
@@ -472,8 +478,8 @@ class _TwoMinuteCardState extends State<TwoMinuteCard> {
         const SizedBox(height: 8),
         Text(
           s.usual?['alpha_share'] != null
-              ? "Each line is one rhythm's share of the forehead's 4–30 Hz signal (delta and gamma: of 2–40 Hz). Shaded: your usual alpha. Hatched: no reading."
-              : "Each line is one rhythm's share of the forehead's 4–30 Hz signal (delta and gamma: of 2–40 Hz). Hatched: no reading.",
+              ? "Each line is one rhythm's share of the 2–40 Hz forehead signal. Shaded: your usual alpha. Hatched: no reading."
+              : "Each line is one rhythm's share of the 2–40 Hz forehead signal. Hatched: no reading.",
           maxLines: 2,
           style: smallCaption,
         ),

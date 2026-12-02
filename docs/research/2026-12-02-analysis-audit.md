@@ -237,11 +237,12 @@ repository's own rhythm check found forehead alpha barely moves when the eyes cl
 split-half reliability for three alpha measures: share of 2-40, share of 4-30, and alpha above the
 line. Adopt the measure that wins on both. Decide the rule before running.
 
-**Done in 039.** Theta, alpha and beta are shares of 4-30 Hz; delta and gamma stay shares of
-2-40 Hz, and the app says which. On 51 HEROIC sessions: eyes-closed effect d_z −0.05 (share of
-2-40), 0.22 (share of 4-30), 0.37 (above the line); reliability 0.59, 0.48, 0.56. The 4-30 share
-failed the pre-written reliability rule (0.11 below, 0.05 allowed) and was adopted on the owner's
-instruction; alpha above the line wins on both and is the candidate for the compared measure.
+**Done in 039.** On 51 HEROIC sessions: eyes-closed effect d_z −0.05 (share of 2-40), 0.22
+(share of 4-30), 0.37 (above the line); reliability 0.59, 0.48, 0.56. The 4-30 share failed the
+pre-written reliability rule (0.11 below, 0.05 allowed) and is **not adopted**: every share stays
+of 2-40 Hz. **Alpha above the line (`alpha_above`) is the compared alpha** (features v7: z-score,
+usual range, observations, `attention_drift`); the share is shown beside it. On the engine's own
+seconds its eyes-closed d_z is 0.48 against the share's 0.15.
 
 ## 5. Alpha peak frequency (P2)
 

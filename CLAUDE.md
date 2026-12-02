@@ -59,8 +59,10 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `tests/data/features_reference/` (`scripts/make_features_reference.py`). Since v6 (039): the
   exponent is fitted over 2-33 Hz (7-14 left out) on a sensor's newest 60 clean pairs and counts
   only with r² ≥ 0.8 and > 0.3 (`usable`); the alpha peak is a true local maximum, parabola-refined,
-  from the same pairs; theta/alpha/beta are shares of 4-30 Hz (8 s), delta/gamma of 2-40 Hz; RMSSD
-  is in no z-score, usual range or observation (it reads ~2.3x an ECG, `scripts/datasets/pulse_check.py`).
+  from the same pairs; every share is of 2-40 Hz (8 s). Since v7 the compared alpha (z-score, usual
+  range, observations, `attention_drift`) is `alpha_above`, log10 over 8-13 Hz above the line of the
+  same 8 s (shown as "2.0×" the background); `alpha_share` is shown, never compared. RMSSD is in no
+  z-score, usual range or observation (it reads ~2.3x an ECG, `scripts/datasets/pulse_check.py`).
 - `companion/` — feature 005: `store.py` (SQLite in the user data folder: sessions, check-ins by
   source, marks), `scheduler.py` (random check-ins ≥ 30%, 15 min spacing, quiet times),
   `describe.py` (the baseline line, words for the signal only), `a2ui.py` (034: A2UI v1.0 cards after

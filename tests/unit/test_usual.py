@@ -28,6 +28,13 @@ def test_rmssd_has_no_usual_range_but_its_minutes_are_kept() -> None:
     assert "rmssd_ms" in MINUTE_SERIES
 
 
+def test_alpha_above_the_slope_has_the_usual_range_and_the_share_does_not() -> None:
+    # 039: the compared alpha is alpha above the background slope; the share is kept per minute
+    assert "alpha_above" in USUAL_SERIES
+    assert "alpha_share" not in USUAL_SERIES
+    assert "alpha_share" in MINUTE_SERIES
+
+
 def test_a_minute_comes_out_when_the_next_one_begins() -> None:
     folder = MinuteFolder()
     out: list[Minute] = []
@@ -55,7 +62,7 @@ def test_seconds_without_a_forehead_spectrum_are_not_good() -> None:
 def _session(minutes: int, lo: float = 0.10, hi: float = 0.30) -> list[Minute]:
     values = np.linspace(lo, hi, minutes)
     return [
-        Minute(t=T0 + 60 * i, n_good=60, values={"alpha_share": float(v)})
+        Minute(t=T0 + 60 * i, n_good=60, values={"alpha_above": float(v)})
         for i, v in enumerate(values)
     ]
 
@@ -73,7 +80,7 @@ def test_the_usual_is_ready_after_seven_sessions() -> None:
     sessions.append(_session(20))
     rng = usual_range(sessions)
     assert rng is not None
-    lo, hi = rng["alpha_share"]
+    lo, hi = rng["alpha_above"]
     assert lo == pytest.approx(0.12, abs=0.005)
     assert hi == pytest.approx(0.28, abs=0.005)
     assert progress(sessions + sessions) == NEEDED
@@ -85,16 +92,16 @@ def test_only_the_last_fourteen_qualifying_sessions_count() -> None:
     recent = [_session(20) for _ in range(KEEP)]
     rng = usual_range(old + short + recent)
     assert rng is not None
-    assert rng["alpha_share"][1] < 0.3
+    assert rng["alpha_above"][1] < 0.3
 
 
 def test_minutes_with_few_clean_seconds_are_left_out_of_the_range() -> None:
     sessions = [_session(20) for _ in range(NEEDED)]
     for s in sessions:
-        s.append(Minute(t=T0 + 9999, n_good=5, values={"alpha_share": 0.9}))
+        s.append(Minute(t=T0 + 9999, n_good=5, values={"alpha_above": 0.9}))
     rng = usual_range(sessions)
     assert rng is not None
-    assert rng["alpha_share"][1] < 0.3
+    assert rng["alpha_above"][1] < 0.3
 
 
 def test_words() -> None:

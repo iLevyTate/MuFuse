@@ -109,9 +109,9 @@ void main() {
     await tester.pump();
     c.toggleChat();
     await tester.pump();
-    expect(find.text('Alpha 29%'), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('a2ui-word-alpha_share'))).data, 'above your usual');
-    expect(find.byKey(const Key('a2ui-bar-alpha_share')), findsOneWidget);
+    expect(find.text('Alpha above the slope 2.0x'), findsOneWidget); // 039: the compared alpha
+    expect(tester.widget<Text>(find.byKey(const Key('a2ui-word-alpha_above'))).data, 'above your usual');
+    expect(find.byKey(const Key('a2ui-bar-alpha_above')), findsOneWidget);
     expect(find.text('What I looked at · against your usual range'), findsOneWidget);
     await tester.tap(find.text('Keep as a note'));
     await tester.pump();
@@ -121,7 +121,7 @@ void main() {
     expect(action['name'], 'keep');
     expect(action['surfaceId'], 'card-1');
     expect(action['sourceComponentId'], 'keep');
-    expect((action['context'] as Map)['summary'], contains('Alpha 29%'));
+    expect((action['context'] as Map)['summary'], contains('Alpha above the slope 2.0x'));
     expect(action['timestamp'], isA<String>());
     expect(tester.takeException(), isNull);
     c.dispose();

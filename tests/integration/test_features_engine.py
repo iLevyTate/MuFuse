@@ -253,12 +253,13 @@ def test_blinks_are_counted_per_minute_once_a_minute_is_judged() -> None:
 
 def test_z_scores_start_once_the_baseline_holds_a_minute_of_values() -> None:
     frames, _ = _live(RESTING, 100.0)
-    with_z = [f for f in frames if f.z["alpha_share"] is not None]
+    with_z = [f for f in frames if f.z["alpha_above"] is not None]
     assert with_z
     assert with_z[0].t - frames[0].t >= 59.0
     assert (
-        abs(float(np.median([z for f in with_z if (z := f.z["alpha_share"]) is not None]))) < 2.0
+        abs(float(np.median([z for f in with_z if (z := f.z["alpha_above"]) is not None]))) < 2.0
     )  # a steady wearer
+    assert all("alpha_share" not in f.z for f in frames)  # 039: shown, never compared
 
 
 def _session(reads: list[list[Chunk]], tmp_path: Path) -> LoadedSession:
@@ -309,3 +310,16 @@ def test_a_headbands_uneven_sample_timing_still_gives_the_rhythms(tmp_path: Path
     later = [f for f in frames if f.t - frames[0].t > 20]
     shared = [f for f in later if f.values["alpha_share"] is not None]
     assert len(shared) > 0.8 * len(later)
+
+
+def test_alpha_above_the_slope_comes_with_the_shares_and_rises_with_alpha() -> None:
+    # 039: from the same 8 s as the shares, so it follows the eyes; the simulator's alpha
+    # bursts wax and wane over 20 s
+    frames, _ = _live(RESTING, 80.0)
+    both = [f for f in frames if f.values["alpha_share"] is not None]
+    assert both
+    assert all(f.values["alpha_above"] is not None for f in both)
+    above = np.array([f.values["alpha_above"] for f in both], dtype=float)
+    share = np.array([f.values["alpha_share"] for f in both], dtype=float)
+    assert above.max() > 0.2  # alpha bursts stand well above the background
+    assert np.corrcoef(above, share)[0, 1] > 0.8

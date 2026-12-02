@@ -41,6 +41,10 @@ String? usualWord(double? value, (double, double)? range) {
 
 double? _num(Object? x) => (x as num?)?.toDouble();
 
+/// Alpha above the background slope (039, `alpha_above`, log10) written as times the background's
+/// power: 0.3 is "2.0×".
+String timesBackground(double v) => '${math.pow(10, v).toStringAsFixed(1)}×';
+
 Map<String, (double, double)>? _usual(Object? raw) {
   if (raw is! Map) return null;
   final out = <String, (double, double)>{};
@@ -687,6 +691,15 @@ class MonitorState {
     return [for (final s in seconds) if (s.t > l.t - span) s];
   }
 
+  /// The mean of `series` over the frames of the last `span` seconds that had it (039: alpha above
+  /// the background slope, the compared alpha).
+  double? recentValue(String series, [double span = 10]) {
+    if (frames.isEmpty) return null;
+    final end = frames.last.t;
+    final xs = [for (final f in frames) if (f.t > end - span) ?f.values[series]];
+    return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
+  }
+
   /// The mean share of `band` over the last `span` seconds that had one.
   double? recentShare(String band, [double span = 10]) {
     final xs = [for (final s in recent(span)) if (s.shares[band] != null) s.shares[band]!];
@@ -750,7 +763,7 @@ class MonitorState {
     var best = ('', '', 0);
     for (final band in ['alpha', 'theta', 'beta']) {
       for (final word in ['above', 'below']) {
-        final n = secondsSaid('${band}_share', word);
+        final n = secondsSaid(band == 'alpha' ? 'alpha_above' : '${band}_share', word); // 039
         if (n > best.$3) best = (band, word, n);
       }
     }
@@ -763,7 +776,9 @@ class MonitorState {
       return Headline('Brain rhythms are ', 'within your usual range', ', most of the last 10 seconds.', more);
     }
     final n = recent().length;
-    return Headline('${bandNames[best.$1]} share is ', '${best.$2} your usual range', ', ${best.$3} of the last $n seconds.', more);
+    // 039: the forehead's alpha is compared as alpha above the background slope, not its share
+    final lead = best.$1 == 'alpha' ? 'Alpha over the background is ' : '${bandNames[best.$1]} share is ';
+    return Headline(lead, '${best.$2} your usual range', ', ${best.$3} of the last $n seconds.', more);
   }
 
   static String? _heart(String? w) => w == null ? null : 'Heart rate ${w == 'within' ? 'within' : w} your usual.';

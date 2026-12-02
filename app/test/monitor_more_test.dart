@@ -29,7 +29,7 @@ void main() {
       await rig.pump(tester, tab: MonitorTab.learn);
       expect(find.byKey(const Key('note-alpha')), findsOneWidget);
       expect(find.text('Both forehead sensors · left forehead · right forehead'), findsWidgets); // ux pass Le1: no ids
-      expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha share');
+      expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha');
       for (final tier in ['Well established', 'Personal pattern', 'Experimental', 'Mostly not brain']) {
         expect(find.text(tier), findsWidgets, reason: tier);
       }

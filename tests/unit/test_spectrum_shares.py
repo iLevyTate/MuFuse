@@ -7,14 +7,10 @@ from mufuse.features.spectrum import band_shares, pair_spectrum
 FREQS = np.arange(0, 128.5, 0.5)
 
 
-def test_the_three_shares_split_4_to_30_hz_exactly() -> None:
-    # 039: theta, alpha and beta of 4-30 Hz; delta and gamma stay shares of 2-40 Hz
+def test_the_five_shares_split_2_to_40_hz_exactly() -> None:
     psd = 1.0 / np.maximum(FREQS, 0.5)
     s = band_shares(FREQS, psd, PARAMS)
-    assert abs(s.theta + s.alpha + s.beta - 1.0) < 1e-12
-    wide = float(psd[(FREQS >= 2) & (FREQS <= 40)].sum())
-    assert s.delta == float(psd[(FREQS >= 2) & (FREQS < 4)].sum()) / wide
-    assert s.gamma == float(psd[(FREQS >= 30) & (FREQS <= 40)].sum()) / wide
+    assert abs(s.delta + s.theta + s.alpha + s.beta + s.gamma - 1.0) < 1e-12
 
 
 def test_a_10_hz_rhythm_lands_in_alpha() -> None:
@@ -29,7 +25,7 @@ def test_power_at_exactly_40_hz_is_gamma() -> None:
 
 
 def test_delta_and_gamma_are_frame_series_without_a_baseline() -> None:
-    assert FEATURES_VERSION == "6"
+    assert FEATURES_VERSION == "7"
     for name in ("delta_share", "gamma_share"):
         assert name in SERIES
         assert name not in WITH_BASELINE
@@ -45,9 +41,16 @@ def test_one_clean_second_at_1_hz_bins_splits_the_ears_bands_cleanly() -> None:
     assert freqs[1] == 1.0
     s = band_shares(freqs, psd, PARAMS)
     assert s.alpha > 0.99
-    assert abs(s.theta + s.alpha + s.beta - 1.0) < 1e-12
+    assert abs(s.delta + s.theta + s.alpha + s.beta + s.gamma - 1.0) < 1e-12
 
 
 def test_the_ears_coverage_is_a_series_without_a_baseline() -> None:
     assert "ears_coverage" in SERIES
     assert "ears_coverage" not in WITH_BASELINE
+
+
+def test_alpha_above_the_slope_is_the_compared_alpha_and_the_share_is_not() -> None:
+    # 039 (the owner's decision): it won on the eyes-closed effect and on reliability
+    assert "alpha_above" in WITH_BASELINE
+    assert "alpha_share" not in WITH_BASELINE
+    assert "alpha_share" in SERIES

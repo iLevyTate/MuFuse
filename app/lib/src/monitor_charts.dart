@@ -841,7 +841,7 @@ class LookbackPainter extends CustomPainter {
     }
 
     // heart and alpha: minute medians inside the usual range (shaded), the band's span on the right
-    for (final (row, series, colour) in [('HEART', 'hr_bpm', ink), ('ALPHA', 'alpha_share', alphaColour)]) {
+    for (final (row, series, colour) in [('HEART', 'hr_bpm', ink), ('ALPHA', 'alpha_above', alphaColour)]) {
       _usualRow(canvas, data.minutes, series, colour, y0: rows[row]!, k: k, x: x, spans: [(x0, w)], right: size.width, usual: data.usual?[series]);
     }
 
@@ -1269,9 +1269,11 @@ class DayPainter extends CustomPainter {
 }
 
 /// A Look back row's scale (ux pass B2): what its band spans, "58–72 bpm" or "15–31%".
-String rowRange(String series, (double, double) range) => series == 'hr_bpm'
-    ? '${range.$1.round()}–${range.$2.round()} bpm'
-    : '${(range.$1 * 100).round()}–${(range.$2 * 100).round()}%';
+String rowRange(String series, (double, double) range) => switch (series) {
+      'hr_bpm' => '${range.$1.round()}–${range.$2.round()} bpm',
+      'alpha_above' => '${timesBackground(range.$1)}–${timesBackground(range.$2)}', // 039
+      _ => '${(range.$1 * 100).round()}–${(range.$2 * 100).round()}%',
+    };
 
 /// A timeline drawn by `painter`, with each cut answer's full text on hover (ux pass S2).
 class TimelineView extends StatelessWidget {

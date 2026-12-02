@@ -9,7 +9,7 @@ from mufuse.observe.observations import NAMES, ObservationDetector, ObservationE
 
 
 def _frame(t: float, **z: float | None) -> FeatureFrame:
-    zs: Mapping[str, float | None] = {"blinks_per_min": None, "alpha_share": None} | z
+    zs: Mapping[str, float | None] = {"blinks_per_min": None, "alpha_above": None} | z
     return FeatureFrame(t=t, values={}, z=zs)
 
 
@@ -50,9 +50,9 @@ def test_it_ends_only_when_the_signal_falls_back_under_1() -> None:
 
 
 def test_lower_is_named_lower() -> None:
-    found = _feed(ObservationDetector(), [0.0] * 20 + [-2.5] * 30, series="alpha_share")
+    found = _feed(ObservationDetector(), [0.0] * 20 + [-2.5] * 30, series="alpha_above")
     assert found[0].direction == "lower"
-    assert found[0].series == "alpha_share"
+    assert found[0].series == "alpha_above"
 
 
 def test_missing_values_do_not_start_or_end_anything() -> None:

@@ -44,6 +44,7 @@ def test_find_returns_at_most_k_and_nothing_for_nothing() -> None:
 def test_each_measure_has_its_note() -> None:
     for series, note_id in [
         ("alpha_share", "alpha"),
+        ("alpha_above", "alpha"),
         ("theta_share", "theta"),
         ("beta_share", "beta"),
         ("delta_share", "delta"),
@@ -62,9 +63,8 @@ def test_the_notes_say_what_039_changed() -> None:
     # docs/research/2026-12-02-analysis-audit.md, section 12
     by_id = {n.id: n for n in NOTES}
     for share in ("alpha", "theta", "beta"):
-        assert "4 to 30 Hz" in by_id[share].body, share
-    for share in ("delta", "gamma"):
         assert "2 to 40 Hz" in by_id[share].body, share
+    assert "above that background slope" in by_id["alpha"].body  # the compared alpha
     assert by_id["alpha"].tier == "Personal pattern"  # well established at the back of the head
     assert "drows" not in by_id["alpha"].moves_it
     assert "ECG" in by_id["beat-to-beat"].body

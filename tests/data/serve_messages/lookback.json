@@ -23,7 +23,8 @@
     "alpha_share": 0.24846725571705686,
     "beta_share": 0.14108351458952023,
     "hr_bpm": 71.93273549394127,
-    "rmssd_ms": 48.24717419334102
+    "rmssd_ms": 48.24717419334102,
+    "alpha_above": 0.17
    }
   },
   {
@@ -35,7 +36,8 @@
     "beta_share": 0.14213053039771853,
     "hr_bpm": 71.94066588932213,
     "rmssd_ms": 41.301369178063084,
-    "blinks_per_min": 0.0
+    "blinks_per_min": 0.0,
+    "alpha_above": 0.21
    }
   }
  ],
@@ -45,9 +47,9 @@
    0.147,
    0.21
   ],
-  "alpha_share": [
-   0.16,
-   0.25
+  "alpha_above": [
+   0.12,
+   0.24
   ],
   "beta_share": [
    0.169,
@@ -68,7 +70,7 @@
    "within": 0,
    "above": 2
   },
-  "alpha_share": {
+  "alpha_above": {
    "below": 0,
    "within": 2,
    "above": 0

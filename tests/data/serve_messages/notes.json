@@ -5,9 +5,10 @@
  "notes": [
   {
    "id": "alpha",
-   "title": "Alpha share",
+   "title": "Alpha",
    "tier": "Personal pattern",
    "series": [
+    "alpha_above",
     "alpha_share",
     "af7_alpha_share",
     "af8_alpha_share"
@@ -20,7 +21,7 @@
     "HEROIC: remote collection of EEG with consumer-grade wearables. Zenodo 11493897 (CC BY 4.0).",
     "Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195."
    ],
-   "body": "Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Alpha share is how much of the 4 to 30 Hz signal sits in that range, so the slow swings of the eyes below 4 Hz and the muscle above 30 Hz do not move it.\n\nClosing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge of that, so for many people the forehead share barely moves when the eyes close: in two public sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few. A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the rise better; MuFuse shows them as their own measure in the seconds they read clean.\n\nClosing the eyes raising alpha is well established at the back of the head. At the forehead it is a personal pattern: what a rise means differs from person to person, so MuFuse only ever compares alpha with your own usual range."
+   "body": "Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Under the rhythms the signal has a background that falls off with speed; MuFuse measures alpha as how far it stands above that background slope, so \"2 times\" means twice the background's power there. This is the alpha it compares with your own usual. Alpha share, how much of the 2 to 40 Hz signal sits in the alpha range, is shown beside it but not compared: blinks, eye movements and muscle in other bands move a share even when alpha has not moved.\n\nClosing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge of that, so for many people the forehead share barely moves when the eyes close: in two public sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few. A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the rise better; MuFuse shows them as their own measure in the seconds they read clean.\n\nClosing the eyes raising alpha is well established at the back of the head. At the forehead it is a personal pattern: what a rise means differs from person to person, so MuFuse only ever compares alpha with your own usual range."
   },
   {
    "id": "beat-to-beat",
@@ -50,7 +51,7 @@
     "Engel AK, Fries P (2010). Beta-band oscillations: signalling the status quo? Current Opinion in Neurobiology 20(2):156-165.",
     "Muthukumaraswamy SD (2013). High-frequency brain activity and muscle artifacts in MEG/EEG: a review and recommendations. Frontiers in Human Neuroscience 7:138."
    ],
-   "body": "Beta is the part of the signal that rises and falls 13 to 30 times a second. Beta share is how much of the 4 to 30 Hz signal sits there.\n\nAt the forehead, beta mixes brain rhythm with the small muscles of the brow and jaw, which are right under the sensors. A change in beta share is often the face moving, so look at the raw trace and the quality strip before reading anything into it."
+   "body": "Beta is the part of the signal that rises and falls 13 to 30 times a second. Beta share is how much of the 2 to 40 Hz signal sits there.\n\nAt the forehead, beta mixes brain rhythm with the small muscles of the brow and jaw, which are right under the sensors. A change in beta share is often the face moving, so look at the raw trace and the quality strip before reading anything into it."
   },
   {
    "id": "blinks",
@@ -94,7 +95,7 @@
    "sources": [
     "Croft RJ, Barry RJ (2000). Removal of ocular artifact from the EEG: a review. Neurophysiologie Clinique 30(1):5-19."
    ],
-   "body": "Delta is the slowest part of the signal, rising and falling 2 to 4 times a second. Its share is of the 2 to 40 Hz signal, so it is not part of the theta, alpha and beta shares.\n\nAt the forehead almost all of it comes from the eyes: every blink and every glance moves an electrical field that the forehead sensors pick up strongly. That is why MuFuse shows delta faded, never compares it with your usual range, and never builds an observation on it."
+   "body": "Delta is the slowest part of the signal, rising and falling 2 to 4 times a second.\n\nAt the forehead almost all of it comes from the eyes: every blink and every glance moves an electrical field that the forehead sensors pick up strongly. That is why MuFuse shows delta faded, never compares it with your usual range, and never builds an observation on it."
   },
   {
    "id": "ear-sensors",
@@ -124,7 +125,7 @@
    "sources": [
     "Muthukumaraswamy SD (2013). High-frequency brain activity and muscle artifacts in MEG/EEG: a review and recommendations. Frontiers in Human Neuroscience 7:138."
    ],
-   "body": "Gamma is the fast part of the signal shown here, 30 to 40 rises and falls a second. Its share is of the 2 to 40 Hz signal, so it is not part of the theta, alpha and beta shares.\n\nAt the forehead it is mostly muscle: the brow and jaw muscles fire in this range and are far stronger at the skin than the brain's own fast rhythms. MuFuse shows gamma faded and never compares it with your usual range."
+   "body": "Gamma is the fast part of the signal shown here, 30 to 40 rises and falls a second.\n\nAt the forehead it is mostly muscle: the brow and jaw muscles fire in this range and are far stronger at the skin than the brain's own fast rhythms. MuFuse shows gamma faded and never compares it with your usual range."
   },
   {
    "id": "heart-rate",
@@ -209,7 +210,7 @@
     "Cavanagh JF, Frank MJ (2014). Frontal theta as a mechanism for cognitive control. Trends in Cognitive Sciences 18(8):414-421.",
     "Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195."
    ],
-   "body": "Theta is the part of the signal that rises and falls 4 to 8 times a second. Theta share is how much of the 4 to 30 Hz signal sits there.\n\nIn lab studies with many sensors, a rise of theta over the middle of the forehead goes with effortful tasks. A two-sensor headband sees only a blurred part of that, and blinks and eye movements spill into it, so treat a change as a pattern to check against how the moment felt, not as a reading of effort."
+   "body": "Theta is the part of the signal that rises and falls 4 to 8 times a second. Theta share is how much of the 2 to 40 Hz signal sits there.\n\nIn lab studies with many sensors, a rise of theta over the middle of the forehead goes with effortful tasks. A two-sensor headband sees only a blurred part of that, and blinks and eye movements spill into it, so treat a change as a pattern to check against how the moment felt, not as a reading of effort."
   },
   {
    "id": "your-usual",
