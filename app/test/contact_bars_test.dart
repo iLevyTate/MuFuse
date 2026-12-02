@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_fit.dart';
 import 'package:mufuse_strip/src/monitor_head.dart';
 import 'package:mufuse_strip/src/monitor_live.dart';
+import 'package:mufuse_strip/src/monitor_paint.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_renders.dart';
 import 'package:mufuse_strip/src/theme.dart';
@@ -90,5 +91,16 @@ void main() {
       expect(tester.getSize(find.byKey(const Key('b'))), SignalBars.sizeFor(12));
       expect(tester.takeException(), isNull);
     }
+  });
+
+  test('an empty bar is always a faint outline, so "not touching" never looks like full bars (041)', () {
+    for (final bars in [0, 1, 2, 3]) {
+      for (var i = bars; i < 4; i++) {
+        final (filled, colour) = signalBarLook(i, bars, clipRed);
+        expect(filled, isFalse);
+        expect(colour, isNot(clipRed));
+      }
+    }
+    expect(signalBarLook(0, 1, scopeGreen), (true, scopeGreen));
   });
 }
