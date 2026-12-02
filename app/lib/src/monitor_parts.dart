@@ -213,31 +213,29 @@ class MButton extends StatelessWidget {
 enum Glyph { diamond, square, dot, bar, tick, ring, flag }
 
 class GlyphMark extends StatelessWidget {
-  const GlyphMark(this.glyph, {super.key, this.colour = ink, this.size = 10, this.dashed = false, this.hollow = false});
+  const GlyphMark(this.glyph, {super.key, this.colour = ink, this.size = 10, this.hollow = false});
   final Glyph glyph;
   final Color colour;
   final double size;
-  final bool dashed; // a dashed ring round a dot: an ear sensor in the seconds it does not read clean
   final bool hollow;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        size: Size.square(size + (dashed ? 8 : 0)),
-        painter: GlyphPainter(glyph, colour, dashed: dashed, hollow: hollow),
+        size: Size.square(size),
+        painter: GlyphPainter(glyph, colour, hollow: hollow),
       );
 }
 
 class GlyphPainter extends CustomPainter {
-  GlyphPainter(this.glyph, this.colour, {this.dashed = false, this.hollow = false});
+  GlyphPainter(this.glyph, this.colour, {this.hollow = false});
   final Glyph glyph;
   final Color colour;
-  final bool dashed;
   final bool hollow;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = (size.shortestSide - (dashed ? 8 : 0)) / 2;
+    final r = size.shortestSide / 2;
     final p = hollow ? stroke(colour, 1.3) : fill(colour);
     switch (glyph) {
       case Glyph.diamond:
@@ -268,11 +266,37 @@ class GlyphPainter extends CustomPainter {
           fill(colour),
         );
     }
-    if (dashed) dashedCircle(canvas, c, r + 3, stroke(inkSoft, 1.2, round: false));
   }
 
   @override
-  bool shouldRepaint(GlyphPainter old) => old.glyph != glyph || old.colour != colour || old.dashed != dashed;
+  bool shouldRepaint(GlyphPainter old) => old.glyph != glyph || old.colour != colour || old.hollow != hollow;
+}
+
+/// A sensor's contact as a phone's signal bars (036): `bars` of four filled in `colour`, the
+/// sensor's status colour. They grade the signal only, never the person.
+class SignalBars extends StatelessWidget {
+  const SignalBars(this.bars, {super.key, required this.colour, this.height = 12});
+  final int bars; // 0 to 4 (`signalBars`)
+  final Color colour;
+  final double height;
+
+  static Size sizeFor(double height) => signalBarsSize(height);
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: sizeFor(height), painter: _SignalBarsPainter(bars, colour, height));
+}
+
+class _SignalBarsPainter extends CustomPainter {
+  _SignalBarsPainter(this.bars, this.colour, this.height);
+  final int bars;
+  final Color colour;
+  final double height;
+
+  @override
+  void paint(Canvas canvas, Size size) => drawSignalBars(canvas, Offset.zero, bars, colour, height: height);
+
+  @override
+  bool shouldRepaint(_SignalBarsPainter old) => old.bars != bars || old.colour != colour || old.height != height;
 }
 
 /// A pill in the top bar: "Forehead reading", "Recording · private".

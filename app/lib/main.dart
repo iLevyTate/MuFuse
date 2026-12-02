@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'src/controller.dart';
 import 'src/engine_launcher.dart';
 import 'src/monitor_controller.dart';
+import 'src/monitor_opener.dart';
 import 'src/monitor_view.dart';
 import 'src/strip_view.dart';
 import 'src/window_fit.dart';
@@ -31,16 +32,15 @@ void main(List<String> args) {
   }
   final controller = StripController();
   controller.run();
-  runApp(StripApp(controller: controller, onMonitor: openMonitor));
+  // One monitor window (036): clicks while it starts are ignored; a later one brings it forward.
+  final monitor = MonitorOpener(start: startMonitor);
+  runApp(StripApp(controller: controller, onMonitor: monitor.open));
 }
 
-/// Opens the monitor window: this same program again, with `--monitor`, on its own.
-Future<void> openMonitor() async {
-  try {
-    await Process.start(Platform.resolvedExecutable, const ['--monitor'], mode: ProcessStartMode.detached);
-  } on ProcessException {
-    // Nothing to open it with; the strip carries on.
-  }
+/// Starts the monitor window: this same program again, with `--monitor`, on its own. When a
+/// monitor window is already open, the runner brings that one to the front instead.
+Future<void> startMonitor() async {
+  await Process.start(Platform.resolvedExecutable, const ['--monitor'], mode: ProcessStartMode.detached);
 }
 
 class StripApp extends StatelessWidget {

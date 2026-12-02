@@ -283,7 +283,7 @@ class SensorsCard extends StatelessWidget {
           );
     return _row(
       first: sensor == 'AF7',
-      glyph: GlyphMark(Glyph.dot, colour: sensorColour(sensor, c, counted), dashed: !counted),
+      glyph: SignalBars(signalBars(sensor, c, counted), key: Key('bars-$sensor'), colour: sensorColour(sensor, c, counted)),
       name: sensor,
       detail: detail,
       end: end,
@@ -396,7 +396,7 @@ class _ProgressPainter extends CustomPainter {
   bool shouldRepaint(_ProgressPainter old) => old.progress != progress;
 }
 
-const fitHeadNote = 'Dashed ring: an ear sensor not reading clean · turn the head to see each sensor';
+const fitHeadNote = 'Bars show how well each sensor reads · turn the head to see each sensor';
 
 /// Fit's head (020): the owner's renders, from above by default, turned with Front, Left, Back and
 /// Right so each sensor can be seen where it sits; the live marks are drawn on top.
