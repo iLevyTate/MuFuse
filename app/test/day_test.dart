@@ -74,7 +74,7 @@ void main() {
       ('Forehead', 'alpha 25% · theta 22% · beta 14%'),
       ('Behind the ears', 'alpha 25% · theta 22% · beta 14%'),
       ('Heart', '72 bpm'),
-      ('Blood oxygen', 'far +0.14 · near −0.02, relative'),
+      ('Blood oxygen', 'deeper +0.14 · scalp −0.02, relative'),
     ]);
     expect(noteLines(day, 1700000020 + 3600), isEmpty); // nothing recorded then
   });

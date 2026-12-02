@@ -325,6 +325,7 @@ class Part:
         )
         self.title_font = font(SEMI, 32)
         self.caption_font = font(SANS, 29)
+        self.captions = True  # the trailer draws its own titles instead
 
     def frame(self, i: int) -> Image.Image:
         shot = Image.open(self.folder / f"{i:05d}.png").convert("RGB")
@@ -356,6 +357,8 @@ class Part:
         px, py = pointer_at(self.taps, i, self.rest)
         arrow = self.pressed if any(0 <= i - f < 4 for f, _, _ in self.taps) else self.arrow
         im.paste(arrow, (round(px - u(4)), round(py - u(4))), arrow)
+        if not self.captions:
+            return im
         title, caption = next(((t, c) for f, t, c in reversed(self.scenes) if f <= i), ("", ""))
         tw = d.textlength(title + "   ", font=self.title_font)
         width = tw + d.textlength(caption, font=self.caption_font)
