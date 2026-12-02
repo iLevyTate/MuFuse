@@ -8,6 +8,7 @@ import 'chat_sheet.dart';
 import 'checkin_panel.dart';
 import 'journal.dart';
 import 'monitor_state.dart' show noteTags;
+import 'mini_strip.dart';
 import 'strip_bar.dart';
 import 'strip_state.dart';
 import 'theme.dart';
@@ -36,6 +37,8 @@ class StripView extends StatelessWidget {
     this.writing = false,
     this.onWrite,
     this.onSaveNote,
+    this.mini = false,
+    this.onMini,
   });
 
   final StripState state;
@@ -55,10 +58,18 @@ class StripView extends StatelessWidget {
   final bool writing; // the note box is open below the bar
   final VoidCallback? onWrite; // opens or closes it; no "write" pill when null
   final SaveNote? onSaveNote;
+  final bool mini; // made small (033): only the pill shows
+  final VoidCallback? onMini; // makes it small, or opens it again; no button when null
 
   @override
   Widget build(BuildContext context) {
     final checkin = state.checkin;
+    if (mini) {
+      return Material(
+        color: canvas,
+        child: MiniStrip(state: state, engineRunning: engineRunning, onExpand: onMini ?? () {}),
+      );
+    }
     return Material(
       color: canvas,
       child: Column(
@@ -77,6 +88,7 @@ class StripView extends StatelessWidget {
             onMonitor: onMonitor,
             onWrite: onWrite,
             writing: writing,
+            onMini: onMini,
           ),
           // The horizon along the bar's bottom edge is the rule between the bar and a panel.
           if (engineRunning && checkin != null)
