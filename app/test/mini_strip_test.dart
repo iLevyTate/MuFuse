@@ -121,25 +121,32 @@ void main() {
   });
 
   // 040: the pill shows the clock, the activity line or both, as chosen; the choice is kept
-  testWidgets('right-click offers what the pill shows; the line, then both, and the window follows', (tester) async {
+  testWidgets('right-click steps through what the pill shows: the line, both, the time; the window follows', (tester) async {
+    // 043: a menu opened inside the pill's own small window and was clipped to a sliver
     final (c, link) = await open(tester);
     await tester.tap(find.byKey(const Key('make-small')));
     await tester.pump();
     await tester.pump();
     expect(find.byKey(const Key('mini-line')), findsNothing);
-    await tester.tapAt(tester.getCenter(find.byKey(const Key('mini-strip'))), buttons: kSecondaryButton);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('mini-view-line')));
-    await tester.pumpAndSettle();
+    Future<void> rightClick() async {
+      await tester.tapAt(tester.getCenter(find.byKey(const Key('mini-strip'))), buttons: kSecondaryButton);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await rightClick();
     expect(find.byKey(const Key('mini-line')), findsOneWidget);
     expect(find.byKey(const Key('mini-time')), findsNothing);
     expect(views.saved, [MiniView.line]);
     expect(asked.last, ('mini', miniWidthFor(MiniView.line)));
-    c.setMiniView(MiniView.both);
-    await tester.pump();
+    await rightClick();
     expect(find.byKey(const Key('mini-line')), findsOneWidget);
     expect(find.byKey(const Key('mini-time')), findsOneWidget);
     expect(asked.last, ('mini', miniWidthFor(MiniView.both)));
+    await rightClick();
+    expect(find.byKey(const Key('mini-line')), findsNothing);
+    expect(views.saved, [MiniView.line, MiniView.both, MiniView.time]);
+    expect(find.byType(PopupMenuItem<MiniView>), findsNothing); // no menu to clip
     await close(tester, c, link);
   });
 

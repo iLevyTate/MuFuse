@@ -7,7 +7,8 @@ import 'serve_file.dart';
 
 enum MiniView { time, line, both }
 
-const miniViewNames = {MiniView.time: 'Time', MiniView.line: 'Activity line', MiniView.both: 'Time and activity line'};
+/// The view after `view`, round again: what a right-click on the pill shows (043).
+MiniView nextMiniView(MiniView view) => MiniView.values[(view.index + 1) % MiniView.values.length];
 
 /// The pill's width in points for each view: the window is asked for it when the strip is made small.
 double miniWidthFor(MiniView view) => switch (view) {
