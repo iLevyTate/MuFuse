@@ -4,7 +4,9 @@
 //
 // The ear sensors (TP9, TP10) count in exactly the seconds the engine says they read clean (018):
 // each `monitor_second` names them in `counted` and sends their combined shares in `ears`. They are
-// measures of their own, never mixed into the forehead's.
+// measures of their own, never mixed into the forehead's. Since 037 `ears` averages the clean
+// seconds of the last 30 s, `ears_coverage` says how much of it that was, and `ears_now` holds the
+// ears of that second alone (for Try it's timed blocks).
 
 import 'dart:math' as math;
 
@@ -22,6 +24,12 @@ bool isForehead(String sensor) => forehead.contains(sensor);
 
 /// The words a journal note may be tagged with: the check-in answers, less "own words" (019).
 List<String> noteTags(List<String> answers) => [for (final a in answers) if (a != 'own words') a];
+
+/// What the ears' numbers come from (037): "Behind the ears · from 40% of the last 30 s".
+String earsCoverageText(double? coverage) {
+  if (coverage == null || !coverage.isFinite) return 'Behind the ears';
+  return 'Behind the ears · from ${(coverage.clamp(0, 1) * 100).round()}% of the last 30 s';
+}
 
 /// The word the engine uses for a value against a usual range (features/usual.py `word`).
 String? usualWord(double? value, (double, double)? range) {
@@ -133,6 +141,8 @@ class Second {
     this.words = const {},
     this.oxygen = const Oxygen(),
     this.ears,
+    this.earsCoverage,
+    this.earsNow,
   });
 
   factory Second.of(Map<String, dynamic> m) {
@@ -158,6 +168,8 @@ class Second {
       words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
       oxygen: Oxygen.of(m['oxygen']),
       ears: m['ears'] is Map ? numbers(m['ears']) : null,
+      earsCoverage: _num(m['ears_coverage']),
+      earsNow: m['ears_now'] is Map ? numbers(m['ears_now']) : null,
     );
   }
 
@@ -172,7 +184,9 @@ class Second {
   final List<double> blinkTimes; // when the forehead blinks of the last 10 s began (Fit, ux pass Fi2)
   final Map<String, String> words; // the engine's word against the usual range, per series
   final Oxygen oxygen;
-  final Map<String, double?>? ears; // the ears' theta, alpha and beta; null when no ear read clean
+  final Map<String, double?>? ears; // the ears' theta, alpha and beta over the clean seconds of 30 s
+  final double? earsCoverage; // the share of the last 30 s with a clean ear, 0 to 1 (037)
+  final Map<String, double?>? earsNow; // the ears of this second alone; null values when not clean
 
   bool counts(String sensor) => counted.contains(sensor);
 
@@ -638,8 +652,11 @@ class MonitorState {
     return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
   }
 
-  /// How many of the last `span` seconds the ears read clean.
+  /// How many of the last `span` seconds had the ears' numbers (from their clean seconds of 30 s).
   int earSeconds([double span = 10]) => recent(span).where((s) => s.ears?['alpha'] != null).length;
+
+  /// The newest second's share of the last 30 s with a clean ear (037); null before the engine says.
+  double? get earsCoverage => last?.earsCoverage;
 
   /// The newest second's value of `series`; null when it had none.
   double? latest(String series) => frames.isEmpty ? null : frames.last.values[series];

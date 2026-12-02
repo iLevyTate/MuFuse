@@ -34,6 +34,7 @@ _UNITS = {
     "tp9_exponent": "",
     "tp10_exponent": "",
     "ears_exponent": "",
+    "ears_coverage": "",
     "hbo_far": "µM rel",
     "hbo_near": "µM rel",
     "hbr_far": "µM rel",
@@ -51,6 +52,7 @@ _NOTES = {
     "rmssd_ms": "experimental: reads high at 64 Hz",
     "delta_share": "mostly eye movement at the forehead",
     "gamma_share": "mostly muscle at the forehead",
+    "ears_coverage": "share of the last 30 s with a clean ear sensor",
 }
 
 

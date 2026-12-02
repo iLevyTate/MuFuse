@@ -34,8 +34,10 @@ SETTLE_S = 2.0  # a frame waits until the answers reach this far past its second
 _KEEP_S = 70.0  # samples and answers older than this are never read again
 _SENSOR_COLUMN = {"TP9": 0, "AF7": 1, "AF8": 2, "TP10": 3}  # in the EEG chunk, in this order
 # 018: the ear sensors count in the seconds they read clean, as measures of their own; they never
-# change the forehead measures, so a usual range keeps its meaning when ear contact comes and goes
+# change the forehead measures, so a usual range keeps its meaning when ear contact comes and goes.
+# 037: their clean seconds come one at a time, so each counts alone, over the last 30 s.
 EARS = ("TP9", "TP10")
+EAR_BANDS = ("theta", "alpha", "beta")
 
 # The series of a frame, in the order a table shows them. The ones with a baseline come first.
 WITH_BASELINE = (
@@ -71,6 +73,7 @@ SERIES = (
     "tp9_exponent",
     "tp10_exponent",
     "ears_exponent",
+    "ears_coverage",  # 037: the share of the last 30 s that a clean ear gave them, 0 to 1
     *OXYGEN,
     *BODY,
 )
@@ -91,6 +94,9 @@ class FeatureFrame:
     z: Mapping[str, float | None]
     features: str = FEATURES_VERSION
     rules: str = RULES_VERSION
+    # 037: the ears' theta, alpha and beta from this second alone, when an ear read clean in it;
+    # for timed comparisons (eyes closed vs open), which the 30 s numbers would smear. Not a series.
+    ears_now: Mapping[str, float] = field(default_factory=dict[str, float])
 
 
 @dataclass
@@ -132,12 +138,13 @@ class FeatureEngine:
         self._answers: deque[QualityAnswer] = deque()  # judged, kept for the windows that read them
         self._pending: deque[QualityAnswer] = deque()  # judged, no frame yet
         self._blinks: deque[Blink] = deque()
-        self._pairs: dict[str, deque[tuple[float, FloatArray]]] = {
-            s: deque() for s in (*FOREHEAD, *EARS)
-        }
+        self._pairs: dict[str, deque[tuple[float, FloatArray]]] = {s: deque() for s in FOREHEAD}
+        # 037: each ear's clean seconds of the last `ears_window_s`, one 1 s spectrum each
+        self._ear_seconds: dict[str, deque[tuple[float, FloatArray]]] = {s: deque() for s in EARS}
         self._oxygen = LiveOxygen()
         self.latest_oxygen = OxygenSecond("off")  # the newest frame's, for the monitor window
         self._freqs: FloatArray = np.fft.rfftfreq(params.pair_n, d=1 / EEG_HZ)
+        self._ear_freqs: FloatArray = np.fft.rfftfreq(params.ears_n, d=1 / EEG_HZ)
         self._baselines = {name: Baseline() for name in WITH_BASELINE}
 
     @property
@@ -204,7 +211,9 @@ class FeatureEngine:
 
     def _frame(self, answer: QualityAnswer) -> FeatureFrame:
         values: dict[str, float | None] = dict.fromkeys(SERIES)
-        values.update(self._spectral(answer))
+        values.update(self._group(answer, FOREHEAD))
+        ears, ears_now = self._ears(answer)
+        values.update(ears)
         oxygen = self._oxygen.second(answer.end, moving=answer.movement == "moving")
         values["hbo_far"], values["hbo_near"] = oxygen.outer_hbo, oxygen.inner_hbo
         values["hbr_far"], values["hbr_near"] = oxygen.outer_hbr, oxygen.inner_hbr
@@ -215,7 +224,7 @@ class FeatureEngine:
         if found is not None:
             values["hr_bpm"], values["rmssd_ms"] = found.bpm, found.rmssd_ms
         z = {name: self._baselines[name].add(values[name], t=answer.end) for name in WITH_BASELINE}
-        return FeatureFrame(t=answer.end, values=values, z=z)
+        return FeatureFrame(t=answer.end, values=values, z=z, ears_now=ears_now)
 
     def _before(self, answer: QualityAnswer) -> QualityAnswer | None:
         """The judged second just before `answer`, if it touches it. A headband's samples come
@@ -228,16 +237,9 @@ class FeatureEngine:
                 return earlier if touches else None
         return None
 
-    def _spectral(self, answer: QualityAnswer) -> dict[str, float | None]:
-        out = self._group(answer, FOREHEAD, front=True)
-        out |= self._group(answer, EARS, front=False)
-        return out
-
-    def _group(
-        self, answer: QualityAnswer, sensors: tuple[str, ...], *, front: bool
-    ) -> dict[str, float | None]:
-        """Each sensor's own numbers, then the group's: the forehead's are the main measures, the
-        ears' are `ears_*` (018). A sensor counts only in the seconds it reads clean."""
+    def _group(self, answer: QualityAnswer, sensors: tuple[str, ...]) -> dict[str, float | None]:
+        """Each forehead sensor's own numbers, then the forehead's, the main measures. A sensor
+        counts only in the pairs of seconds it reads clean in both."""
         p, out = self._p, dict[str, float | None]()
         before = self._before(answer)
         spectra: list[FloatArray] = []
@@ -273,13 +275,6 @@ class FeatureEngine:
         if fit is None:
             return out
         shares = band_shares(self._freqs, psd, p)
-        if not front:
-            return out | {
-                "ears_exponent": float(np.mean(exponents)),
-                "ears_theta_share": shares.theta,
-                "ears_alpha_share": shares.alpha,
-                "ears_beta_share": shares.beta,
-            }
         peak = alpha_peak(self._freqs, psd, fit, p)
         out |= {
             "exponent": float(np.mean(exponents)),
@@ -293,6 +288,57 @@ class FeatureEngine:
             "alpha_height": None if peak is None else peak.height,
         }
         return out
+
+    def _ears(self, answer: QualityAnswer) -> tuple[dict[str, float | None], dict[str, float]]:
+        """The ears' numbers (037): every second an ear reads clean gives a 1 s spectrum of its
+        own, whatever its neighbours were; the spectra of the last `ears_window_s` are averaged
+        (Welch's method without overlap, 1 Hz bins). An ear's own numbers need `ears_min_clean_s`
+        of its clean seconds; the ears' together need that many seconds with a clean ear, and
+        average every clean ear-second. Also: the share of the window with a clean ear, and the
+        ears of this second alone."""
+        p, out = self._p, dict[str, float | None]()
+        start = answer.end - p.ears_window_s
+        now: list[FloatArray] = []
+        for sensor in EARS:
+            kept = self._ear_seconds[sensor]
+            if self._clean(answer, sensor):
+                # the second's last `ears_n` samples: with jitter it holds 255 to 257, and a
+                # sample borrowed from the second before gets no weight at a Hann window's edge
+                _, x = self._eeg.between(answer.start - TOUCH_S, answer.end)
+                if x.shape[0] >= p.ears_n:
+                    column = x[-p.ears_n :, _SENSOR_COLUMN[sensor]]
+                    kept.append((answer.end, pair_spectrum(column, EEG_HZ)[1]))
+                    now.append(kept[-1][1])
+            while kept and kept[0][0] <= start:
+                kept.popleft()
+            if len(kept) < p.ears_min_clean_s:
+                continue
+            own = self._ear_numbers(np.mean([s for _, s in kept], axis=0))
+            if own is not None:
+                out |= {f"{sensor.lower()}_{k}": v for k, v in own.items()}
+        clean = [a for a in self._answers if start < a.end <= answer.end and self._either(a)]
+        out["ears_coverage"] = min(1.0, sum(a.end - a.start for a in clean) / p.ears_window_s)
+        pooled = [(t, s) for sensor in EARS for t, s in self._ear_seconds[sensor]]
+        if len({t for t, _ in pooled}) >= p.ears_min_clean_s:
+            both = self._ear_numbers(np.mean([s for _, s in pooled], axis=0))
+            if both is not None:
+                out |= {f"ears_{k}": v for k, v in both.items()}
+        if not now:
+            return out, {}
+        shares = band_shares(self._ear_freqs, np.mean(now, axis=0), p)
+        return out, {band: getattr(shares, band) for band in EAR_BANDS}
+
+    def _ear_numbers(self, psd: FloatArray) -> dict[str, float] | None:
+        fit = fit_aperiodic(self._ear_freqs, psd, self._p)
+        if fit is None:
+            return None
+        shares = band_shares(self._ear_freqs, psd, self._p)
+        return {"exponent": fit.exponent} | {
+            f"{band}_share": getattr(shares, band) for band in EAR_BANDS
+        }
+
+    def _either(self, answer: QualityAnswer) -> bool:
+        return not answer.no_data and any(self._clean(answer, s) for s in EARS)
 
     def _body(self, answer: QualityAnswer) -> dict[str, float | None]:
         """Movement, the eye and muscle marks and the battery of one second (023)."""

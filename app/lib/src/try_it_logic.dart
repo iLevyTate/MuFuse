@@ -69,12 +69,13 @@ class TimedRun {
 }
 
 /// Eyes closed vs open: `rounds` of `block` seconds with eyes open, then as long closed. The
-/// forehead's alpha share, or with `ears` the ears' in the seconds they read clean (018).
+/// forehead's alpha share, or with `ears` the ears' in the seconds they read clean (018): each
+/// such second alone (`ears_now`, 037), since the ears' 30 s numbers would reach across blocks.
 TimedRun eyesRun(double start, {int rounds = 3, double block = 20, bool ears = false}) => TimedRun(
       [
         for (var i = 0; i < rounds * 2; i++) Block(i.isEven ? 'open' : 'closed', start + i * block, start + (i + 1) * block),
       ],
-      ears ? (s) => (s.ears ?? const {})['alpha'] : (s) => s.shares['alpha'],
+      ears ? (s) => (s.earsNow ?? const {})['alpha'] : (s) => s.shares['alpha'],
     );
 
 class Round {

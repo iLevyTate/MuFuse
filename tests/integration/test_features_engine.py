@@ -88,6 +88,84 @@ def test_ears_without_contact_give_no_ear_numbers() -> None:
     assert _values(one, "ears_alpha_share").size > 20  # the other ear still counts
 
 
+def _scattered_ears(seconds: float) -> Wearer:
+    """TP9 off the skin for three seconds, then TP10 for three, and so on. An ear grades good for
+    three seconds in a row and counts only in the third (002 holds contact for three), so one ear
+    or the other reads clean in one second of every three, never two seconds in a row."""
+    spans: list[tuple[float, float, str]] = []
+    for k in range(int(seconds // 6) + 1):
+        spans += [(6.0 * k, 6.0 * k + 3, "TP9"), (6.0 * k + 3, 6.0 * k + 6, "TP10")]
+    return replace(RESTING, lifted=tuple(spans))
+
+
+FOREHEAD_SERIES = (
+    "exponent",
+    "theta_share",
+    "alpha_share",
+    "beta_share",
+    "delta_share",
+    "gamma_share",
+    "alpha_hz",
+    "alpha_height",
+    "fit_r2",
+    "af7_exponent",
+    "af8_exponent",
+    *(f"{s}_{b}_share" for s in ("af7", "af8") for b in ("theta", "alpha", "beta")),
+)
+
+
+def test_scattered_clean_ear_seconds_add_up_over_half_a_minute() -> None:
+    # 037: single clean seconds count for the ears (1 s spectra), averaged over the last 30 s
+    frames, _ = _live(_scattered_ears(90.0), 90.0)
+    t0 = frames[0].t - 1.0
+    later = [f for f in frames if f.t - t0 >= 35.0]
+    assert later
+    assert all(f.values["ears_alpha_share"] is not None for f in later)
+    assert all(f.values["ears_theta_share"] is not None for f in later)
+    coverage = np.array([f.values["ears_coverage"] for f in later], dtype=float)
+    assert np.all(np.abs(coverage - 1 / 3) < 0.04)
+    assert np.median(_values(later, "ears_exponent")) == pytest.approx(1.5, abs=0.15)
+    # each ear alone reads clean in 5 of the last 30 s, under the 6 a number of its own needs
+    assert _values(frames, "tp9_alpha_share").size == 0
+
+
+def test_the_ears_coverage_is_the_share_of_the_last_30_s_with_a_clean_ear() -> None:
+    frames, _ = _live(RESTING, 50.0)
+    assert all(0.0 <= (f.values["ears_coverage"] or 0.0) <= 1.0 for f in frames)
+    assert frames[-1].values["ears_coverage"] == pytest.approx(1.0, abs=0.04)
+    off, _ = _live(replace(RESTING, lifted=((0.0, 60.0, "TP9"), (0.0, 60.0, "TP10"))), 40.0)
+    assert {f.values["ears_coverage"] for f in off} == {0.0}
+
+
+def test_too_little_clean_ear_signal_gives_no_ear_numbers() -> None:
+    # 037: under 6 clean seconds in the last 30 s, nothing is made up
+    lifted = ((0.0, 23.0, "TP9"), (0.0, 60.0, "TP10"))  # TP9 clean from second 25 (the hold)
+    frames, _ = _live(replace(RESTING, lifted=lifted), 40.0)
+    t0 = frames[0].t - 1.0
+    early = [f for f in frames if f.t - t0 <= 29.0]
+    assert all(f.values["ears_alpha_share"] is None for f in early)
+    assert _values([f for f in frames if f.t - t0 >= 33.0], "ears_alpha_share").size > 3
+
+
+def test_scattered_ears_never_change_the_forehead_measures() -> None:
+    plain, _ = _live(RESTING, 60.0)
+    scattered, _ = _live(_scattered_ears(60.0), 60.0)
+    assert len(plain) == len(scattered)
+    for name in FOREHEAD_SERIES:
+        assert [f.values[name] for f in plain] == [f.values[name] for f in scattered], name
+
+
+def test_each_frame_carries_the_ears_of_its_own_second_alone() -> None:
+    # 037: for timed comparisons (Try it's eyes closed vs open), the ears of this second only
+    frames, _ = _live(_scattered_ears(40.0), 40.0)
+    t0 = frames[0].t - 1.0
+    later = [f for f in frames if f.t - t0 >= 10.0]
+    alone = [f for f in later if f.ears_now]
+    assert 0.25 < len(alone) / len(later) < 0.42  # one second in three
+    assert all(set(f.ears_now) == {"theta", "alpha", "beta"} for f in alone)
+    assert all(0.0 < f.ears_now["alpha"] < 1.0 for f in alone)
+
+
 def test_blood_oxygen_reaches_the_frames_after_its_baseline() -> None:
     # 018: the live estimate (fnirs/live.py) is a series of the frames, Experimental
     frames, _ = _live(replace(RESTING, hemo=((60.0, 80.0, 0.5),)), 90.0)
