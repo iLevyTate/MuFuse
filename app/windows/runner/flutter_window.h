@@ -33,6 +33,9 @@ class FlutterWindow : public Win32Window {
   // `mufuse/window`: the app asks for the height of its content (005d decision 6).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> window_channel_;
 
+  // The strip's outer width before it was made small (033); 0 while it is full size.
+  int full_width_ = 0;
+
   // Sets the window's client height to |logical| pixels, keeping its place and width.
   void SetClientHeight(double logical);
 };

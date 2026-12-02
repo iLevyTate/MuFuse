@@ -36,6 +36,7 @@ class StripBar extends StatelessWidget {
     this.onMonitor,
     this.onWrite,
     this.writing = false,
+    this.onMini,
   });
 
   final StripState state;
@@ -53,6 +54,7 @@ class StripBar extends StatelessWidget {
   /// Opens or closes the note box below the bar (019); no pill when null.
   final VoidCallback? onWrite;
   final bool writing;
+  final VoidCallback? onMini; // makes the strip small (033); no button when null
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -146,6 +148,13 @@ class StripBar extends StatelessWidget {
           onPressed: state.snoozed ? null : onSnooze,
         ),
       ),
+      if (onMini != null) ...[
+        const SizedBox(width: 6),
+        Tooltip(
+          message: 'make small: a pill you can drag anywhere',
+          child: _Round(key: const Key('make-small'), icon: Icons.close_fullscreen_rounded, onPressed: onMini),
+        ),
+      ],
     ];
   }
 
@@ -253,7 +262,7 @@ class _Pill extends StatelessWidget {
 }
 
 class _Round extends StatelessWidget {
-  const _Round({required this.icon, required this.onPressed});
+  const _Round({super.key, required this.icon, required this.onPressed});
   final IconData icon;
   final VoidCallback? onPressed;
 
