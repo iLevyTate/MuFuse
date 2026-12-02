@@ -583,6 +583,7 @@ class MonitorState {
     this.sensors = const {},
     this.moving = false,
     this.quiet = false,
+    this.battery,
     this.eeg = const Trace(),
     this.ppg = const Trace(),
     this.seconds = const [],
@@ -613,6 +614,7 @@ class MonitorState {
   final Map<String, String> sensors; // contact per sensor from the last status
   final bool moving;
   final bool quiet; // check-ins snoozed or held for focus
+  final int? battery; // the headband's battery, percent (042)
   final Trace eeg; // AF7, AF8, TP9, TP10 at 128 Hz, the last 8 s
   final Trace ppg; // the pulse at 32 Hz, the last 8 s ('ppg')
   final List<Second> seconds; // the last 2 minutes
@@ -785,6 +787,7 @@ class MonitorState {
     Map<String, String>? sensors,
     bool? moving,
     bool? quiet,
+    int? battery,
     Trace? eeg,
     Trace? ppg,
     List<Second>? seconds,
@@ -815,6 +818,7 @@ class MonitorState {
         sensors: sensors ?? this.sensors,
         moving: moving ?? this.moving,
         quiet: quiet ?? this.quiet,
+        battery: battery ?? this.battery,
         eeg: eeg ?? this.eeg,
         ppg: ppg ?? this.ppg,
         seconds: seconds ?? this.seconds,
@@ -867,6 +871,7 @@ MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
         sensors: {for (final e in ((m['sensors'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
         moving: m['moving'] == true,
         quiet: m['snoozed'] == true || m['focus'] == true,
+        battery: (m['battery'] as num?)?.round(),
       );
     case 'monitor_raw':
       final t = _num(m['t']);

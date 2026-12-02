@@ -83,6 +83,7 @@ RECENT_S = 120.0  # feature frames kept for the interpreters' windows
 TRAIL_S = 720.0  # 038: a snapshot every TRAIL_EVERY_S, so the chat can say what moved
 TRAIL_EVERY_S = 10.0
 BEFORE_S = 300.0  # "about 5 minutes ago"
+LOW_BATTERY_PCT = 20.0  # 042: the strip warns at this, in red at half of it
 FIRST_S = 180.0  # "the session's first minutes": the median of minute 2 to 3
 INSIGHT_EVERY_S = 15 * 60.0  # at most one insight this often
 AFTER_INSIGHT_S = 10 * 60.0  # check-ins this soon after an insight are not evaluated
@@ -192,6 +193,7 @@ class Engine:
         self._recent: deque[FeatureFrame] = deque()
         self._trail: deque[FeatureFrame] = deque()  # 038: one frame per TRAIL_EVERY_S
         self._first: dict[str, float | None] | None = None  # 038: the session's first minutes
+        self._battery: float | None = None  # 042: the headband's last battery reading, percent
         self._last_insight = -np.inf
         self._chat = ChatSession(self._chat_models, clock=self.clock)
         self._local: LlamaLocal | None = None
@@ -479,6 +481,8 @@ class Engine:
             body = second_message(frame, self._answer, self._usual, self._progress, blinks, oxygen)
             self.hub.publish(self._message("monitor_second", **body))
         self._frame = frame
+        if (battery := frame.values.get("battery_pct")) is not None and battery > 0:
+            self._battery = battery  # 0 until the band's first status packet: not a reading
         self._recent.append(frame)
         while self._recent and self._recent[0].t <= frame.t - RECENT_S:
             self._recent.popleft()
@@ -603,6 +607,12 @@ class Engine:
         before: Mapping[str, float | None] = then[len(then) // 2].values if then else {}
         return measures(now=now, before=before, start=self._first, z=z, usual=self._usual)
 
+    def _reconnecting_line(self) -> str:
+        """042: a low battery is the likeliest reason the band does not come back; say so."""
+        if self._battery is not None and self._battery <= LOW_BATTERY_PCT:
+            return f"headband reconnecting · battery was {round(self._battery)}%"
+        return "headband reconnecting"
+
     def conditions(self) -> Conditions:
         good = self._answer is not None and any(
             self._answer.state(s).state == "good" for s in FOREHEAD
@@ -640,8 +650,9 @@ class Engine:
                 focus=self._focus,
                 snoozed=self._scheduler.snoozed(now),
                 snoozed_until=self._scheduler.snoozed_until(now),
+                battery=None if self._battery is None else round(self._battery),
                 line=(
-                    "headband reconnecting"
+                    self._reconnecting_line()
                     if not linked
                     else "waiting for signal"
                     if answer is None

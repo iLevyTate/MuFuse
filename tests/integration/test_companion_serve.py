@@ -467,3 +467,21 @@ def test_while_the_headband_reconnects_the_status_claims_no_contact(tmp_path: Pa
     assert status["coverage"] is None
     assert status["line"] == "headband reconnecting"
     engine.stop()
+
+
+def test_the_status_carries_the_headbands_battery_and_a_low_one_explains_a_drop(
+    tmp_path: Path,
+) -> None:
+    # 042: on the owner's sitting the band dropped and would not come back; it needed charging
+    from dataclasses import replace
+
+    from mufuse.acquisition.supervisor import State
+
+    engine, clock, _ = _engine(tmp_path, wearer=replace(RESTING, battery=8.0), record=False)
+    _run(engine, clock, 5.0)
+    assert engine.status()["battery"] is None  # the band says 0 until its first status packet
+    _run(engine, clock, 10.0)
+    assert engine.status()["battery"] == 8
+    engine._sup.state = State.RECONNECTING  # pyright: ignore[reportPrivateUsage]
+    assert engine.status()["line"] == "headband reconnecting · battery was 8%"
+    engine.stop()
