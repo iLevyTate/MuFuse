@@ -284,4 +284,13 @@ void main() {
     final s = reduceMonitor(const MonitorState(), example('session'));
     expect(s.ended, isTrue);
   });
+
+  test('while the headband reconnects no sensor claims contact, not even from the last second (041)', () {
+    var s = reduceMonitor(const MonitorState(), example('monitor_second'));
+    s = reduceMonitor(s, {...example('status'), 'link': 'streaming'});
+    expect(s.contact('AF7'), isNotNull);
+    s = reduceMonitor(s, {...example('status'), 'link': 'reconnecting', 'sensors': <String, Object?>{}});
+    expect(s.contact('AF7'), isNull);
+    expect(s.contact('TP9'), isNull);
+  });
 }

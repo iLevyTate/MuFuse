@@ -39,6 +39,8 @@ class StripView extends StatelessWidget {
     this.onSaveNote,
     this.mini = false,
     this.onMini,
+    this.miniView = MiniView.time,
+    this.onMiniView,
     this.onCardAction,
   });
 
@@ -61,6 +63,8 @@ class StripView extends StatelessWidget {
   final SaveNote? onSaveNote;
   final bool mini; // made small (033): only the pill shows
   final VoidCallback? onMini; // makes it small, or opens it again; no button when null
+  final MiniView miniView; // what the pill shows (040)
+  final void Function(MiniView view)? onMiniView;
   final void Function(Map<String, dynamic> action)? onCardAction; // a card's button (034)
 
   @override
@@ -69,7 +73,7 @@ class StripView extends StatelessWidget {
     if (mini) {
       return Material(
         color: canvas,
-        child: MiniStrip(state: state, engineRunning: engineRunning, onExpand: onMini ?? () {}),
+        child: MiniStrip(state: state, engineRunning: engineRunning, onExpand: onMini ?? () {}, view: miniView, onView: onMiniView),
       );
     }
     return Material(

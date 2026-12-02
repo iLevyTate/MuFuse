@@ -3,9 +3,11 @@
 
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/controller.dart';
+import 'package:mufuse_strip/src/mini_view.dart';
 import 'package:mufuse_strip/src/serve_file.dart';
 import 'package:mufuse_strip/src/strip_view.dart';
 import 'package:mufuse_strip/src/window_fit.dart';
@@ -24,30 +26,36 @@ void main() {
   });
   tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(windowChannel, null));
 
+  late _Views views;
+  setUp(() => views = _Views());
+
   Future<(StripController, FilmLink)> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1040, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final link = FilmLink();
-    final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link);
+    final c = StripController(find: () async => const ServeInfo(port: 1, token: 't', version: 1), connect: (_) => link, views: views);
     unawaited(c.run());
     await tester.pumpWidget(MaterialApp(
       home: ListenableBuilder(
         listenable: c,
         builder: (_, _) => WindowFit(
           mini: c.mini,
+          miniView: c.miniView,
           child: StripView(
             state: c.state,
             engineRunning: c.engineRunning,
             onCheckIn: c.checkIn,
             onMark: c.mark,
-            onSnooze: c.snooze,
+            onSnooze: c.toggleSnooze,
             onAnswer: c.answer,
             chatOpen: c.chatOpen,
             onChat: c.toggleChat,
             onAsk: c.ask,
             mini: c.mini,
             onMini: c.toggleMini,
+            miniView: c.miniView,
+            onMiniView: c.setMiniView,
           ),
         ),
       ),
@@ -111,4 +119,64 @@ void main() {
     expect(c.mini, isTrue);
     await close(tester, c, link);
   });
+
+  // 040: the pill shows the clock, the activity line or both, as chosen; the choice is kept
+  testWidgets('right-click offers what the pill shows; the line, then both, and the window follows', (tester) async {
+    final (c, link) = await open(tester);
+    await tester.tap(find.byKey(const Key('make-small')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('mini-line')), findsNothing);
+    await tester.tapAt(tester.getCenter(find.byKey(const Key('mini-strip'))), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('mini-view-line')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('mini-line')), findsOneWidget);
+    expect(find.byKey(const Key('mini-time')), findsNothing);
+    expect(views.saved, [MiniView.line]);
+    expect(asked.last, ('mini', miniWidthFor(MiniView.line)));
+    c.setMiniView(MiniView.both);
+    await tester.pump();
+    expect(find.byKey(const Key('mini-line')), findsOneWidget);
+    expect(find.byKey(const Key('mini-time')), findsOneWidget);
+    expect(asked.last, ('mini', miniWidthFor(MiniView.both)));
+    await close(tester, c, link);
+  });
+
+  testWidgets('the kept choice is what a new strip starts with', (tester) async {
+    views.kept = MiniView.both;
+    final (c, link) = await open(tester);
+    expect(c.miniView, MiniView.both);
+    await close(tester, c, link);
+  });
+
+  // 040: the moon button was dead while snoozed; it now resumes, and says until when
+  testWidgets('snoozed, the strip says until when, and the moon button resumes check-ins', (tester) async {
+    final (c, link) = await open(tester);
+    final until = DateTime(2026, 12, 2, 15, 40).millisecondsSinceEpoch / 1000;
+    link.messages.add({...example('status'), 'snoozed': true, 'snoozed_until': until});
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('snoozed till 15:40'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('snooze')));
+    await tester.pump();
+    expect(link.sent.last, {'type': 'unsnooze'});
+    link.messages.add({...example('status'), 'snoozed': false, 'snoozed_until': null});
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('snoozed'), findsNothing);
+    await tester.tap(find.byKey(const Key('snooze')));
+    await tester.pump();
+    expect(link.sent.last, {'type': 'snooze'});
+    await close(tester, c, link);
+  });
+}
+
+class _Views implements MiniViewStore {
+  MiniView kept = MiniView.time;
+  final saved = <MiniView>[];
+  @override
+  MiniView load() => kept;
+  @override
+  void save(MiniView view) => saved.add(view);
 }

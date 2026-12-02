@@ -9,6 +9,7 @@
  "moving": false,
  "focus": false,
  "snoozed": false,
+ "snoozed_until": null,
  "line": "waiting for signal",
  "open_checkin": null
 }

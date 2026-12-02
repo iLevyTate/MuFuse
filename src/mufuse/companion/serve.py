@@ -30,7 +30,7 @@ import numpy as np
 from mufuse import paths
 from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
-from mufuse.acquisition.supervisor import StreamSupervisor
+from mufuse.acquisition.supervisor import State, StreamSupervisor
 from mufuse.acquisition.types import Chunk, StreamKind
 from mufuse.chat import llm_files
 from mufuse.chat.crisis import CRISIS_REPLY, is_crisis
@@ -537,6 +537,8 @@ class Engine:
         """An interpreter's statement, only when promoted or switched on for early feedback."""
         if self._open is not None or t - self._last_insight < INSIGHT_EVERY_S:
             return
+        if self._scheduler.snoozed(self.clock()):  # 040: snooze quiets insights too
+            return
         for interpreter in self._interpreters:
             m = interpreter.manifest
             standing = self.store.interpreter(m.id)
@@ -621,7 +623,9 @@ class Engine:
     def status(self) -> Message:
         with self._lock:
             now = self.clock()
-            answer = self._answer
+            # 041: while the headband reconnects nothing is read; the last answer is not shown
+            linked = self._sup.state is State.STREAMING
+            answer = self._answer if linked else None
             sensors = {} if answer is None else {c.sensor: c.state for c in answer.contact}
             fix = self._fix()
             z = {} if self._frame is None else dict(self._frame.z)
@@ -635,7 +639,14 @@ class Engine:
                 moving=answer is not None and answer.movement == "moving",
                 focus=self._focus,
                 snoozed=self._scheduler.snoozed(now),
-                line="waiting for signal" if answer is None else baseline_line(z, fix=fix),
+                snoozed_until=self._scheduler.snoozed_until(now),
+                line=(
+                    "headband reconnecting"
+                    if not linked
+                    else "waiting for signal"
+                    if answer is None
+                    else baseline_line(z, fix=fix)
+                ),
                 open_checkin=None if self._open is None else self._open.id,
             )
 
@@ -726,6 +737,9 @@ class Engine:
                 return self._answer_cmd(body, now)
             if kind == "snooze":
                 self._scheduler.snooze(now)
+                return self._message("ok", t=now)
+            if kind == "unsnooze":  # 040: the snoozed button resumes check-ins
+                self._scheduler.unsnooze()
                 return self._message("ok", t=now)
             if kind == "note":
                 text = str(body.get("text") or "").strip()

@@ -644,8 +644,9 @@ class MonitorState {
 
   Second? get last => seconds.isEmpty ? null : seconds.last;
 
-  /// A sensor's contact: the last status, else the last second.
-  String? contact(String sensor) => sensors[sensor] ?? last?.contact[sensor];
+  /// A sensor's contact: the last status, else the last second; nothing while the headband
+  /// reconnects (041: the last second's "reading" stayed on screen after the link dropped).
+  String? contact(String sensor) => link == 'reconnecting' ? null : sensors[sensor] ?? last?.contact[sensor];
 
   /// Whether `sensor` counts now: the forehead always; an ear in the newest second it read clean.
   bool counts(String sensor) => isForehead(sensor) || (last?.counts(sensor) ?? false);

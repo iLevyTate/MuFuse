@@ -111,7 +111,7 @@ class StripBar extends StatelessWidget {
       ),
       const SizedBox(width: 16),
       Expanded(child: _line()),
-      if (state.snoozed) ...[const _Chip('snoozed'), const SizedBox(width: 8)],
+      if (state.snoozed) ...[_Chip(snoozeWord(state.snoozedUntil)), const SizedBox(width: 8)],
       _Pill(
         label: 'check in',
         icon: Icons.schedule_rounded,
@@ -142,10 +142,11 @@ class StripBar extends StatelessWidget {
       ],
       const SizedBox(width: 6),
       Tooltip(
-        message: state.snoozed ? 'check-ins snoozed' : 'snooze check-ins',
+        message: state.snoozed ? 'check-ins ${snoozeWord(state.snoozedUntil)} · click to resume' : 'snooze check-ins for an hour',
         child: _Round(
+          key: const Key('snooze'),
           icon: state.snoozed ? Icons.dark_mode_rounded : Icons.dark_mode_outlined,
-          onPressed: state.snoozed ? null : onSnooze,
+          onPressed: onSnooze, // while snoozed it resumes (040)
         ),
       ),
       if (onMini != null) ...[
@@ -388,4 +389,11 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
         opacity: Tween(begin: 0.25, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
         child: const _Dot(colour: inkFaint),
       );
+}
+
+/// "snoozed till 15:40", in local time; "snoozed" when the engine did not say until when (040).
+String snoozeWord(double? until) {
+  if (until == null) return 'snoozed';
+  final at = DateTime.fromMillisecondsSinceEpoch((until * 1000).round());
+  return 'snoozed till ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
 }
