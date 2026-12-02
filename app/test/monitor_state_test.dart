@@ -99,6 +99,9 @@ void main() {
     expect(x.counts('TP10'), isFalse);
     expect(x.perSensor['TP9']!['alpha'], 0.4307);
     expect(x.ears, {'theta': 0.1712, 'alpha': 0.4221, 'beta': 0.1105});
+    expect(x.earsCoverage, 0.4); // 037: from 40% of the last 30 s
+    expect(x.earsNow, {'theta': 0.1688, 'alpha': 0.4307, 'beta': 0.1121});
+    expect(s.earsCoverage, 0.4);
     expect(s.counts('TP9'), isTrue);
     expect(s.counts('TP10'), isFalse);
     expect(s.counts('AF7'), isTrue); // the forehead is the measure whatever its contact
@@ -108,6 +111,15 @@ void main() {
     expect(s.counts('TP9'), isFalse);
     expect(isForehead('AF7'), isTrue);
     expect(isForehead('TP9'), isFalse);
+  });
+
+  test("the ears' coverage reads as the share of the last 30 s they come from (037)", () {
+    expect(earsCoverageText(.4), 'Behind the ears · from 40% of the last 30 s');
+    expect(earsCoverageText(1 / 3), 'Behind the ears · from 33% of the last 30 s');
+    expect(earsCoverageText(1.2), 'Behind the ears · from 100% of the last 30 s');
+    expect(earsCoverageText(null), 'Behind the ears');
+    final s = reduceMonitor(const MonitorState(), {...second(1), 'ears_coverage': null, 'ears_now': null});
+    expect((s.earsCoverage, s.last!.earsNow), (null, null));
   });
 
   test("the ears' share of the last 10 s is the mean of the seconds they read clean", () {

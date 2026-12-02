@@ -275,8 +275,7 @@ class _RhythmsNowCardState extends State<RhythmsNowCard> {
           for (final band in countedBands) _BandRow(state: state, band: band, ears: true),
           const Spacer(),
           Text(
-            'From whichever ear sensor read clean: $cleanEars of the last 10 seconds. '
-            'The ears have a usual range of their own.',
+            '${earsCoverageText(state.earsCoverage)}. The ears have a usual range of their own.',
             key: const Key('ears-caption'),
             maxLines: 2,
             style: smallCaption,

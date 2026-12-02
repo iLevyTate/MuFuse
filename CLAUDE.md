@@ -149,9 +149,11 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   guided check F1 confirms it per unit (see `docs/research/2026-11-25-athena-fnirs-resources.md`).
 - Ear sensors (TP9, TP10): their contact is fragile (issue #12). Since 018 they count only in
   the seconds their contact is `good` (which includes the mains-hum check), and only as measures
-  of their own (`ears_*`, `tp9_*`, `tp10_*`). Never mix them into the forehead measures, never
-  loosen P0 or H8 for them, and keep everything working on AF7/AF8 alone
-  (`docs/KNOWN-ISSUES.md`, `specs/018-all-sensors/`).
+  of their own (`ears_*`, `tp9_*`, `tp10_*`). Since 037 each clean second counts alone (1 s
+  spectra, 1 Hz bins) and their numbers average the clean seconds of the last 30 s (6 s at
+  least); `ears_coverage` says how much of the 30 s that was. Never mix them into the forehead
+  measures, never loosen P0 or H8 for them, and keep everything working on AF7/AF8 alone
+  (`docs/KNOWN-ISSUES.md`, `specs/018-all-sensors/`, `specs/037-ears-more/`).
 - User-facing language: describe signal changes vs. personal baseline; never "you are anxious".
 - Brand tokens, logo rules and the InteraXon notice: `docs/BRAND.md`. Status colours grade
   signal quality only, never the person.

@@ -9,8 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 # 2: delta and gamma shares, per-sensor shares (015); 3: the ears and blood oxygen (018);
-# 4: judged seconds a few ms apart still follow each other (035, a real headband's timing)
-FEATURES_VERSION = "4"
+# 4: judged seconds a few ms apart still follow each other (035, a real headband's timing);
+# 5: the ears from single clean seconds over the last 30 s, and how much of it they read (037)
+FEATURES_VERSION = "5"
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,11 @@ class Params:
     pair_n: int = 512  # two 1 s stretches at 256 Hz: 0.5 Hz bins
     spectrum_window_s: float = 8.0  # a frame averages the pairs that end in the last 8 s
     spectrum_min_pairs: int = 2
+    # The ears (037): their contact is fragile, so clean seconds come one at a time. Every clean
+    # second counts alone (1 s, 1 Hz bins, for the ears always), averaged over the last 30 s.
+    ears_n: int = 256
+    ears_window_s: float = 30.0
+    ears_min_clean_s: int = 6  # clean seconds a number needs: an ear's own, or either ear's
     fit_hz: tuple[float, float] = (2.0, 40.0)
     alpha_hz: tuple[float, float] = (7.0, 14.0)  # left out of the fit; where the peak is looked for
     peak_min_log10: float = 0.1

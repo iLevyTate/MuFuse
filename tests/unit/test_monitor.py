@@ -91,6 +91,48 @@ def test_the_second_message_with_the_usual() -> None:
     assert m["contact"] == {}
 
 
+def _clean(states: dict[str, str]) -> QualityAnswer:
+    """A judged second without eye, muscle or movement marks: a good sensor reads clean."""
+    return replace(_answer(states), eye="no", tension="no", movement="still")
+
+
+EARS_30_S = {
+    "tp9_theta_share": 0.17,
+    "tp9_alpha_share": 0.43,
+    "tp9_beta_share": 0.11,
+    "tp10_theta_share": 0.16,
+    "tp10_alpha_share": 0.41,
+    "tp10_beta_share": 0.12,
+    "ears_theta_share": 0.165,
+    "ears_alpha_share": 0.42,
+    "ears_beta_share": 0.115,
+    "ears_coverage": 0.4,
+}
+
+
+def test_an_ear_counts_in_the_second_it_reads_clean_not_while_its_number_lasts() -> None:
+    # 037: an ear's numbers come from the clean seconds of the last 30 s, so they outlast its
+    # contact; the window draws an ear as reading only in a second it reads clean
+    frame = FeatureFrame(t=10.0, values=VALUES | EARS_30_S, z={})
+    now = second_message(frame, _clean({**CONTACT, "TP10": "poor"}), None, 3)
+    assert now["counted"] == ["AF7", "AF8", "TP9"]
+    assert set(now["sensors"]) == {"AF7", "AF8", "TP9"}
+    assert now["ears"] == {"theta": 0.165, "alpha": 0.42, "beta": 0.115}
+    assert now["ears_coverage"] == 0.4
+    assert second_message(frame, None, None, 3)["counted"] == ["AF7", "AF8"]
+
+
+def test_the_ears_of_the_second_alone_reach_the_window() -> None:
+    frame = FeatureFrame(
+        t=10.0, values=VALUES, z={}, ears_now={"theta": 0.2, "alpha": 0.5, "beta": 0.1}
+    )
+    m = second_message(frame, None, None, 3)
+    assert m["ears_now"] == {"theta": 0.2, "alpha": 0.5, "beta": 0.1}
+    assert m["ears_coverage"] is None  # a frame without it
+    plain = second_message(FeatureFrame(t=10.0, values=VALUES, z={}), None, None, 3)
+    assert plain["ears_now"] == {"theta": None, "alpha": None, "beta": None}
+
+
 def test_look_back_puts_the_numbers_together(tmp_path) -> None:
     s = Store(tmp_path / "m.db")
     sess = s.start_session(t=600.0)

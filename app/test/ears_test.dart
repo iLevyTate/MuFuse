@@ -63,7 +63,7 @@ void main() {
     expect(find.byKey(const Key('band-delta')), findsNothing); // the ears send theta, alpha and beta only
     expect(tester.widget<Text>(find.byKey(const Key('ears-band-alpha'))).data, 'above usual');
     expect(find.byKey(const Key('usual-band')), findsNWidgets(3));
-    expect(tester.widget<Text>(find.byKey(const Key('ears-caption'))).data, contains('9 of the last 10 seconds'));
+    expect(tester.widget<Text>(find.byKey(const Key('ears-caption'))).data, startsWith('Behind the ears · from 90% of the last 30 s'));
     // ten seconds without a clean ear: one faint line, nothing made up
     for (var k = 1; k <= 10; k++) {
       await rig.second(tester, now + k);

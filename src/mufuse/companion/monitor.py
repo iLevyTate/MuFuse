@@ -22,6 +22,7 @@ from mufuse.quality.answer import QualityAnswer
 EEG_COLUMNS = ("TP9", "AF7", "AF8", "TP10")  # the first four EEG columns, in this order
 COUNTED = ["AF7", "AF8"]  # always counted; the ears too in the seconds they read clean (018)
 EARS = ["TP9", "TP10"]
+EAR_BANDS = ("theta", "alpha", "beta")
 BANDS = ("delta", "theta", "alpha", "beta", "gamma")
 COMPARED = ("hr_bpm", "alpha_share", "blinks_per_min")  # Look back's "time compared with usual"
 _signal: Any = _scipy_signal  # scipy ships no type stubs; its results are typed where used
@@ -62,9 +63,12 @@ def second_message(
 
     `blinks` are when the blinks on the forehead of the last 10 s began, for Fit's "blink twice".
     `oxygen` is the live blood-oxygen second (`fnirs/live.py`, Experimental); "off" without it.
+    An ear counts when it has numbers and the newest judged second reads it clean: its numbers
+    come from the clean seconds of the last 30 s and outlast its contact (037).
     """
     v = frame.values
-    counted = [*COUNTED, *(s for s in EARS if v.get(f"{s.lower()}_alpha_share") is not None)]
+    clean = [] if answer is None else [s for s in EARS if answer.clean(s)]
+    counted = [*COUNTED, *(s for s in clean if v.get(f"{s.lower()}_alpha_share") is not None)]
     contact = (
         {} if answer is None or answer.no_data else {c.sensor: c.state for c in answer.contact}
     )
@@ -81,7 +85,9 @@ def second_message(
             s: {b: _round(v.get(f"{s.lower()}_{b}_share")) for b in ("theta", "alpha", "beta")}
             for s in counted
         },
-        "ears": {b: _round(v.get(f"ears_{b}_share")) for b in ("theta", "alpha", "beta")},
+        "ears": {b: _round(v.get(f"ears_{b}_share")) for b in EAR_BANDS},
+        "ears_coverage": _round(v.get("ears_coverage"), 3),  # 037: of the last 30 s, 0 to 1
+        "ears_now": {b: _round(frame.ears_now.get(b)) for b in EAR_BANDS},  # this second alone
         "contact": contact,
         "counted": counted,
         "heart": {"bpm": _round(v.get("hr_bpm"), 1), "rmssd_ms": _round(v.get("rmssd_ms"), 1)},

@@ -35,6 +35,7 @@
   "tp9_exponent": 1.5059,
   "tp10_exponent": 1.4822,
   "ears_exponent": 1.494,
+  "ears_coverage": 0.9667,
   "hbo_far": 0.0171,
   "hbo_near": 0.0238,
   "hbr_far": 0.017,
