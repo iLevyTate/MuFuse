@@ -191,6 +191,7 @@ class Wearer:
     optics: tuple[tuple[float, Sensors], ...] = ()  # (from, where), in order; on the head before
     keys: tuple[tuple[float, str], ...] = ()  # (when, key); CTRL_C is the signal, not a key
     resting: bool = False  # EEG with a 1/f background and alpha bursts (feature 003)
+    lively: bool = False  # ... each sensor's alpha on its own (032, the demo film)
     exponent: float = 1.5  # ... the slope of that background
     heart_bpm: float = 72.0
     hemo: tuple[tuple[float, float, float], ...] = ()  # (from, to, ΔHbO µM) at every detector (004)
@@ -210,11 +211,20 @@ RESTING_SCALE_UV = 5.0  # about 10 µV spread over all four sensors
 ALPHA_UV, ALPHA_BURST_HZ = 6.0, 0.05  # 10 Hz, waxing and waning over 20 s
 
 
-def resting_eeg(t: FloatArray, exponent: float, seed: int = 0) -> FloatArray:
+# A lively wearer (032): each sensor's alpha waxes and wanes on its own, slowly and deeply, so the
+# brain map shows changes moving across the head; (cycles per second, phase) per sensor.
+LIVELY_BURSTS = ((1 / 23, 0.0), (1 / 31, 2.1), (1 / 19, 4.0), (1 / 27, 1.2))
+
+
+def resting_eeg(
+    t: FloatArray, exponent: float, seed: int = 0, *, lively: bool = False
+) -> FloatArray:
     """(len(t), 4) µV of resting EEG: a 1/f^exponent background and bursts of 10 Hz alpha.
 
     A sum of sines with fixed phases per sensor, so it is a function of time alone and the same
     however the samples are read. Power falls as f^-exponent, so the aperiodic fit can find it.
+    `lively`: each sensor's alpha rises and falls on its own (LIVELY_BURSTS), from almost none
+    to twice as much; otherwise all four share one burst.
     """
     phases = np.random.default_rng([seed, 99]).uniform(0, 2 * np.pi, (4, RESTING_HZ.size + 1))
     amp = RESTING_SCALE_UV * RESTING_HZ ** (-exponent / 2)
@@ -223,7 +233,12 @@ def resting_eeg(t: FloatArray, exponent: float, seed: int = 0) -> FloatArray:
     burst = 0.5 + 0.5 * np.sin(2 * np.pi * ALPHA_BURST_HZ * t)
     for k in range(4):
         out[:, k] = np.sin(arg + phases[k, :-1]) @ amp
-        out[:, k] += ALPHA_UV * burst * np.sin(2 * np.pi * 10.0 * t + phases[k, -1])
+        if lively:
+            hz, phase = LIVELY_BURSTS[k]
+            burst = 0.05 + 0.95 * (0.5 + 0.5 * np.sin(2 * np.pi * hz * t + phase))
+            out[:, k] += 2 * ALPHA_UV * burst * np.sin(2 * np.pi * 10.0 * t + phases[k, -1])
+        else:
+            out[:, k] += ALPHA_UV * burst * np.sin(2 * np.pi * 10.0 * t + phases[k, -1])
     return out
 
 
@@ -411,7 +426,11 @@ class _WornAthena(SimulatedAthena):
     ) -> FloatArray:
         wearer, names = self._wearer, ATHENA_STREAMS[StreamKind.EEG].channel_names
         if wearer.resting:
-            data[:, :4] = resting_eeg(t, wearer.exponent, self._rehearsal.seed) + noise[:, :4]
+            alpha_apart = wearer.lively
+            data[:, :4] = (
+                resting_eeg(t, wearer.exponent, self._rehearsal.seed, lively=alpha_apart)
+                + noise[:, :4]
+            )
         data[:, :4] += REST_OFFSET_UV
         for start, end, channel in wearer.lifted:
             rows, ch = (t >= start) & (t < end), names.index(channel)

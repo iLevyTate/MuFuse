@@ -3,7 +3,7 @@
 # second while this moves the mouse and types through each part, and writes when each scene
 # starts to scenes.txt. Positions are in each window's own points (measured from the app's layout).
 # Takes the mouse and keyboard for about 90 seconds.
-param([string]$Out = "$env:TEMP\mufuse-real", [int]$Seconds = 108)
+param([string]$Out = "$env:TEMP\mufuse-real", [int]$Seconds = 114)
 . "$PSScriptRoot\place.ps1"
 . "$PSScriptRoot\find_text.ps1"
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -37,7 +37,13 @@ Start-Sleep -Milliseconds 1200
 Scene "live"
 Move-To $m 1100 420 40; Start-Sleep 5
 Scene "map"
-Click-At $m 609 228; Start-Sleep 6
+Click-At $m 609 228; Start-Sleep -Milliseconds 3500
+Scene "map-theta"
+Click-At $m 289 536; Start-Sleep -Milliseconds 2500
+Scene "map-beta"
+Click-At $m 404 536; Start-Sleep -Milliseconds 2500
+Scene "map-alpha"
+Click-At $m 347 536; Start-Sleep -Milliseconds 1500
 Scene "ears"
 Click-At $m 1565 224; Start-Sleep 4
 Click-At $m 548 228; Start-Sleep -Milliseconds 600   # back to Contact
