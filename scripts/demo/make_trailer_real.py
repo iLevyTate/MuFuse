@@ -82,14 +82,13 @@ def shot(
 def main() -> int:
     video = Path(sys.argv[1]).resolve()
     out = Path(sys.argv[2] if len(sys.argv) > 2 else "mufuse-trailer-real.mp4").resolve()
-    behind = next(frames(video, 10.0, 10.1))
     head = (0, 330, 1300, 1061)  # the head on Live, in the recording's pixels
     rhythms = (1040, 194, 2469, 998)
     chart = (1040, 636, 2469, 1440)
     stripped = (420, 0, 2140, 967)  # the strip with its panel open
     chat = (500, 300, 2050, 1172)  # closer on the chat, its reply above the title
     shots: list[Frames] = [
-        tr.intro(),
+        tr.intro(behind=frames(video, 21.0, 24.4)),  # the raw signal runs behind the logo
         # the brain first
         shot(video, 8.6, 12.1, "See your brain.", "Live", head, (1.0, 1.1)),
         shot(video, 2.0, 5.0, "Every rhythm, as it happens.", box=rhythms),
@@ -107,8 +106,8 @@ def main() -> int:
         # the rest
         shot(video, 77.4, 80.6, "Your day, in context.", "Look back", (200, 128, 2360, 1343)),
         shot(video, 67.8, 71.8, "A good fit, sensor by sensor.", "Fit", (40, 200, 1500, 1021)),
-        tr.statement("Local. Private. Yours.", behind),
-        tr.outro(),
+        tr.statement("Local. Private. Yours.", frames(video, 3.2, 6.4)),  # the rhythms move behind
+        tr.outro(behind=frames(video, 28.0, 33.2)),  # All data scrolls behind the last card
     ]
     encode = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"]
     encode += ["-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow"]
