@@ -7,6 +7,15 @@ map, the chat answering from the session's numbers with its card, snooze, the pi
 **Gate.** `record_reel.ps1` (+ `record_pill.ps1`) records on the stage without touching real data;
 `make_reel.py` cuts it from the logged scene times; no stretch is still for more than 1.2 s.
 
+## Music
+`make_music.py` scores the reel in code, so the music is original and carries no licence: a pad,
+a plucked arpeggio, a lub-dub heartbeat pulse, bass and shaker at 75 beats a minute (a sixteenth is
+0.2 s, the grid the edit is cut on). The chords change on the cuts, a bell lands on each title,
+risers lead into the brain, the desk and the outro. The level follows the story: quiet intro
+(about -25 LUFS), building through the brain (-20), full at the desk (-15), a breath for "Local.
+Private. Yours." (-23), the outro on top (-13); -16 LUFS overall with one gain and a limiter
+(loudnorm alone flattened the range to 2 LU). `make_reel.py` writes the cut times it scores to.
+
 ## Found while recording, fixed
 - The pill's right-click menu (040) opened inside the pill's own small window and was clipped to a
   sliver: right-click now steps through the views (time, activity line, both), no menu.

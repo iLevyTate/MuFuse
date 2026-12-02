@@ -6,7 +6,8 @@ recording wrote to scenes.txt, so a new take needs no hand timing.
 
     uv run --with pillow python scripts/demo/make_reel.py RECORDING_FOLDER OUT.mp4 [PILL_FOLDER]
 
-PILL_FOLDER is an optional take of record_pill.ps1 for the pill shot.
+PILL_FOLDER is an optional take of record_pill.ps1 for the pill shot. The cut times go beside the
+video (OUT.cuts.txt) for make_music.py, which scores the reel to them.
 """
 
 from __future__ import annotations
@@ -107,8 +108,10 @@ def main() -> int:
     enc = subprocess.Popen(encode, stdin=subprocess.PIPE)
     assert enc.stdin is not None
     n = 0
+    cuts: list[float] = []
     last: Image.Image | None = None
     for each in shots:
+        cuts.append(n / FPS)
         shown = last
         for j, im in enumerate(each):
             if last is not None and j < tr.CUT:
@@ -123,6 +126,8 @@ def main() -> int:
             n += 1
     enc.stdin.close()
     enc.wait()
+    cuts.append(n / FPS)  # the end
+    out.with_suffix(".cuts.txt").write_text("".join(f"{t:.3f}\n" for t in cuts), encoding="utf-8")
     print(f"{out} ({n / FPS:.1f} s, {W}x{H}, {FPS} fps)")
     return enc.returncode
 
