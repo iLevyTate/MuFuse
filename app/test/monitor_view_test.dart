@@ -36,30 +36,31 @@ Future<Pressed> pumpMonitor(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final pressed = Pressed();
-  await tester.pumpWidget(MaterialApp(
-    theme: stripTheme(),
-    home: MonitorView(
-      state: state,
-      engineRunning: engineRunning,
-      tab: tab,
-      live: live,
-      lookback: lookback,
-      onMark: (label) async {
-        pressed.marks.add(label);
-        return null;
-      },
-      onOpenLookback: () => pressed.lookback++,
-      onPrevious: () => pressed.previous++,
-      onNext: () => pressed.next++,
-      hasPrevious: hasPrevious,
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: stripTheme(),
+      home: MonitorView(
+        state: state,
+        engineRunning: engineRunning,
+        tab: tab,
+        live: live,
+        lookback: lookback,
+        onMark: (label) async {
+          pressed.marks.add(label);
+          return null;
+        },
+        onOpenLookback: () => pressed.lookback++,
+        onPrevious: () => pressed.previous++,
+        onNext: () => pressed.next++,
+        hasPrevious: hasPrevious,
+      ),
     ),
-  ));
+  );
   await tester.pump();
   return pressed;
 }
 
-RenderMarksPainter head(WidgetTester tester) =>
-    tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter;
+RenderMarksPainter head(WidgetTester tester) => tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter;
 
 MonitorState withShown(MonitorState s, Map<String, dynamic> lookback) => s.copyWith(shown: () => Lookback.of(lookback));
 
@@ -181,7 +182,12 @@ void main() {
 
   testWidgets("'What you're seeing' follows the measure that moved last", (tester) async {
     final s = replayedState();
-    final moved = s.copyWith(observations: [...s.observations, ObservationSeen('hr_bpm', s.now - 20, direction: 'higher')]);
+    final moved = s.copyWith(
+      observations: [
+        ...s.observations,
+        ObservationSeen('hr_bpm', s.now - 20, direction: 'higher'),
+      ],
+    );
     await pumpMonitor(tester, moved, live: LiveView.signals);
     expect(find.text("WHAT YOU'RE SEEING · HEART RATE"), findsOneWidget);
   });
@@ -201,29 +207,12 @@ void main() {
     expect(head(tester).sensors.where((m) => m.dashed).map((m) => m.name), ['TP10']); // TP9 reads clean
     expect(find.byKey(const Key('fit-start')), findsNothing); // not yet 10 good seconds in a row
     final anyway = tester.widget<TextButton>(find.descendant(of: find.byKey(const Key('start-anyway')), matching: find.byType(TextButton)));
-    expect(anyway.onPressed, isNull); // and not yet 2 minutes on Fit (ux pass Fi3)
-    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'available in 2:00');
+    expect(anyway.onPressed, isNotNull); // at any time: what is missing is marked, never waited for
   });
 
-  testWidgets('Fit: "Start anyway" counts down, then after 2 minutes goes to Live', (tester) async {
+  testWidgets('Fit: "Go to Live anyway" goes to Live at once, without waiting', (tester) async {
     final s = replayedState(contact: const {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good', 'TP10': 'good'});
-    tester.view.physicalSize = const Size(1280, 830);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    var state = s;
-    late StateSetter set;
-    await tester.pumpWidget(MaterialApp(
-      theme: stripTheme(),
-      home: StatefulBuilder(builder: (context, setter) {
-        set = setter;
-        return MonitorView(state: state, engineRunning: true, tab: MonitorTab.fit, onMark: (_) async => null);
-      }),
-    ));
-    set(() => state = s.copyWith(now: s.now + 37));
-    await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'available in 1:23');
-    set(() => state = s.copyWith(now: s.now + 121));
-    await tester.pump();
+    await pumpMonitor(tester, s, tab: MonitorTab.fit);
     expect(find.byKey(const Key('start-anyway-in')), findsNothing);
     await tester.tap(find.text('Go to Live anyway'));
     await tester.pump();
@@ -261,7 +250,12 @@ void main() {
   });
 
   testWidgets('Look back puts the check-ins first and counts them', (tester) async {
-    await pumpMonitor(tester, withShown(const MonitorState(), lookbackOf(ended: now)), tab: MonitorTab.lookBack, lookback: LookbackView.session);
+    await pumpMonitor(
+      tester,
+      withShown(const MonitorState(), lookbackOf(ended: now)),
+      tab: MonitorTab.lookBack,
+      lookback: LookbackView.session,
+    );
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, '41 minutes at your desk. You checked in 3 times.');
     expect(find.text('4 min 10 s left out of the readings. Nothing is filled in over those gaps.'), findsOneWidget);

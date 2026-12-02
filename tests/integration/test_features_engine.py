@@ -164,3 +164,19 @@ def test_every_frame_also_carries_movement_marks_battery_and_deoxygenated_blood(
     assert _values(frames, "battery_pct").size > 80
     assert _values(frames, "hbr_far").size > 30
     assert _values(frames, "hbr_near").size > 30
+
+
+def test_a_headbands_uneven_sample_timing_still_gives_the_rhythms(tmp_path: Path) -> None:
+    """Real samples come about every 3.9 ms with jitter (257.7 Hz here), not exactly 1/256 s: one
+    judged second's end and the next one's start then differ by a few ms. They still follow each
+    other, so the rhythms are measured (the owner's first sitting, 2026-12-02)."""
+    _, reads = _live(RESTING, 90.0)
+    session = _session(reads, tmp_path)
+    t, x = session.streams[StreamKind.EEG]
+    rng = np.random.default_rng(3)
+    steps = np.clip(1 / 257.7 + rng.normal(0, 0.0003, t.size - 1), 0.002, 0.006)
+    session.streams[StreamKind.EEG] = (t[0] + np.concatenate([[0.0], np.cumsum(steps)]), x)
+    frames = extract(session)
+    later = [f for f in frames if f.t - frames[0].t > 20]
+    shared = [f for f in later if f.values["alpha_share"] is not None]
+    assert len(shared) > 0.8 * len(later)
