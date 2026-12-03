@@ -23,6 +23,14 @@ on an FM electric piano; the statement is a breath; the outro plays the tune's f
 right reverb is the left one through four all-passes, so the sides stay level (two separate noise
 tails left one side louder). -16 LUFS overall with one gain and a limiter.
 
+v3 (043c), the owner: "more catchy, with a beat". A dance track at about 125 beats a minute, each
+part a whole number of bars (the brain 11 at 125.5, the desk 16 at 128) so the drop lands on the
+desk's cut. The brain builds: filtered pad and strings, the kick from its fourth bar, claps and an
+offbeat bass from its eighth, the hook teased on the strings, a clap roll and a riser. The desk is
+the drop: four on the floor pumping the pad, claps on two and four, open hats and a bass on the
+offbeats, and the hook on a bright synth pluck, one rhythm in every bar over D A Bm G (doubled an
+octave up the second time round, with the electric piano the third).
+
 ## Found while recording, fixed
 - The pill's right-click menu (040) opened inside the pill's own small window and was clipped to a
   sliver: right-click now steps through the views (time, activity line, both), no menu.

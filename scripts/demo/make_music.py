@@ -1,10 +1,11 @@
 """An original score for the highlights reel (043), made from code so it carries no licence.
 
-The bars are fitted to the edit: about 82 beats a minute, so the brain, the desk and the statement
-each start on a downbeat. The intro and the statement breathe in free time; the outro starts its
-own bar on its cut. Under the brain a pad opens slowly over plucked strings and a heartbeat; at the
-desk a falling bass, a clap and a short tune on a soft electric piano come in; the statement is a
-breath; the outro plays the tune's first bar again and rings out. A soft swoosh marks each title.
+v3 (043c) is a dance track at about 125 beats a minute, its bars fitted to the edit part by part
+(the brain and the desk each a whole number of bars), so the build and the drop land on their
+cuts. Under the brain a filtered pad and plucked strings build, the kick comes in, the hook is
+teased, a roll and a riser lead to the drop at the desk: four on the floor, claps on two and four,
+open hats and a bass on the offbeats, and a hook that keeps one rhythm over D A Bm G. The statement
+is a breath; the outro plays the hook's first bar once more. A soft swoosh marks each title.
 make_reel.py writes each cut's time and part beside the video (OUT.cuts.txt); this reads them,
 writes the score next to the output and lays it under the picture.
 
@@ -23,12 +24,12 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, lfilter, sosfilt
 
 SR = 48_000
-TARGET_BAR = 2.93  # about 82 beats a minute; fitted exactly to the edit in score()
+TARGET_BAR = 1.92  # about 125 beats a minute; fitted to each part of the edit in score()
 rng = np.random.default_rng(43)
 
-# Chords (MIDI notes, low to high). D major; the bass plays each chord's first note two octaves
-# down, so A/C# walks the bass down D, C#, B, G.
-D, Cs, B, G, A, E = 50, 49, 47, 43, 45, 40
+# Chords (MIDI notes, low to high). D major; the bass plays each chord's first note an octave down,
+# and an octave above that on the offbeats.
+D, B, G, A, E = 50, 47, 43, 45, 40
 
 
 def maj9(r: int) -> list[int]:
@@ -47,28 +48,22 @@ def sus4(r: int) -> list[int]:
     return [r, r + 5, r + 7, r + 12, r + 14]
 
 
-A_OVER_CS = [Cs, Cs + 3, Cs + 8, Cs + 12, Cs + 15]  # C# E A C# E
 INTRO = [D, D + 7, D + 14]
-BRAIN = [maj9(D), min9(B), maj9(G), add9(A), maj9(D), maj9(G)]  # then the build bar
-DESK = [maj9(D), A_OVER_CS, min9(B), maj9(G)]  # twice, D once more, then the build bar
+BRAIN = [min9(B), maj9(G), add9(D), add9(A)]  # vi IV I V, then the build bar
+DESK = [add9(D), add9(A), min9(B), maj9(G)]  # I V vi IV: the hook's four bars
 BUILD = sus4(A)
 STATEMENT = min9(E)  # Em9, the room goes quiet
 OUTRO = [D - 12, D, D + 7, D + 12, D + 16, D + 19, D + 26]  # D, wide
 
-# The tune, in sixteenths of a bar: (start, MIDI note, length). Two phrases over DESK, then home.
-PHRASE = [
-    [(0, 78, 6), (6, 81, 2), (8, 76, 4), (12, 74, 4)],  # F#  A  E  D
-    [(0, 76, 6), (6, 78, 2), (8, 73, 8)],  # E  F#  C#
-    [(0, 74, 6), (6, 76, 2), (8, 78, 4), (12, 81, 4)],  # D  E  F#  A
-    [(0, 83, 10), (10, 81, 2), (12, 78, 4)],  # B  A  F#
+# The hook, in sixteenths of a bar: (start, MIDI note, length). One rhythm in every bar (hits on
+# 1, the "a" of 1, the "and" of 2, 3 and 4: 3 + 3 + 4 + 2 + 4), so it sticks; over DESK.
+HOOK = [
+    [(0, 78, 3), (3, 81, 3), (6, 78, 4), (10, 76, 2), (12, 74, 4)],  # F# A F# E D
+    [(0, 76, 3), (3, 76, 3), (6, 73, 4), (10, 76, 2), (12, 69, 4)],  # E E C# E A
+    [(0, 74, 3), (3, 78, 3), (6, 74, 4), (10, 73, 2), (12, 71, 4)],  # D F# D C# B
+    [(0, 71, 3), (3, 74, 3), (6, 79, 4), (10, 78, 2), (12, 76, 4)],  # B D G F# E
 ]
-TUNE = PHRASE + PHRASE[:2]
-TUNE += [
-    [(0, 74, 6), (6, 76, 2), (8, 78, 4), (12, 85, 4)],  # D  E  F#  C#
-    [(0, 86, 12), (12, 81, 4)],  # D  A
-    [(0, 78, 6), (6, 76, 2), (8, 74, 8)],  # F#  E  D, home
-    [(0, 81, 10)],  # A, held into the build
-]
+HOOK_LAST = [(0, 71, 3), (3, 74, 3), (6, 76, 4), (10, 78, 2), (12, 81, 4)]  # ... up to A
 
 
 def hz(midi: float) -> float:
@@ -175,6 +170,23 @@ def keys(midi: int, seconds: float) -> np.ndarray:
     return x * np.minimum(1, t / 0.004) * (0.35 + 0.65 * np.exp(-t * 1.2)) * held
 
 
+@cache
+def lead(midi: int, seconds: float) -> np.ndarray:
+    """A bright synth pluck: three detuned saws whose upper harmonics die first, like a closing
+    filter."""
+    f = hz(midi)
+    t = tt(seconds + 0.25)
+    x = np.zeros(t.size)
+    for cents in (-8.0, 0.0, 8.0):
+        fv = f * 2 ** (cents / 1200)
+        for h in range(1, 24):
+            if fv * h > 14000:
+                break
+            x += np.sin(2 * np.pi * fv * h * t + h) / h * np.exp(-t * (2.5 + 1.6 * h))
+    held = np.where(t < seconds, 1.0, np.exp(-(t - seconds) * 18))
+    return x / 3 * np.minimum(1, t / 0.002) * held
+
+
 def bell(f: float, seconds: float = 4.0) -> np.ndarray:
     t = tt(seconds)
     parts = ((1.0, 1.0, 1.2), (2.76, 0.3, 2.6), (5.4, 0.15, 4.5), (0.5, 0.25, 0.9))
@@ -194,11 +206,11 @@ def sub(midi: int, seconds: float) -> np.ndarray:
     return np.tanh(1.4 * x) * np.minimum(1, t / 0.01) * np.minimum(1, (seconds - t) / 0.06).clip(0)
 
 
-def kick(seconds: float = 0.45) -> np.ndarray:
+def kick(seconds: float = 0.4) -> np.ndarray:
     t = tt(seconds)
-    f = 48 + 95 * np.exp(-t * 32)
-    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 8)
-    click = highpass(rng.standard_normal(t.size), 3000) * np.exp(-t * 300) * 0.15
+    f = 50 + 110 * np.exp(-t * 38)
+    body = np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t * 9)
+    click = highpass(rng.standard_normal(t.size), 3000) * np.exp(-t * 300) * 0.2
     return body + click
 
 
@@ -212,6 +224,11 @@ def clap(seconds: float = 0.5) -> np.ndarray:
 def hat(seconds: float = 0.06) -> np.ndarray:
     t = tt(seconds)
     return highpass(rng.standard_normal(t.size), 7500, 4) * np.exp(-t * 70)
+
+
+def open_hat(seconds: float = 0.22) -> np.ndarray:
+    t = tt(seconds)
+    return highpass(rng.standard_normal(t.size), 6500, 4) * np.exp(-t * 16)
 
 
 def riser(seconds: float) -> np.ndarray:
@@ -276,105 +293,124 @@ def score(cuts: list[tuple[float, str]]) -> np.ndarray:
     def start(part: str) -> float:
         return next(t for t, p in cuts if p == part)
 
-    first, desk_cut, statement, outro = (
+    first, desk, statement, outro = (
         start("brain"),
         start("desk"),
         start("statement"),
         start("outro"),
     )
     end = cuts[-1][0]
-    titles = [t for t, p in cuts if p in ("brain", "desk") and t not in (first, desk_cut)]
-    n_bars = round((statement - first) / TARGET_BAR)
-    bar = (statement - first) / n_bars  # the brain and the statement both on a downbeat
+    titles = [t for t, p in cuts if p in ("brain", "desk") and t not in (first, desk)]
+    # each part a whole number of bars, so its first downbeat is on its cut (tempos a few % apart)
+    brain_bars = max(2, round((desk - first) / TARGET_BAR))
+    desk_bars = max(2, round((statement - desk) / TARGET_BAR))
+    brain_bar = (desk - first) / brain_bars
+    bar = (statement - desk) / desk_bars
     step = bar / 16
-    brain_bars = round((desk_cut - first) / bar)
-    desk = first + brain_bars * bar  # the desk's downbeat: on its cut
-    desk_bars = n_bars - brain_bars
 
     def cycle(chords: list[list[int]], count: int) -> list[list[int]]:
         return [chords[k % len(chords)] for k in range(count - 1)] + [BUILD]
 
-    bars = [(first + k * bar, c, "brain") for k, c in enumerate(cycle(BRAIN, brain_bars))]
-    bars += [(desk + k * bar, c, "desk") for k, c in enumerate(cycle(DESK, desk_bars))]
+    bars = [
+        (first + k * brain_bar, brain_bar, c, "brain", k)
+        for k, c in enumerate(cycle(BRAIN, brain_bars))
+    ]
+    bars += [
+        (desk + k * bar, bar, DESK[k % 4] if k < desk_bars - 1 else BUILD, "desk", k)
+        for k in range(desk_bars)
+    ]
 
     n = int((end + 0.1) * SR)
-    pad, arp, lead, drums, kicks, bass, fx = (np.zeros((2, n)) for _ in range(7))
+    pad, arp, hook, drums, kicks, bass, fx = (np.zeros((2, n)) for _ in range(7))
 
     def pad_chord(
         chord: list[int], start: float, seconds: float, attack: float, level: float, width=0.5
     ):
         chord = sorted({m + 12 if m < 50 else m for m in chord})  # the low mids stay clear
         for note in chord:
-            x = pad_note(hz(note), seconds, attack, 1.2, width) * level / len(chord) ** 0.5
+            x = pad_note(hz(note), seconds, attack, 0.6, width) * level / len(chord) ** 0.5
             j = int(start * SR)
             m = min(x.shape[1], n - j)
             pad[:, j : j + m] += x[:, :m]
 
     pad_chord(INTRO, 0.0, first + 0.6, 2.8, 0.9, width=0.1)  # one held chord: near the middle
-    for t0, chord, _ in bars:
-        pad_chord(chord, t0 - 0.25, bar + 1.2, 0.35, 1.0)
+    for t0, length, chord, _, _ in bars:
+        pad_chord(chord, t0 - 0.05, length + 0.6, 0.12, 1.0)
     pad_chord(STATEMENT, statement - 0.1, outro - statement + 1.0, 0.25, 0.8)
     pad_chord(OUTRO, outro, end - outro, 0.05, 1.15)
 
-    for i, (t0, chord, part) in enumerate(bars):
-        k_in = i if part == "brain" else i - brain_bars  # bar number within its part
-        build = k_in == (brain_bars if part == "brain" else desk_bars) - 1
+    for t0, length, chord, part, k in bars:
+        st = length / 16
+        count = brain_bars if part == "brain" else desk_bars
+        build = k == count - 1
         high = sorted({m + 12 * o for m in chord for o in (1, 2) if 62 <= m + 12 * o <= 86})
+        root = chord[0] - 12
 
-        # plucked strings on the chord: eighths while the brain builds, then sixteenths
+        # plucked strings on the chord: eighths, sixteenths from halfway through the brain
         order = [0, 2, 1, 3, 2, 4, 3, 1]
-        sixteenths = part == "desk" or k_in >= brain_bars - 2
+        sixteenths = part == "desk" or k >= count // 2
         for s in range(16):
-            if not sixteenths and s % 2:
+            if (not sixteenths and s % 2) or (build and part == "desk" and s >= 8):
                 continue
-            if part == "desk" and build and s >= 8:
-                break  # the build bar empties out into the breath
             note = high[order[(s // (1 if sixteenths else 2)) % len(order)] % len(high)]
-            accent = 1.0 if s % 4 == 0 else 0.55
-            gain = accent * (0.55 if part == "desk" else 0.8)
-            add(arp, t0 + s * step, pluck(note), pan=0.55 * np.sin(s * 1.3 + i), gain=gain)
+            gain = (1.0 if s % 4 == 0 else 0.55) * (0.4 if part == "desk" else 0.75)
+            add(arp, t0 + s * st, pluck(note), pan=0.55 * np.sin(s * 1.3 + k), gain=gain)
 
-        # a heartbeat, lub-dub, twice a bar; under the brain it comes in on the third bar
-        if part == "desk" or k_in >= 2:
-            soft = 1.0 if part == "desk" else 0.55
-            for s in (0, 8):
-                if part == "desk" and build and s == 8:
+        # the beat: four on the floor; under the brain from its fourth bar, softer
+        drive = 1.0 if part == "desk" else min(1.0, 0.45 + 0.08 * k)
+        if part == "desk" or k >= 3:
+            for beat in range(4):
+                if build and beat >= (2 if part == "desk" else 3):
+                    break  # the floor drops out under the roll
+                add(kicks, t0 + 4 * beat * st, kick(), gain=0.95 * drive)
+        if (part == "desk" or k >= 5) and not build:
+            for beat in range(4):  # open hats on the offbeats
+                add(drums, t0 + (4 * beat + 2) * st, open_hat(), pan=0.25, gain=0.2 * drive)
+        if (part == "desk" and not build) or (part == "brain" and 7 <= k < count - 1):
+            for beat in (1, 3):
+                add(drums, t0 + 4 * beat * st, clap(), gain=0.55 * drive)
+        if part == "desk" and k >= 4 and not build:
+            for s in range(16):  # closed sixteenths, the second half of the desk
+                add(drums, t0 + s * st, hat(), pan=-0.3, gain=0.1 if s % 2 else 0.05)
+        if build:  # a roll of claps and hats, eighths then sixteenths, swelling into the next part
+            for s in range(0 if part == "brain" else 8, 16):
+                if s < 8 and s % 2:
                     continue
-                add(kicks, t0 + s * step, kick(), gain=0.95 * soft)
-                add(kicks, t0 + (s + 2) * step, kick(), gain=0.5 * soft)
-        if part == "brain" and build:
-            for s in range(16):  # a hat roll, swelling into the desk
-                add(drums, t0 + s * step, hat(), pan=0.2 * (-1) ** s, gain=0.05 + 0.25 * s / 15)
+                add(drums, t0 + s * st, clap(), gain=0.12 + 0.4 * s / 15)
+                add(drums, t0 + s * st, hat(), pan=0.2 * (-1) ** s, gain=0.05 + 0.2 * s / 15)
 
-        if part == "desk":
-            if not build:
-                for s in (4, 12):
-                    add(drums, t0 + s * step, clap(), gain=0.55)
-                for s in range(16):  # eighths, the offbeats lifted; sixteenths in the second half
-                    if s % 2 and k_in < 4:
-                        continue
-                    gain = (0.32 if s % 4 == 2 else 0.18) if s % 2 == 0 else 0.08
-                    add(drums, t0 + s * step, hat(), pan=0.35 * (-1) ** (s // 2), gain=gain)
-            root = chord[0] - 12
-            if build:
-                add(bass, t0, sub(root, 8 * step), gain=0.7)
-            else:
-                add(bass, t0, sub(root, 10 * step - 0.02), gain=0.7)
-                add(bass, t0 + 10 * step, sub(root, 6 * step - 0.02), gain=0.6)
-            for s, note, length in TUNE[k_in] if k_in < len(TUNE) else []:
-                add(lead, t0 + s * step, keys(note, length * step), pan=0.1, gain=0.9)
+        # the bass: a short note on each offbeat (the bounce) over a soft root on the one
+        if (part == "desk" and not build) or (part == "brain" and 7 <= k < count - 1):
+            add(bass, t0, sub(root, 2 * st), gain=0.5 * drive)
+            for beat in range(4):
+                add(bass, t0 + (4 * beat + 2) * st, sub(root + 12, 1.6 * st), gain=0.75 * drive)
+        elif part == "desk":
+            add(bass, t0, sub(root, 8 * st), gain=0.6)
 
-    # the statement: the tune's last note fades, the room drops to Em9; then the outro on its cut
+        # the hook: teased on the strings under the brain's last bars, on the lead at the desk
+        if part == "brain" and count - 4 <= k < count - 1:
+            for s, note, _ in HOOK[(k - count) % 4]:
+                add(arp, t0 + s * st, pluck(note + 12), pan=0.0, gain=0.5)
+        if part == "desk" and not build:
+            phrase = HOOK_LAST if k % 4 == 3 and k >= desk_bars - 2 else HOOK[k % 4]
+            for s, note, ln in phrase:
+                add(hook, t0 + s * st, lead(note, ln * st * 0.9), pan=0.05, gain=0.8)
+                if k >= 4:  # an octave above, quieter, from the second time round
+                    add(hook, t0 + s * st, lead(note + 12, ln * st * 0.9), pan=-0.3, gain=0.25)
+                if k >= 8:
+                    add(hook, t0 + s * st, keys(note - 12, ln * st), pan=0.3, gain=0.45)
+
+    # the outro: a held root, the hook's first bar once more, slower to settle
     add(bass, outro, sub(D - 12, end - outro) * np.exp(-tt(end - outro) * 0.3), gain=0.65)
-    out_step = bar / 16
-    for s, note, length in PHRASE[0]:  # the tune's first bar, once more, slower to settle
-        add(lead, outro + 0.15 + s * out_step * 1.25, keys(note, length * out_step * 1.25), 0.1)
+    for s, note, ln in HOOK[0]:
+        add(hook, outro + 0.15 + s * step * 1.25, lead(note, ln * step * 1.25), 0.05, 0.8)
+        add(hook, outro + 0.15 + s * step * 1.25, keys(note - 12, ln * step * 1.25), 0.3, 0.4)
 
     # titles, risers and landings
     for c in titles:
         add(fx, c - 0.5, swoosh(0.5), pan=0.3 * np.sin(c), gain=0.22)
     add(fx, first - 2.4, riser(2.4), gain=0.5)
-    add(fx, desk - bar, riser(bar), gain=0.45)
+    add(fx, desk - brain_bar, riser(brain_bar), gain=0.55)
     add(fx, outro - 2.8, riser(2.8), gain=0.7)
     add(fx, desk, impact(3.0), gain=0.35)
     add(fx, statement, impact(2.5), gain=0.3)
@@ -384,10 +420,10 @@ def score(cuts: list[tuple[float, str]]) -> np.ndarray:
 
     # the kick pushes the pad, the strings and the bass down a little on each beat
     pump = lowpass(np.abs(kicks).sum(axis=0), 7, 1)
-    duck = 1 - 0.5 * np.clip(pump / (pump.max() + 1e-9), 0, 1)
+    duck = 1 - 0.65 * np.clip(pump / (pump.max() + 1e-9), 0, 1)  # the pump is part of the groove
     pad *= duck
     arp *= 0.4 + 0.6 * duck
-    bass *= 0.3 + 0.7 * duck
+    hook *= 0.75 + 0.25 * duck
 
     # the pad opens through the brain, stays open at the desk, closes for the breath
     pad = sweep(
@@ -410,9 +446,9 @@ def score(cuts: list[tuple[float, str]]) -> np.ndarray:
     ir = reverb()
     mix = 0.5 * pad + 0.32 * wet(pad, ir)
     mix += 0.3 * arp + 0.26 * wet(ping_pong(arp, 3 * step, 0.3), ir)
-    mix += 0.42 * lead + 0.22 * wet(ping_pong(lead, 3 * step, 0.28, 3), ir)
-    mix += 0.62 * kicks + 0.45 * drums + 0.1 * wet(drums, ir)
-    mix += 0.5 * lowpass(bass, 380)
+    mix += 0.36 * hook + 0.2 * wet(ping_pong(hook, 3 * step, 0.3, 3), ir)
+    mix += 0.75 * kicks + 0.45 * drums + 0.08 * wet(drums, ir)
+    mix += 0.5 * lowpass(bass, 600)
     mix += 0.55 * fx + 0.35 * wet(fx, ir)
     mix = highpass(mix, 28)
 
