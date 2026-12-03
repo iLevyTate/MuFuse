@@ -93,6 +93,25 @@ def test_the_conversation_is_remembered_for_the_model() -> None:
     assert [t["content"] for t in turns] == ["first", "Signal is good.", "second"]
 
 
+def test_an_answer_repeated_word_for_word_with_its_numbers_is_not_shown() -> None:
+    # 045, seen recording the reel: asked again, the model gave its earlier answer back, old numbers
+    # and all, while the card under it showed the new ones
+    worded = "Alpha is 1.6 times the background now, down from 2.5 times five minutes ago."
+    model = Fake(worded)
+    session = _session(model)
+    assert session.ask("What has changed since I started?", GOOD).source == "model"
+    again = session.ask("What has changed since I started?", GOOD)
+    assert again.source == "filtered"
+    assert again.blocked == ("repeats an earlier answer",)
+    assert again.text == template_answer(GOOD)
+
+
+def test_a_short_answer_without_numbers_may_come_again() -> None:
+    session = _session(Fake("Signal is good on both forehead sensors."))
+    session.ask("first", GOOD)
+    assert session.ask("second", GOOD).source == "model"
+
+
 # Templates ------------------------------------------------------------------------------------
 
 

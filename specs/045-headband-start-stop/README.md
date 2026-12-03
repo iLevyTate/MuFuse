@@ -30,6 +30,12 @@ the window that started it closed; no notification anywhere.
    in development it still offers the command to copy. "No headband" greys the dot: no headband
    is not a poor signal.
 
+## Found while recording, fixed
+- Asked the same question again, the local model gave its earlier answer back word for word, old
+  numbers and all, under a card with the new ones. An answer that repeats an earlier one with its
+  numbers is now not shown (the template answer is, `blocked: repeats an earlier answer`); a short
+  answer with no numbers may come again.
+
 ## Open
 - An app started with the headband already on misses "found": the engine says it before the
   strip has connected. The strip shows "forehead reading" at once, so nothing is lost.
