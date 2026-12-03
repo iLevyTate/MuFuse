@@ -143,6 +143,7 @@ class StripState {
   /// A few words next to the dot: which sensor to fix, or that the signal is good.
   String get qualityText {
     if (!connected) return 'not connected';
+    if (link == 'waiting') return 'no headband'; // 045: the engine waits for it to be turned on
     if (link.isNotEmpty && link != 'streaming') return link;
     if (sensors.isEmpty) return 'waiting for signal';
     final out = forehead.where((s) => sensors[s] != 'good').toList()

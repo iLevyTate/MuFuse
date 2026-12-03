@@ -41,6 +41,8 @@ class StripView extends StatelessWidget {
     this.onMini,
     this.miniView = MiniView.time,
     this.onMiniView,
+    this.onStop,
+    this.onStart,
     this.onCardAction,
   });
 
@@ -65,6 +67,8 @@ class StripView extends StatelessWidget {
   final VoidCallback? onMini; // makes it small, or opens it again; no button when null
   final MiniView miniView; // what the pill shows (040)
   final void Function(MiniView view)? onMiniView;
+  final VoidCallback? onStop; // 045: the strip's stop button
+  final VoidCallback? onStart; // 045: Start where a bundled engine can be started
   final void Function(Map<String, dynamic> action)? onCardAction; // a card's button (034)
 
   @override
@@ -95,6 +99,8 @@ class StripView extends StatelessWidget {
             onWrite: onWrite,
             writing: writing,
             onMini: onMini,
+            onStop: onStop,
+            onStart: onStart,
           ),
           // The horizon along the bar's bottom edge is the rule between the bar and a panel.
           if (engineRunning && checkin != null)

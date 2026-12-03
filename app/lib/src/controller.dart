@@ -8,9 +8,11 @@ import 'client.dart';
 import 'mini_view.dart';
 import 'serve_file.dart';
 import 'strip_state.dart';
+import 'window_controls.dart';
 
 typedef FindEngine = Future<ServeInfo?> Function();
 typedef Connect = EngineLink Function(ServeInfo info);
+typedef Notify = Future<void> Function(String text);
 
 /// What the controller needs from a connection; `ServeClient` in the app, a fake in tests.
 abstract class EngineLink {
@@ -32,15 +34,17 @@ class ServeClientLink implements EngineLink {
 }
 
 class StripController extends ChangeNotifier {
-  StripController({FindEngine? find, Connect? connect, this.retry = const Duration(seconds: 3), MiniViewStore? views})
+  StripController({FindEngine? find, Connect? connect, this.retry = const Duration(seconds: 3), MiniViewStore? views, Notify? notify})
       : _find = find ?? readServeFile,
         _connect = connect ?? ServeClientLink.new,
+        _notify = notify ?? windowNotify,
         _views = views ?? FileMiniViewStore() {
     miniView = _views.load();
   }
 
   final FindEngine _find;
   final Connect _connect;
+  final Notify _notify;
   final MiniViewStore _views;
   final Duration retry;
 
@@ -61,6 +65,8 @@ class StripController extends ChangeNotifier {
           await for (final message in link.events()) {
             if (_stopped) break;
             engineRunning = true;
+            // 045: the headband found, off a while, or back: a notification, so it is seen
+            if (message['type'] == 'headband') unawaited(_notify('${message['text'] ?? ''}'));
             final before = state.checkin?.id;
             state = reduce(state, message);
             // a new check-in opens the small strip again, so a question is never missed (033)
@@ -191,6 +197,9 @@ class StripController extends ChangeNotifier {
   }
 
   Future<String?> snooze() => send({'type': 'snooze'});
+
+  /// The stop button (045): the engine ends the session, saves it and exits.
+  Future<String?> stop() => send({'type': 'stop'});
 
   /// The moon button (040): snooze check-ins, or, while snoozed, resume them.
   Future<String?> toggleSnooze() => send({'type': state.snoozed ? 'unsnooze' : 'snooze'});

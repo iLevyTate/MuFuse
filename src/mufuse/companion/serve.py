@@ -31,7 +31,7 @@ from mufuse import paths
 from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import State, StreamSupervisor
-from mufuse.acquisition.types import Chunk, StreamKind
+from mufuse.acquisition.types import Chunk, SourceError, StreamKind
 from mufuse.chat import llm_files
 from mufuse.chat.crisis import CRISIS_REPLY, is_crisis
 from mufuse.chat.llama import LlamaLocal, LlamaServer
@@ -92,6 +92,14 @@ MAX_BODY = 64 * 1024  # a command is a few hundred bytes
 MONITOR_LEASE_S = 30.0  # the window renews `monitor` within this, or the stream stops (015 dec. 9)
 RAW_EVERY_S = 0.25  # monitor_raw: four batches a second
 LIGHT_KEEP_S = 420.0  # light kept for Try it's slow breathing: a 5-minute run and some margin
+WAIT_RETRY_S = 2.0  # 045: with the headband off, look again this soon after a scan gives up
+OFF_NOTICE_S = 30.0  # 045: say the headband is off only after this long: short dropouts are usual
+WAITING_LINE = "looking for the headband · turn it on"
+HEADBAND_SAYS = {
+    "found": "Headband found · recording",
+    "off": "Headband off · paused, recording resumes when it is back",
+    "back": "Headband back · recording",
+}
 
 Message = dict[str, Any]
 
@@ -172,6 +180,8 @@ class Engine:
     models: Callable[[bool], Sequence[Model]] | None = None  # cloud on? -> models to try, in order
     vault: Vault | None = None  # seals the recording (015 decision 3); None writes plain
     forget_requested: bool = False  # the app asked for Delete everything; the caller acts on it
+    stop_requested: bool = False  # 045: the app's stop button; the caller ends the loop
+    wait: bool = True  # 045: with the headband off, wait for it (False: start() raises, playback)
 
     def __post_init__(self) -> None:
         self._lock = threading.RLock()  # steps run on the main thread, commands on server threads
@@ -212,11 +222,28 @@ class Engine:
         self._ppg: list[np.ndarray] = []
         self._raw_t: float | None = None
         self._last_raw = -np.inf
+        self.waiting = False  # 045: started with the headband off; no session until it is on
+        self._next_try = 0.0
+        self._off_since: float | None = None  # 045: when the link was lost, while it is
+        self._off_said = False
 
     # Start and stop ----------------------------------------------------------------------------
 
     def start(self) -> None:
-        self._sup.start()
+        """Connect and begin the session; with the headband off (and `wait`), say hello and wait
+        for it instead: `step()` looks again and begins once it is on (045)."""
+        try:
+            self._sup.start()
+        except SourceError:
+            if not self.wait:
+                raise
+            self.waiting = True
+            self._next_try = self.clock() + WAIT_RETRY_S
+            self.hub.publish(self.hello())
+            return
+        self._begin()
+
+    def _begin(self) -> None:
         source = self._sup.source
         assert source is not None
         if self.out is not None:
@@ -245,8 +272,36 @@ class Engine:
             "I'm here. Once there is a minute of good signal, I'll describe how it compares"
             " with your own baseline. Ask me anything about it."
         )
+        self._headband("found")
+
+    def _headband(self, state: str) -> None:
+        """045: the headband found, off a while, or back; the app shows it as a notification."""
+        self.hub.publish(
+            self._message("headband", state=state, text=HEADBAND_SAYS[state], t=self.clock())
+        )
+
+    def _wait_step(self) -> None:
+        if self.clock() >= self._next_try:
+            try:
+                self._sup.start()
+            except SourceError:
+                self._next_try = self.clock() + WAIT_RETRY_S
+            else:
+                with self._lock:
+                    self.waiting = False
+                    self._begin()
+                return
+        now = self.clock()
+        if now - self._last_status >= STATUS_EVERY_S:
+            self._last_status = now
+            self.hub.publish(self.status())
 
     def stop(self) -> None:
+        if self.waiting:  # never began: no session to end
+            self.hub.publish(self._message("session", state="ended", recording=None))
+            self.hub.close()
+            self._close_local()
+            return
         with self._lock:
             now = self.clock()
             if self._open is not None:
@@ -383,9 +438,13 @@ class Engine:
     # One step ----------------------------------------------------------------------------------
 
     def step(self) -> None:
+        if self.waiting:
+            self._wait_step()
+            return
         chunks = self._sup.poll()
         with self._lock:
             now = self.clock()
+            self._notice_link(now)
             if self.writer is not None:
                 self.writer.write(chunks)
             if now < self._monitor_until:
@@ -408,6 +467,37 @@ class Engine:
             if now - self._last_status >= STATUS_EVERY_S:
                 self._last_status = now
                 self.hub.publish(self.status())
+
+    def _notice_link(self, now: float) -> None:
+        """045: "off" once the link has been gone OFF_NOTICE_S, "back" when it returns after."""
+        if self._sup.state is State.RECONNECTING:
+            if self._off_since is None:
+                self._off_since = now
+            elif not self._off_said and now - self._off_since >= OFF_NOTICE_S:
+                self._off_said = True
+                self._headband("off")
+        elif self._off_since is not None:
+            if self._off_said:
+                self._headband("back")
+            self._off_since, self._off_said = None, False
+
+    def _waiting_status(self) -> Message:
+        """045: the status while the engine waits for the headband: same fields, nothing read."""
+        return self._message(
+            "status",
+            t=self.clock(),
+            elapsed=0.0,
+            link="waiting",
+            sensors={},
+            coverage=None,
+            moving=False,
+            focus=self._focus,
+            snoozed=False,
+            snoozed_until=None,
+            battery=None,
+            line=WAITING_LINE,
+            open_checkin=None,
+        )
 
     def _monitor_raw(self, chunks: Sequence[Chunk], now: float) -> None:
         """Every sensor's signal at half rate, and the pulse, four times a second (015 dec. 9)."""
@@ -631,6 +721,8 @@ class Engine:
         return min(FOREHEAD, key=lambda s: rank[states[s]])  # the worst one first
 
     def status(self) -> Message:
+        if self.waiting:
+            return self._waiting_status()
         with self._lock:
             now = self.clock()
             # 041: while the headband reconnects nothing is read; the last answer is not shown
@@ -726,6 +818,12 @@ class Engine:
     def command(self, body: Mapping[str, Any]) -> Message:
         """One command from the app. The reply says `ok` or names what was wrong."""
         kind = body.get("type")
+        if kind == "stop":  # 045: the app's stop button; the serve loop ends and cleans up
+            self.stop_requested = True
+            self.hub.publish(self._message("stopping", t=self.clock()))
+            return self._message("ok", t=self.clock())
+        if self.waiting and kind != "forget":
+            return self._message("error", error="the headband is not on yet")
         if kind == "ask":  # outside the lock: a slow model never holds up the headband loop
             return self._ask_cmd(body)
         if kind == "a2ui_action":  # a card's button (034); "ask" runs the chat, also unlocked

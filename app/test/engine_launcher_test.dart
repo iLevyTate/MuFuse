@@ -75,6 +75,24 @@ void main() {
     expect(started, hasLength(2));
   });
 
+  test('Start in the strip (045) starts it again, even just after a start', () async {
+    bundle();
+    final l = launcher();
+    expect(await l.ensure(), LaunchOutcome.started);
+    clock = clock.add(const Duration(seconds: 5));
+    expect(await l.ensure(force: true), LaunchOutcome.started);
+    expect(started, hasLength(2));
+    alive.add(42);
+    serving(42);
+    expect(await l.ensure(force: true), LaunchOutcome.running); // never a second engine
+  });
+
+  test('Start is offered only where an engine is bundled', () {
+    expect(launcher().canStart, isFalse);
+    bundle();
+    expect(launcher().canStart, isTrue);
+  });
+
   test('a start that fails says so and is not tried again', () async {
     bundle();
     final l = launcher(fails: true);

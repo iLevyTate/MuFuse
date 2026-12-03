@@ -630,6 +630,7 @@ def serve(
         np.random.default_rng(),
         out=(out or recordings_home()) if record else None,
         vault=default_vault() if record else None,  # app sessions are sealed (015 decision 3)
+        wait=source is not SourceKind.play,  # 045: wait for a headband that is off
     )
     if source == SourceKind.sim and os.environ.get("MUFUSE_DEMO_CHAT") == "1":
         # the demo film's stand-in chat model (032): never with a headband
@@ -651,11 +652,15 @@ def serve(
         highlight=False,
     )
     console.print("Start the desk strip now. Ctrl+C stops.", markup=False, highlight=False)
+    if engine.waiting:
+        console.print("No headband yet: turn it on and it starts.", markup=False, highlight=False)
     keys: Hotkey | None = None
     if combo is not None:
         text = combo.text
 
         def pressed() -> None:
+            if engine.waiting:  # 045: no session to mark yet
+                return
             t = engine.mark(source="keyboard")
             console.print(f"Marked at {_mmss(t - engine.started)} ({text})", markup=False)
 
@@ -761,7 +766,7 @@ def _serve_loop(
     started, last, looked = clock(), -math.inf, clock()
     with _stop_on_ctrl_c() as stop:
         while not stop.is_set() and (duration is None or clock() - started < duration):
-            if engine.forget_requested:
+            if engine.forget_requested or engine.stop_requested:
                 break
             if clock() - looked >= WANTED_EVERY_S:
                 looked = clock()
