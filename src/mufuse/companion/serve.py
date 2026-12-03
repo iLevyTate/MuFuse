@@ -865,6 +865,10 @@ class Engine:
             return self._message("error", error="nothing asked")
         with self._lock:
             moved = list(self._observer.active)
+            # the card shows the numbers the answer was written from: the summary's "now" (the
+            # median of the last 10 s) when asked, not a later second the model finished in (043)
+            recent = list(self._recent)[-10:]
+            asked = (_medians(recent) if recent else None, self._usual)
         reply = self._chat.ask(text, self.summary(), notes=find(text, moved=moved))
         message = self._message(
             "chat",
@@ -877,19 +881,22 @@ class Engine:
         )
         self.hub.publish(message)
         if reply.source not in ("crisis", "late"):
-            self._card()
+            self._card(*asked)
         return {**message, "type": "ok", "reply": reply.text}
 
-    def _card(self) -> None:
+    def _card(
+        self,
+        values: Mapping[str, float | None] | None,
+        usual: Mapping[str, tuple[float, float]] | None,
+    ) -> None:
         """A card of what the answer looked at (034): the numbers, by code, as A2UI messages."""
+        if values is None:
+            return
         with self._lock:
-            frame, usual = self._frame, self._usual
-            if frame is None:
-                return
             self._cards += 1
             surface = f"card-{self._cards}"
             self._open_cards.add(surface)
-        for m in a2ui.reading_card(surface, frame.values, usual):
+        for m in a2ui.reading_card(surface, values, usual):
             self.hub.publish(self._message("a2ui", message=m))
 
     def _a2ui_cmd(self, body: Mapping[str, Any]) -> Message:

@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
+from collections.abc import Sequence
 from pathlib import Path
 
+from mufuse.chat.models import Turn
+from mufuse.companion import a2ui
+from mufuse.companion.serve import Engine, _medians  # pyright: ignore[reportPrivateUsage]
 from tests.integration.test_chat_serve import Slow, _engine
 from tests.integration.test_companion_serve import _run
 
@@ -34,6 +39,36 @@ def test_an_answer_brings_a_card_of_what_was_looked_at(tmp_path: Path) -> None:
     surface = card["createSurface"]
     ids = {c["id"] for c in surface["components"]}
     assert {"root", "value-alpha_above", "keep", "hide", "ask-trust"} <= ids
+    engine.stop()
+
+
+class _MovesOn(Slow):
+    """A model that takes a while: the signal moves on before its answer comes back."""
+
+    engine: Engine
+
+    def reply(self, system: str, turns: Sequence[Turn]) -> str:
+        frame = self.engine._frame  # pyright: ignore[reportPrivateUsage]
+        assert frame is not None
+        moved = {**frame.values, "alpha_above": 9.9, "theta_share": 0.9}
+        self.engine._frame = dataclasses.replace(frame, values=moved)  # pyright: ignore[reportPrivateUsage]
+        return super().reply(system, turns)
+
+
+def test_the_card_shows_the_numbers_the_answer_was_written_from(tmp_path: Path) -> None:
+    # Seen in the 043 reel: the words said one thing and the card under them another. The card
+    # now shows the summary's "now" (the median of the last 10 s) as it was when asked, not the
+    # single second after the model finished.
+    model = _MovesOn()
+    engine, clock, caught, _ = _engine(tmp_path, model)
+    model.engine = engine
+    _run(engine, clock, 20.0)
+    recent = list(engine._recent)[-10:]  # pyright: ignore[reportPrivateUsage]
+    asked = _medians(recent)
+    usual = engine._usual  # pyright: ignore[reportPrivateUsage]
+    engine.command({"type": "ask", "text": "what are you seeing?"})
+    assert _cards(caught) == a2ui.reading_card("card-1", asked, usual)
+    assert asked != engine._frame.values  # pyright: ignore[reportPrivateUsage, reportOptionalMemberAccess]
     engine.stop()
 
 

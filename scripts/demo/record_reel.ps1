@@ -1,10 +1,11 @@
 # Record the highlights reel (043): the stage, the strip and the monitor window on screen, run by
 # the engine on the simulator in a seeded MUFUSE_HOME. Like record.ps1, but through what came after
-# it: the signal bars and the blue-white-orange map, the chat's starter question and its card,
+# it: the signal bars and the blue-white-orange map, blood oxygen held a moment, the chat's starter
+# question answered by the local model (the engine started without MUFUSE_DEMO_CHAT) and its card,
 # snooze with its end time, and the pill with the activity line. Text buttons are found by OCR;
 # the strip's icon buttons by their measured screen positions. Takes the mouse and keyboard for
 # about two minutes; writes real.mp4 and scenes.txt to -Out.
-param([string]$Out = "$env:TEMP\mufuse-reel-rec", [int]$Seconds = 140)
+param([string]$Out = "$env:TEMP\mufuse-reel-rec", [int]$Seconds = 200)
 . "$PSScriptRoot\place.ps1"
 . "$PSScriptRoot\find_text.ps1"
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -69,7 +70,9 @@ Scene "ears"
 Click-At $m 1565 224; Start-Sleep 4
 Click-At $m 1474 224; Start-Sleep -Milliseconds 600   # back to Forehead
 Scene "signals"
-Click-At $m 842 81; Start-Sleep 6
+Click-At $m 842 81; Start-Sleep 5
+Scene "oxygen"   # held still: the reel's close-up on the blood oxygen card
+Start-Sleep 5
 Scene "alldata"
 Click-At $m 910 81; Start-Sleep 2
 Move-To $m 840 520; Wheel 8; Start-Sleep 1; Wheel -8; Start-Sleep 1
@@ -85,7 +88,14 @@ Click-Word 'chat' 509 16 1542 60 1296 40; Start-Sleep -Milliseconds 1500
 Scene "strip-ask"
 Type-Slowly "What has changed since I started?" 55   # the box is ready to type in (032)
 Start-Sleep -Milliseconds 500
-[System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 3
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+# the local model's answer comes whole, after the filter, with its card ("What I looked at"); the
+# first question also starts llama-server, so wait for the card, up to a minute (the reel cuts it)
+for ($i = 0; $i -lt 60; $i++) {
+  if (Find-Text 'looked' 509 100 1542 800) { break }
+  Start-Sleep -Milliseconds 500
+}
+Start-Sleep -Milliseconds 400
 Scene "strip-card"
 Move-To $screen 1300 700 30; Start-Sleep 6
 Click-Word 'chat' 509 16 1542 60 1296 40; Start-Sleep -Milliseconds 1200   # close the chat
@@ -107,7 +117,16 @@ Type-Slowly "Reading the report, finally focused." 55
 Start-Sleep -Milliseconds 500
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 3
 Scene "fit"
-Click-At $m 794 32; Start-Sleep 5
+Click-At $m 794 32; Start-Sleep 3
+# the head and the band from each side: the view switch under the picture (screen pixels on the
+# stage); the reel's shot opens on Above and holds Right about a second
+Scene "views"
+Start-Sleep -Milliseconds 800
+foreach ($x in 696, 784, 868, 960) {   # Front, Left, Back, Right
+  Click-At $screen $x 918; Start-Sleep -Milliseconds 1000
+}
+Start-Sleep -Milliseconds 400
+Click-At $screen 600 918; Start-Sleep 1   # back to Above
 Scene "check"
 Click-At $m 859 81; Start-Sleep 3
 Scene "day"
