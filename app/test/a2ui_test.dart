@@ -69,7 +69,7 @@ void main() {
     expect(s.cards, isEmpty);
   });
 
-  testWidgets('drawn in the chat: values, bars, words, buttons; a button sends its action', (tester) async {
+  testWidgets('drawn in the chat: values, lines, words, buttons; a button sends its action', (tester) async {
     tester.view.physicalSize = const Size(1040, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -111,8 +111,17 @@ void main() {
     await tester.pump();
     expect(find.text('Alpha above the slope 2.0x'), findsOneWidget); // 039: the compared alpha
     expect(tester.widget<Text>(find.byKey(const Key('a2ui-word-alpha_above'))).data, 'above your usual');
-    expect(find.byKey(const Key('a2ui-bar-alpha_above')), findsOneWidget);
-    expect(find.text('What I looked at · against your usual range'), findsOneWidget);
+    // 044: each measure is a line of its last minutes, not a bar with a dot (it read as a slider)
+    final line = tester.widget<CustomPaint>(
+      find.descendant(of: find.byKey(const Key('a2ui-line-alpha_above')), matching: find.byType(CustomPaint)),
+    );
+    final painter = line.painter! as TrendPainter;
+    expect(painter.points.length, 30);
+    expect(painter.points.last, 0.3);
+    expect(painter.points, contains(null)); // a gap breaks the line
+    expect((painter.low, painter.high), (0.12, 0.24));
+    expect(painter.tone, alphaColour);
+    expect(find.text('What I looked at · last 5 min · against your usual range'), findsOneWidget);
     await tester.tap(find.text('Keep as a note'));
     await tester.pump();
     final sent = link.sent.last;

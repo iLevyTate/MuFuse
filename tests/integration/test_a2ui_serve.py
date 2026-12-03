@@ -67,8 +67,29 @@ def test_the_card_shows_the_numbers_the_answer_was_written_from(tmp_path: Path) 
     asked = _medians(recent)
     usual = engine._usual  # pyright: ignore[reportPrivateUsage]
     engine.command({"type": "ask", "text": "what are you seeing?"})
-    assert _cards(caught) == a2ui.reading_card("card-1", asked, usual)
+    [card] = _cards(caught)
+    comps = {c["id"]: c for c in card["createSurface"]["components"]}
+    assert comps["value-alpha_above"] == next(
+        c
+        for c in a2ui.reading_card("card-1", asked, usual)[0]["createSurface"]["components"]
+        if c["id"] == "value-alpha_above"
+    )
     assert asked != engine._frame.values  # pyright: ignore[reportPrivateUsage, reportOptionalMemberAccess]
+    engine.stop()
+
+
+def test_the_card_draws_the_last_minutes_as_a_line_ending_on_the_answer(tmp_path: Path) -> None:
+    # 044: a line of each measure's last minutes (one point every 10 s) instead of a slider bar
+    engine, clock, caught, _ = _engine(tmp_path, Slow())
+    _run(engine, clock, 90.0)
+    asked = _medians(list(engine._recent)[-10:])  # pyright: ignore[reportPrivateUsage]
+    engine.command({"type": "ask", "text": "what are you seeing?"})
+    [card] = _cards(caught)
+    comps = {c["id"]: c for c in card["createSurface"]["components"]}
+    line = comps["line-alpha_above"]
+    assert line["component"] == "Trend"
+    assert len(line["points"]) >= 8
+    assert line["points"][-1] == round(asked["alpha_above"] or 0.0, 4)
     engine.stop()
 
 
