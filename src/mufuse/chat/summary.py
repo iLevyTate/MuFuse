@@ -6,8 +6,10 @@ recordings. The template answer is what is sent when no model answers or the fil
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+
+from mufuse.companion.describe import word
 
 QUESTION_BACK = "What was going on for you just then?"
 PARK = "We can park this for later; it will keep."
@@ -21,6 +23,11 @@ class Summary:
     observations: Sequence[tuple[str, float]] = field(default_factory=tuple[tuple[str, float]])
     last_answer: str | None = None  # the newest check-in answer, if any
     ears_good: int = 0  # 0-2 ear sensors reading clean (018: counted as measures of their own)
+    # 038: what the wearer is looking at, so the chat can answer about it
+    minutes_in: float | None = None  # how long this session has run
+    measures: Sequence[str] = field(default_factory=tuple[str])  # `measures(...)` lines
+    marks: Sequence[float] = field(default_factory=tuple[float])  # minutes ago, newest first
+    notes: Sequence[str] = field(default_factory=tuple[str])  # the wearer's notes this session
 
     def as_text(self) -> str:
         """The summary as plain lines, for a model."""
@@ -37,7 +44,85 @@ class Summary:
             f"Ear sensors: {self.ears_good} of 2 reading clean; their numbers are their own"
             " measures, counted only while they read clean."
         )
+        if self.minutes_in is not None:
+            lines.append(f"Session so far: {_minutes(self.minutes_in)}")
+        if self.measures:
+            lines.append("Measures (the wearer's own signal, made by code):")
+            lines.extend(f"- {m}" for m in self.measures)
+        if self.marks:
+            ago = " and ".join(str(round(m)) for m in self.marks)
+            lines.append(f"Marks the wearer set: {ago} minutes ago")
+        if self.notes:
+            said = "; ".join(f'"{n}"' for n in self.notes)
+            lines.append(f"Notes the wearer wrote this session: {said}")
         return "\n".join(lines)
+
+
+# The measures the chat may talk about, as the wearer sees them: series, name, number, unit.
+# Not RMSSD: from the forehead light it reads about 2.3 to 2.4 times the ECG value
+# (docs/research/2026-12-02-analysis-audit.md, scripts/datasets/pulse_check.py), so it is not a
+# number to talk about. 039: alpha above the background slope is the compared alpha measure;
+# the shares are of the 2-40 Hz forehead signal, and say so.
+SERIES: tuple[tuple[str, str, Callable[[float], str], str], ...] = (
+    (
+        "alpha_above",
+        "alpha above the background slope",
+        lambda v: f"{10**v:.1f}",
+        " times the background",
+    ),
+    (
+        "alpha_share",
+        "alpha share of the 2-40 Hz forehead signal",
+        lambda v: f"{v * 100:.0f}",
+        "%",
+    ),
+    (
+        "theta_share",
+        "theta share of the 2-40 Hz forehead signal",
+        lambda v: f"{v * 100:.0f}",
+        "%",
+    ),
+    ("beta_share", "beta share of the 2-40 Hz forehead signal", lambda v: f"{v * 100:.0f}", "%"),
+    ("alpha_hz", "alpha peak", lambda v: f"{v:.1f}", " Hz"),
+    ("exponent", "1/f slope (aperiodic exponent)", lambda v: f"{v:.2f}", ""),
+    ("blinks_per_min", "blink rate", lambda v: f"{v:.0f}", " per minute"),
+    ("hr_bpm", "heart rate", lambda v: f"{v:.0f}", " bpm"),
+    ("ears_alpha_share", "alpha share behind the ears", lambda v: f"{v * 100:.0f}", "%"),
+)
+
+
+def measures(
+    *,
+    now: Mapping[str, float | None],
+    before: Mapping[str, float | None],
+    start: Mapping[str, float | None] | None = None,
+    z: Mapping[str, float | None],
+    usual: Mapping[str, tuple[float, float]] | None,
+) -> tuple[str, ...]:
+    """One line per measure with a value: now, about 5 minutes ago, in the session's first
+    minutes, against the last half hour and against the usual range. Numbers only from the
+    engine; words only for the signal."""
+    out: list[str] = []
+    for series, name, number, unit in SERIES:
+        value = now.get(series)
+        if value is None:
+            continue
+        parts = [f"{number(value)}{unit} now"]
+        if (then := before.get(series)) is not None:
+            parts.append(f"{number(then)}{unit} about 5 minutes ago")
+        if (first := (start or {}).get(series)) is not None:
+            parts.append(f"{number(first)}{unit} in the session's first minutes")
+        w = word(z.get(series))
+        if w == "usual":
+            parts.append("about the same as the last half hour")
+        elif w is not None:
+            parts.append(f"{w} than the last half hour")
+        if (rng := (usual or {}).get(series)) is not None:
+            lo, hi = rng
+            where = "below" if value < lo else "above" if value > hi else "within"
+            parts.append(f"{where} the wearer's usual range ({number(lo)}-{number(hi)}{unit})")
+        out.append(f"{name}: " + ", ".join(parts))
+    return tuple(out)
 
 
 def _minutes(m: float) -> str:

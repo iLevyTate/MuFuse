@@ -1,5 +1,5 @@
-// The ears on screen (018 part b): an ear sensor is drawn solid and says "reading" in the seconds
-// the engine counts it, and dashed with "not clean yet" while it touches but is not counted; Live
+// The ears on screen (018 part b): an ear sensor shows four bars and says "reading" in the seconds
+// the engine counts it, and two bars with "not clean yet" while it touches but is not counted (036); Live
 // shows the ears' rhythms beside the forehead's on a switch; Fit's checklist says whether each ear
 // is reading; Try it's eyes closed vs open shows the ears' alpha when they read clean.
 
@@ -34,18 +34,18 @@ Future<void> pick(WidgetTester tester, Key switchKey, String label) async {
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets('Live: a counted ear is solid and reading; touching but not counted, dashed and not clean yet', (tester) async {
+  testWidgets('Live: a counted ear has four bars and reads; touching but not counted, two bars and not clean yet', (tester) async {
     final rig = Rig(replayedState()); // TP9 touching and counted, TP10 settling
     await rig.pump(tester);
     var m = marks(tester);
-    expect((m['TP9']!.dashed, m['TP9']!.word, m['TP9']!.colour), (false, 'reading', scopeGreen));
-    expect((m['TP10']!.dashed, m['TP10']!.word), (true, 'settling'));
-    expect((m['AF7']!.dashed, m['AF7']!.word), (false, 'reading'));
+    expect((m['TP9']!.bars, m['TP9']!.word, m['TP9']!.colour), (4, 'reading', scopeGreen));
+    expect((m['TP10']!.bars, m['TP10']!.word), (3, 'settling'));
+    expect((m['AF7']!.bars, m['AF7']!.word), (4, 'reading'));
     expect(word(tester, 'TP9'), 'reading');
     // the next second TP9 still touches, but the engine does not count it (a clenched jaw, say)
     await rig.second(tester, now + 1);
     m = marks(tester);
-    expect((m['TP9']!.dashed, m['TP9']!.word, m['TP9']!.colour), (true, 'not clean yet', fairAmber));
+    expect((m['TP9']!.bars, m['TP9']!.word, m['TP9']!.colour), (2, 'not clean yet', fairAmber));
     expect(word(tester, 'TP9'), 'not clean yet');
     expect(find.text('raw only'), findsNothing);
     expect((tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter).note, headNote);
@@ -63,7 +63,7 @@ void main() {
     expect(find.byKey(const Key('band-delta')), findsNothing); // the ears send theta, alpha and beta only
     expect(tester.widget<Text>(find.byKey(const Key('ears-band-alpha'))).data, 'above usual');
     expect(find.byKey(const Key('usual-band')), findsNWidgets(3));
-    expect(tester.widget<Text>(find.byKey(const Key('ears-caption'))).data, contains('9 of the last 10 seconds'));
+    expect(tester.widget<Text>(find.byKey(const Key('ears-caption'))).data, startsWith('Behind the ears · from 90% of the last 30 s'));
     // ten seconds without a clean ear: one faint line, nothing made up
     for (var k = 1; k <= 10; k++) {
       await rig.second(tester, now + k);
@@ -92,8 +92,8 @@ void main() {
     final rig = Rig(replayedState(contact: allGood));
     await rig.pump(tester, tab: MonitorTab.fit);
     final m = marks(tester);
-    expect((m['TP9']!.dashed, m['TP9']!.word), (false, 'reading · behind the ear'));
-    expect((m['TP10']!.dashed, m['TP10']!.word), (false, 'reading · behind the ear'));
+    expect((m['TP9']!.bars, m['TP9']!.word), (4, 'reading · behind the ear'));
+    expect((m['TP10']!.bars, m['TP10']!.word), (4, 'reading · behind the ear'));
     for (final ear in ['TP9', 'TP10']) {
       expect(find.descendant(of: find.byKey(Key('fit-$ear')), matching: find.textContaining('reading clean', findRichText: true)), findsOneWidget);
       expect(find.byKey(Key('clean-$ear')), findsOneWidget);

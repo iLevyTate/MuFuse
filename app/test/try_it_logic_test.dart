@@ -87,7 +87,7 @@ void main() {
 
   test("the ears' run takes the ears' alpha, only in the seconds they read clean (018)", () {
     // the ears read clean in rounds 1 and 2; round 3 they were not counted
-    Second ear(double t) => Second(t: t, shares: const {'alpha': .25}, ears: t <= 80 ? {'alpha': (t - 1) ~/ 20 % 2 == 0 ? .35 : .5} : null);
+    Second ear(double t) => Second(t: t, shares: const {'alpha': .25}, earsNow: t <= 80 ? {'alpha': (t - 1) ~/ 20 % 2 == 0 ? .35 : .5} : null);
     final seconds = [for (var t = 1.0; t <= 120; t++) ear(t)];
     final ears = eyesRun(0, ears: true)..take(seconds);
     final forehead = eyesRun(0)..take(seconds);

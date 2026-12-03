@@ -33,12 +33,18 @@ void main() {
 
   test('each forehead sensor gets its share and its word against the usual', () {
     final state = replayedState();
-    final map = activityOf(state, 'alpha');
+    final map = activityOf(state, 'theta');
     expect(map.keys, ['AF7', 'AF8', 'TP9', 'TP10']);
     for (final s in ['AF7', 'AF8']) {
       expect(map[s]!.share, isNotNull);
       expect(map[s]!.share!, inInclusiveRange(0.0, 1.0));
       expect(['above', 'within', 'below'], contains(map[s]!.word));
+    }
+    // 039: the forehead's alpha is compared as alpha above the slope, so its share has no usual
+    final alpha = activityOf(state, 'alpha');
+    for (final s in ['AF7', 'AF8']) {
+      expect(alpha[s]!.share, isNotNull);
+      expect(alpha[s]!.word, isNull);
     }
   });
 
@@ -72,6 +78,30 @@ void main() {
     expect(mapColour(0), mapUsual);
     expect(mapColour(-9), mapLower);
     expect(mapColour(9), mapHigher);
+  });
+
+  test('the scale runs cobalt, near-white, orange (036): no pink, and no reading is not "usual"', () {
+    expect(mapLower, signalCobalt);
+    final usual = HSLColor.fromColor(mapUsual);
+    expect(usual.lightness, greaterThan(.9)); // near-white
+    final higher = HSLColor.fromColor(mapHigher);
+    expect(higher.hue, inInclusiveRange(15.0, 40.0)); // orange, not pink or magenta (about 300-345)
+    expect(HSLColor.fromColor(mapLower).hue, inInclusiveRange(200.0, 240.0)); // blue
+    for (final score in [-2.5, -1.0, 0.0, 1.0, 2.5]) {
+      final hue = HSLColor.fromColor(mapColour(score)).hue;
+      expect(hue < 290 || hue > 350, isTrue, reason: 'no pink at $score');
+    }
+    // an area without a clean reading is drawn grey, never in the colour of "your usual"
+    expect(mapNoReading, isNot(mapUsual));
+    expect(HSLColor.fromColor(mapNoReading).lightness, lessThan(.5));
+  });
+
+  testWidgets('the legend runs the same three colours', (tester) async {
+    await _live(tester, replayedState());
+    await tester.tap(find.descendant(of: find.byKey(const Key('map-switch')), matching: find.text('Map')));
+    await tester.pump();
+    final bar = tester.widget<DecoratedBox>(find.descendant(of: find.byKey(const Key('map-legend')), matching: find.byType(DecoratedBox)));
+    expect(((bar.decoration as BoxDecoration).gradient! as LinearGradient).colors, [mapLower, mapUsual, mapHigher]);
   });
 
   test('a sensor reads in plain words, and its place against the usual is a score', () {

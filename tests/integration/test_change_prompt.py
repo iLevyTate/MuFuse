@@ -15,9 +15,10 @@ from tests.integration.test_observe_serve import _feed
 
 
 def test_the_prompt_says_what_moved_and_asks() -> None:
-    e = ObservationEvent("start", "alpha_share", "higher", 100.0, 100.0)
+    e = ObservationEvent("start", "alpha_above", "higher", 100.0, 100.0)
     assert e.prompt == (
-        "Alpha has been higher than your last half hour for the last 15 seconds. What's going on?"
+        "Alpha above the background slope has been higher than your last half hour for the last"
+        " 15 seconds. What's going on?"
     )
     assert "usual" not in e.prompt
 

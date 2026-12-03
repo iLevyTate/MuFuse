@@ -141,6 +141,29 @@ void dashedCircle(Canvas canvas, Offset c, double r, Paint p, {double dash = 2.5
   }
 }
 
+/// The size of four signal bars `height` tall (036).
+Size signalBarsSize(double height) => Size(height * 1.3, height);
+
+/// A phone's signal bars (036): four bars rising left to right in a box `signalBarsSize(height)`
+/// whose top-left is `at`; the first `bars` filled in `colour`, the rest outlined (in `colour`
+/// when none is filled: red for not touching, faint for nothing yet). They grade the signal only.
+void drawSignalBars(Canvas canvas, Offset at, int bars, Color colour, {double height = 12}) {
+  final size = signalBarsSize(height);
+  final gap = size.width * .1;
+  final w = (size.width - 3 * gap) / 4;
+  for (var i = 0; i < 4; i++) {
+    final h = height * (.4 + .2 * i);
+    final r = Rect.fromLTWH(at.dx + i * (w + gap), at.dy + height - h, w, h);
+    final rr = RRect.fromRectAndRadius(r, Radius.circular(w * .3));
+    final (filled, c) = signalBarLook(i, bars, colour);
+    canvas.drawRRect(filled ? rr : rr.deflate(.5), filled ? fill(c) : stroke(c, 1, round: false));
+  }
+}
+
+/// Bar `i` of four when `bars` are lit: filled in the status colour, or an empty outline that is
+/// always a faint grey (041: red outlines at 0 bars read as four full red bars).
+(bool, Color) signalBarLook(int i, int bars, Color colour) => i < bars ? (true, colour) : (false, paper(.28));
+
 /// A dashed straight line.
 void dashedLine(Canvas canvas, Offset a, Offset b, Paint p, {double dash = 2, double gap = 3}) {
   final d = b - a;

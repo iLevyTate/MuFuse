@@ -36,30 +36,31 @@ Future<Pressed> pumpMonitor(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final pressed = Pressed();
-  await tester.pumpWidget(MaterialApp(
-    theme: stripTheme(),
-    home: MonitorView(
-      state: state,
-      engineRunning: engineRunning,
-      tab: tab,
-      live: live,
-      lookback: lookback,
-      onMark: (label) async {
-        pressed.marks.add(label);
-        return null;
-      },
-      onOpenLookback: () => pressed.lookback++,
-      onPrevious: () => pressed.previous++,
-      onNext: () => pressed.next++,
-      hasPrevious: hasPrevious,
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: stripTheme(),
+      home: MonitorView(
+        state: state,
+        engineRunning: engineRunning,
+        tab: tab,
+        live: live,
+        lookback: lookback,
+        onMark: (label) async {
+          pressed.marks.add(label);
+          return null;
+        },
+        onOpenLookback: () => pressed.lookback++,
+        onPrevious: () => pressed.previous++,
+        onNext: () => pressed.next++,
+        hasPrevious: hasPrevious,
+      ),
     ),
-  ));
+  );
   await tester.pump();
   return pressed;
 }
 
-RenderMarksPainter head(WidgetTester tester) =>
-    tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter;
+RenderMarksPainter head(WidgetTester tester) => tester.widget<CustomPaint>(find.byKey(const Key('head'))).painter! as RenderMarksPainter;
 
 MonitorState withShown(MonitorState s, Map<String, dynamic> lookback) => s.copyWith(shown: () => Lookback.of(lookback));
 
@@ -95,21 +96,23 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'settling'); // TP10 is settling
     expect(find.text('mostly eye movement here'), findsOneWidget);
     expect(find.text('mostly muscle here'), findsOneWidget);
+    // 039: the card says what the shares are of
+    expect(tester.widget<Text>(find.byKey(const Key('shares-of'))).data, startsWith('share of 2–40 Hz · '));
     expect(find.textContaining('2–4 Hz', findRichText: true), findsOneWidget);
     expect(find.textContaining('30–40 Hz', findRichText: true), findsOneWidget);
-    expect(find.byKey(const Key('usual-band')), findsNWidgets(3)); // theta, alpha, beta only
-    expect(tester.widget<Text>(find.byKey(const Key('band-alpha'))).data, 'above usual');
+    expect(find.byKey(const Key('usual-band')), findsNWidgets(2)); // theta and beta: 039 compares alpha above the slope, not its share
+    expect(tester.widget<Text>(find.byKey(const Key('band-alpha'))).data, 'over background: above usual'); // 039
     expect(find.text('Forehead reading'), findsOneWidget);
     expect(find.text('Recording · private'), findsOneWidget);
   });
 
-  testWidgets('an ear wears a dashed ring while it does not read clean; the forehead sensors never do', (tester) async {
+  testWidgets('an ear shows fewer than four bars while it does not read clean; the forehead follows its contact', (tester) async {
     await pumpMonitor(tester, replayedState());
     final marks = {for (final m in head(tester).sensors) m.name: m};
-    expect(marks['TP9']!.dashed, isFalse); // counted this second (018)
-    expect(marks['TP10']!.dashed, isTrue);
-    expect(marks['AF7']!.dashed, isFalse);
-    expect(marks['AF8']!.dashed, isFalse);
+    expect(marks['TP9']!.bars, 4); // counted this second (018)
+    expect(marks['TP10']!.bars, 3); // settling
+    expect(marks['AF7']!.bars, 4);
+    expect(marks['AF8']!.bars, 4);
     expect(marks['AF7']!.colour, scopeGreen); // colours grade the signal
     expect(marks['TP10']!.colour, fairAmber);
   });
@@ -117,7 +120,7 @@ void main() {
   testWidgets('the headline describes the signal against the usual range, never the person', (tester) async {
     await pumpMonitor(tester, replayedState());
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
-    expect(headline, startsWith('Alpha share is above your usual range'));
+    expect(headline, startsWith('Alpha over the background is above your usual range'));
     for (final word in ['calm', 'focused', 'stressed', 'anxious', 'score']) {
       expect(headline.toLowerCase(), isNot(contains(word)));
     }
@@ -125,7 +128,7 @@ void main() {
 
   testWidgets('while the usual range is learnt, the window says so and compares nothing', (tester) async {
     await pumpMonitor(tester, replayedState(usual: false, sessions: 2));
-    expect(find.text('Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
+    expect(find.text('share of 2–40 Hz · Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
     expect(find.byKey(const Key('usual-band')), findsNothing);
     expect(find.text('above usual'), findsNothing);
     expect(find.text('learning your usual'), findsNWidgets(3));
@@ -158,7 +161,7 @@ void main() {
     expect(find.byKey(const Key('oxygen-trace')), findsOneWidget);
     expect(find.text(BloodOxygenCard.caveat), findsOneWidget); // how far to trust it, beside it
     expect(find.text('Experimental'), findsWidgets);
-    expect(find.text("WHAT YOU'RE SEEING · ALPHA SHARE"), findsOneWidget);
+    expect(find.text("WHAT YOU'RE SEEING · ALPHA"), findsOneWidget);
     expect(find.textContaining('Alpha is the part of the forehead signal', findRichText: true), findsOneWidget); // the alpha note
     expect(find.text('Read more in Learn ›'), findsOneWidget);
     expect(find.text('Well established'), findsWidgets);
@@ -181,7 +184,12 @@ void main() {
 
   testWidgets("'What you're seeing' follows the measure that moved last", (tester) async {
     final s = replayedState();
-    final moved = s.copyWith(observations: [...s.observations, ObservationSeen('hr_bpm', s.now - 20, direction: 'higher')]);
+    final moved = s.copyWith(
+      observations: [
+        ...s.observations,
+        ObservationSeen('hr_bpm', s.now - 20, direction: 'higher'),
+      ],
+    );
     await pumpMonitor(tester, moved, live: LiveView.signals);
     expect(find.text("WHAT YOU'RE SEEING · HEART RATE"), findsOneWidget);
   });
@@ -198,32 +206,15 @@ void main() {
     expect(find.text('Lift hair behind your right ear'), findsOneWidget);
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, 'Almost there. AF8 is touching but not reading cleanly yet.');
-    expect(head(tester).sensors.where((m) => m.dashed).map((m) => m.name), ['TP10']); // TP9 reads clean
+    expect({for (final m in head(tester).sensors) m.name: m.bars}, {'AF7': 4, 'AF8': 2, 'TP9': 4, 'TP10': 3}); // TP9 reads clean
     expect(find.byKey(const Key('fit-start')), findsNothing); // not yet 10 good seconds in a row
     final anyway = tester.widget<TextButton>(find.descendant(of: find.byKey(const Key('start-anyway')), matching: find.byType(TextButton)));
-    expect(anyway.onPressed, isNull); // and not yet 2 minutes on Fit (ux pass Fi3)
-    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'available in 2:00');
+    expect(anyway.onPressed, isNotNull); // at any time: what is missing is marked, never waited for
   });
 
-  testWidgets('Fit: "Start anyway" counts down, then after 2 minutes goes to Live', (tester) async {
+  testWidgets('Fit: "Go to Live anyway" goes to Live at once, without waiting', (tester) async {
     final s = replayedState(contact: const {'AF7': 'good', 'AF8': 'noisy', 'TP9': 'good', 'TP10': 'good'});
-    tester.view.physicalSize = const Size(1280, 830);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    var state = s;
-    late StateSetter set;
-    await tester.pumpWidget(MaterialApp(
-      theme: stripTheme(),
-      home: StatefulBuilder(builder: (context, setter) {
-        set = setter;
-        return MonitorView(state: state, engineRunning: true, tab: MonitorTab.fit, onMark: (_) async => null);
-      }),
-    ));
-    set(() => state = s.copyWith(now: s.now + 37));
-    await tester.pump();
-    expect(tester.widget<Text>(find.byKey(const Key('start-anyway-in'))).data, 'available in 1:23');
-    set(() => state = s.copyWith(now: s.now + 121));
-    await tester.pump();
+    await pumpMonitor(tester, s, tab: MonitorTab.fit);
     expect(find.byKey(const Key('start-anyway-in')), findsNothing);
     await tester.tap(find.text('Go to Live anyway'));
     await tester.pump();
@@ -251,7 +242,7 @@ void main() {
     expect(headline, '2 minutes at your desk. No check-ins this time.');
     expect(find.text('8 s left out of the readings. Nothing is filled in over those gaps.'), findsOneWidget);
     expect(find.text("DIDN'T MATCH HOW YOU FELT"), findsOneWidget);
-    expect(find.textContaining('Alpha share within usual · heart rate above usual', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Alpha within usual · heart rate above usual', findRichText: true), findsOneWidget);
     expect(find.textContaining('No score.'), findsOneWidget);
     expect(find.text('0 below · 0 within · 2 above'), findsOneWidget);
     expect(find.text('Patterns appear after a few weeks of random check-ins.'), findsOneWidget);
@@ -261,7 +252,12 @@ void main() {
   });
 
   testWidgets('Look back puts the check-ins first and counts them', (tester) async {
-    await pumpMonitor(tester, withShown(const MonitorState(), lookbackOf(ended: now)), tab: MonitorTab.lookBack, lookback: LookbackView.session);
+    await pumpMonitor(
+      tester,
+      withShown(const MonitorState(), lookbackOf(ended: now)),
+      tab: MonitorTab.lookBack,
+      lookback: LookbackView.session,
+    );
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
     expect(headline, '41 minutes at your desk. You checked in 3 times.');
     expect(find.text('4 min 10 s left out of the readings. Nothing is filled in over those gaps.'), findsOneWidget);

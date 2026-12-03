@@ -24,12 +24,12 @@ def test_z_scores_become_plain_words(z: float | None, expected: str | None) -> N
 
 
 def test_the_line_names_blinks_alpha_and_heart_rate() -> None:
-    line = baseline_line({"blinks_per_min": 2.4, "alpha_share": -0.2, "hr_bpm": 0.1}, fix=None)
+    line = baseline_line({"blinks_per_min": 2.4, "alpha_above": -0.2, "hr_bpm": 0.1}, fix=None)
     assert line == "blinks higher · alpha usual · heart rate steady"
 
 
 def test_a_series_without_a_baseline_yet_is_left_out() -> None:
-    line = baseline_line({"blinks_per_min": None, "alpha_share": 1.2, "hr_bpm": None}, fix=None)
+    line = baseline_line({"blinks_per_min": None, "alpha_above": 1.2, "hr_bpm": None}, fix=None)
     assert line == "alpha a little higher"
 
 
@@ -44,7 +44,7 @@ def test_poor_signal_names_the_sensor_and_shows_no_reading() -> None:
 def test_no_word_ever_describes_the_person() -> None:
     banned = ("you", "anxious", "calm", "stress", "focus", "relax", "tired", "mood")
     for z in (-4.0, -1.5, 0.0, 1.5, 4.0):
-        line = baseline_line({"blinks_per_min": z, "alpha_share": z, "hr_bpm": z}, fix=None)
+        line = baseline_line({"blinks_per_min": z, "alpha_above": z, "hr_bpm": z}, fix=None)
         assert not any(b in line.lower() for b in banned), line
 
 

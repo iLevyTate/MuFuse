@@ -29,7 +29,7 @@ void main() {
       await rig.pump(tester, tab: MonitorTab.learn);
       expect(find.byKey(const Key('note-alpha')), findsOneWidget);
       expect(find.text('Both forehead sensors · left forehead · right forehead'), findsWidgets); // ux pass Le1: no ids
-      expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha share');
+      expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha');
       for (final tier in ['Well established', 'Personal pattern', 'Experimental', 'Mostly not brain']) {
         expect(find.text(tier), findsWidgets, reason: tier);
       }
@@ -90,7 +90,8 @@ void main() {
       await tester.tap(find.text('What else could explain it ›'));
       await tester.pump();
       expect(find.byKey(const Key('no-difference')), findsOneWidget);
-      expect(find.textContaining('Feeling drowsy also raises alpha'), findsWidgets);
+      expect(find.textContaining('Alpha can also rise when the eyes grow heavy'), findsWidgets);
+      expect(find.textContaining('drowsy'), findsNothing); // audit section 12: no state of the person
       await tester.tap(find.byKey(const Key('try-done')));
       await tester.pump();
       expect(find.byKey(const Key('step-predict')), findsOneWidget);

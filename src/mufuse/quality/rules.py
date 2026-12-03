@@ -1,4 +1,4 @@
-"""Rules v2: every limit the quality answer depends on, in one place.
+"""Rules v3: every limit the quality answer depends on, in one place.
 
 The rules are stated in `specs/002-signal-quality/contracts/quality-rules.md`. A change here that
 changes an answer for the reference recording is a new rules version.
@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from mufuse.acquisition.contact import MAINS_SHARE
 from mufuse.acquisition.signal_check import FLAT_UV, NOISY_UV, RAIL_FRACTION, RAIL_UV
 
-RULES_VERSION = "2"  # v2 adds the learned clench detector (016 stage b)
+# v2 adds the learned clench detector (016 stage b); v3 gives AF7 and AF8 each their own tension
+# mark and a spectral-shape mark (039)
+RULES_VERSION = "3"
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,16 @@ class Rules:
     tension_skip_hz: tuple[int, ...] = (42, 43, 44, 84, 85, 86)
     tension_uv: float = 10.0
     learned_clench: bool = True  # v2: `clench.py` may also mark tension; v1 had only the limit
+    # v3: each forehead sensor its own mark (v1 and v2 read the quieter one for both)
+    per_sensor: bool = True
+
+    # Shape (section 5a, v3): a sensor whose 15-30 Hz spectrum over its last stretches is flat or
+    # rising is not EEG-shaped (muscle or electrode noise; Fitzgibbon 2016)
+    shape: bool = True
+    shape_band_hz: tuple[float, float] = (15.0, 30.0)
+    shape_limit: float = 0.3  # the local exponent must be above this
+    shape_n: int = 60  # stretches: the median spectrum of a sensor's last minute in use
+    shape_min: int = 10  # ... and at least this many, else the shape is unavailable
 
     # Movement (section 6)
     motion_min_n: int = 26
@@ -60,4 +72,5 @@ class Rules:
 
 
 RULES = Rules()
-RULES_V1 = Rules(version="1", learned_clench=False)  # for comparison only
+RULES_V1 = Rules(version="1", learned_clench=False, per_sensor=False, shape=False)  # comparison
+RULES_V2 = Rules(version="2", per_sensor=False, shape=False)  # for comparison only

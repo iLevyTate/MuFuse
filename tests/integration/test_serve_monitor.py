@@ -112,13 +112,13 @@ def test_a_usual_from_earlier_sessions_reaches_the_window(tmp_path: Path) -> Non
         for i in range(12):
             engine.store.add_minute(
                 sess,
-                Minute(t=1_000.0 + k * 10_000 + 60 * i, n_good=60, values={"alpha_share": 0.2}),
+                Minute(t=1_000.0 + k * 10_000 + 60 * i, n_good=60, values={"alpha_above": 0.2}),
             )
     engine2, clock2, caught2 = _engine(tmp_path, record=False)
     engine2.command({"type": "monitor", "on": True})
     _run(engine2, clock2, 12.0)
     last = caught2.of("monitor_second")[-1]
-    assert last["usual"]["alpha_share"] == [0.2, 0.2]
+    assert last["usual"]["alpha_above"] == [0.2, 0.2]
     assert last["progress"]["sessions"] == 7
     engine2.stop()
 

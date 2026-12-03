@@ -25,7 +25,7 @@ Map<String, dynamic> features(double t, [Map<String, Object?> values = const {}]
 void main() {
   group('the measures', () {
     test('every series the engine sends has a plain name, a group and a unit', () {
-      expect(series, hasLength(42));
+      expect(series, hasLength(44)); // 037: ears_coverage; 039: alpha_above
       for (final id in series) {
         final m = measureOf(id);
         expect(m, isNotNull, reason: id);
@@ -59,6 +59,8 @@ void main() {
       expect(fullName('af7_alpha_share'), 'Alpha share · AF7');
       expect(fullName('ears_exponent'), '1/f slope · ears');
       expect(fullName('alpha_share'), 'Alpha share');
+      expect(fullName('ears_coverage'), 'Read clean · ears');
+      expect(measureOf('ears_coverage')!.format(.4), '40%');
     });
   });
 

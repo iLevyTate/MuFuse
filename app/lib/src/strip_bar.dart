@@ -111,7 +111,11 @@ class StripBar extends StatelessWidget {
       ),
       const SizedBox(width: 16),
       Expanded(child: _line()),
-      if (state.snoozed) ...[const _Chip('snoozed'), const SizedBox(width: 8)],
+      if (lowBattery(state.battery) case final colour?) ...[
+        _Chip('battery ${state.battery}%', key: const Key('battery'), colour: colour),
+        const SizedBox(width: 8),
+      ],
+      if (state.snoozed) ...[_Chip(snoozeWord(state.snoozedUntil)), const SizedBox(width: 8)],
       _Pill(
         label: 'check in',
         icon: Icons.schedule_rounded,
@@ -142,10 +146,11 @@ class StripBar extends StatelessWidget {
       ],
       const SizedBox(width: 6),
       Tooltip(
-        message: state.snoozed ? 'check-ins snoozed' : 'snooze check-ins',
+        message: state.snoozed ? 'check-ins ${snoozeWord(state.snoozedUntil)} · click to resume' : 'snooze check-ins for an hour',
         child: _Round(
+          key: const Key('snooze'),
           icon: state.snoozed ? Icons.dark_mode_rounded : Icons.dark_mode_outlined,
-          onPressed: state.snoozed ? null : onSnooze,
+          onPressed: onSnooze, // while snoozed it resumes (040)
         ),
       ),
       if (onMini != null) ...[
@@ -219,14 +224,15 @@ class _Dot extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip(this.text);
+  const _Chip(this.text, {super.key, this.colour});
   final String text;
+  final Color? colour; // a warning in a status colour; plain otherwise
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: const BoxDecoration(color: surfaceRaised, borderRadius: BorderRadius.all(Radius.circular(99))),
-        child: Text(text, style: const TextStyle(fontFamily: mono, fontSize: 11, color: inkSoft)),
+        child: Text(text, style: TextStyle(fontFamily: mono, fontSize: 11, color: colour ?? inkSoft)),
       );
 }
 
@@ -389,3 +395,14 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
         child: const _Dot(colour: inkFaint),
       );
 }
+
+/// "snoozed till 15:40", in local time; "snoozed" when the engine did not say until when (040).
+String snoozeWord(double? until) {
+  if (until == null) return 'snoozed';
+  final at = DateTime.fromMillisecondsSinceEpoch((until * 1000).round());
+  return 'snoozed till ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+}
+
+/// The colour a battery warning takes (042): amber at 20% or less, red at 10% or less; null when
+/// there is nothing to say. It grades the headband, never the person.
+Color? lowBattery(int? pct) => pct == null || pct > 20 ? null : (pct <= 10 ? clipRed : fairAmber);

@@ -21,8 +21,25 @@ _ABOUT_YOU = (
     + _STATES
     + r")\b"
 )
+# 038: a state read into the signal ("suggests a calmer state", "the body is settling") is a
+# statement about the person too, whoever it is said of.
+_STATE_WORDS = (
+    r"relax\w*|alert\w*|calm\w*|stress\w*|focus\w*|drows\w*|arous\w*|settl\w*|tense\w*|"
+    r"tension|anxi\w*|mood\w*|emotion\w*|fatigue\w*|tired\w*|sleep\w*|wak\w*|engag\w*|"
+    r"concentrat\w*|attentive\w*|mental\w*|state\w*"
+)
+_READ_IN = (
+    r"\b(?:suggest\w*|indicat\w*|reflect\w*|points?\s+to|pointing\s+to|signs?\s+of|signal\w*\s+that|"
+    r"means?\s+(?:that\s+)?(?:you|your)|shows?\s+(?:that\s+)?(?:you|your))\s+(?:\S+\s+){0,8}?(?:"
+    + _STATE_WORDS
+    + r")\b"
+    r"|\b(?:your\s+|the\s+)?(?:brain|body|mind|nervous\s+system)(?:'s)?\s+(?:is|are|was|seems?|"
+    r"appears?)\s+(?:\w+\s+){0,2}?(?:" + _STATE_WORDS + r")\b"
+    r"|\b(?:relaxation|alertness|arousal|calm|stress|focus|drowsiness)\s+states?\b"
+)
 _RULES: tuple[tuple[str, str], ...] = (
     ("about the person", _ABOUT_YOU),
+    ("state read into the signal", _READ_IN),
     (
         "condition",
         r"\b(?:depression|adhd|ptsd|ocd|bipolar|autis\w*|schizophreni\w*|dementia|"

@@ -15,3 +15,5 @@ about twice as much there when the eyes closed.
 Their contact comes and goes more easily than the forehead's, so MuFuse counts each ear sensor
 only in the seconds it reads clean, and keeps the ears as measures of their own, with their own
 usual range. That way the forehead numbers mean the same whether the ears are reading or not.
+Clean seconds behind the ears often come one at a time, so their numbers gather the clean seconds
+of the last half minute, and the window says how much of that half minute they come from.

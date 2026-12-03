@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from mufuse.features.engine import FeatureFrame
-from mufuse.observe.observations import ObservationDetector, ObservationEvent
+from mufuse.observe.observations import NAMES, ObservationDetector, ObservationEvent
 
 
 def _frame(t: float, **z: float | None) -> FeatureFrame:
-    zs: Mapping[str, float | None] = {"blinks_per_min": None, "alpha_share": None} | z
+    zs: Mapping[str, float | None] = {"blinks_per_min": None, "alpha_above": None} | z
     return FeatureFrame(t=t, values={}, z=zs)
 
 
@@ -20,6 +20,12 @@ def _feed(
     for i, z in enumerate(zs):
         found += d.add(_frame(float(i), **{series: z}))
     return found
+
+
+def test_rmssd_never_starts_an_observation() -> None:
+    # 039: pulse variability from the forehead light reads high; it is compared with nothing
+    assert _feed(ObservationDetector(), [0.0] * 20 + [5.0] * 30, series="rmssd_ms") == []
+    assert "rmssd_ms" not in NAMES
 
 
 def test_a_short_spike_is_not_an_observation() -> None:
@@ -44,9 +50,9 @@ def test_it_ends_only_when_the_signal_falls_back_under_1() -> None:
 
 
 def test_lower_is_named_lower() -> None:
-    found = _feed(ObservationDetector(), [0.0] * 20 + [-2.5] * 30, series="alpha_share")
+    found = _feed(ObservationDetector(), [0.0] * 20 + [-2.5] * 30, series="alpha_above")
     assert found[0].direction == "lower"
-    assert found[0].series == "alpha_share"
+    assert found[0].series == "alpha_above"
 
 
 def test_missing_values_do_not_start_or_end_anything() -> None:

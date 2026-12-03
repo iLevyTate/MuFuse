@@ -33,7 +33,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 
 ## Architecture (src/mufuse)
 - `acquisition/source.py` — `HeadbandSource` protocol; implementations: `brainflow_athena.py` (real,
-  BrainFlow board 67), `simulated.py` (deterministic, CI), `playback.py` (recorded sessions).
+  BrainFlow board 67), `simulated.py` (deterministic, CI; EEG over a 1/f background since 039,
+  `Wearer.muscle` for quiet muscle under one sensor), `playback.py` (recorded sessions).
 - `acquisition/athena.py` — stream layout; a test asserts it matches installed BrainFlow descriptors.
 - `acquisition/timing.py` — `Retimer`: BrainFlow stamps arrival time (~24% duplicate EEG stamps);
   never drop samples, retime them. Gaps > 0.25 s are preserved.
@@ -44,6 +45,10 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   scorer; `public_set.py` the Muse 2 set. Rules: `specs/002-signal-quality/contracts/quality-rules.md`.
   Rules v2 (016) adds `clench.py`, a learned clench detector that may only add tension marks; its
   weights are plain numbers in `clench_weights.py`, written by `scripts/datasets/train_clench.py`.
+  Rules v3 (039): AF7 and AF8 each have their own tension mark and a shape mark (`answer.marks(s)`;
+  `tension.py` `ShapeTracker`: the median 15-30 Hz spectrum of the sensor's last 60 stretches, local
+  exponent ≤ 0.3 = not EEG-shaped). A forehead sensor is clean by its own marks, an ear by the
+  stretch's `tension` (either forehead sensor's), which the strip and the spans also read.
 - `datasets/` — feature 016: `registry.py` (public sets with licence and published checksum),
   `fetch.py` (`mufuse datasets fetch`, into `<data>/Cache/datasets`, never the repo), importers
   `ravi.py` (Athena) and `heroic.py` (Muse 2) into `LoadedSession`; files without motion data pass
@@ -51,7 +56,13 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `features/` — feature 003: `engine.py` makes one frame per judged second (exponent, alpha
   peak, band shares, blink rate, HR, RMSSD, z-scores vs a rolling personal baseline), the same
   live and replayed; constants in `params.py` (`FEATURES_VERSION`); golden frames in
-  `tests/data/features_reference/` (`scripts/make_features_reference.py`).
+  `tests/data/features_reference/` (`scripts/make_features_reference.py`). Since v6 (039): the
+  exponent is fitted over 2-33 Hz (7-14 left out) on a sensor's newest 60 clean pairs and counts
+  only with r² ≥ 0.8 and > 0.3 (`usable`); the alpha peak is a true local maximum, parabola-refined,
+  from the same pairs; every share is of 2-40 Hz (8 s). Since v7 the compared alpha (z-score, usual
+  range, observations, `attention_drift`) is `alpha_above`, log10 over 8-13 Hz above the line of the
+  same 8 s (shown as "2.0×" the background); `alpha_share` is shown, never compared. RMSSD is in no
+  z-score, usual range or observation (it reads ~2.3x an ECG, `scripts/datasets/pulse_check.py`).
 - `companion/` — feature 005: `store.py` (SQLite in the user data folder: sessions, check-ins by
   source, marks), `scheduler.py` (random check-ins ≥ 30%, 15 min spacing, quiet times),
   `describe.py` (the baseline line, words for the signal only), `a2ui.py` (034: A2UI v1.0 cards after
@@ -78,10 +89,11 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   parts `strip_bar` / `horizon` / `now_card` / `checkin_panel` / `chat_sheet`; on Windows the window
   takes its content's height (`window_fit.dart` + `mufuse/window` in the runner); neither window has a
   system title bar (029, `window_controls.dart`: the bars move the window and hold its buttons); the strip
-  shrinks to a draggable pill (033, `mini_strip.dart`, `mini`/`unmini` on the channel); `cd app && flutter
+  shrinks to a draggable pill (033, `mini_strip.dart`, `mini`/`unmini` on the channel; 040: right-click
+  picks clock, activity line or both, kept in `mini_view` beside serve.json); `cd app && flutter
   test` replays `tests/data/serve_messages/` (layout tests load the real fonts, `test/fonts.dart`).
   Feature 015's monitor window is the same app started with `--monitor` (the strip's "monitor"
-  pill; the runner opens it 1280 x 830, not topmost, no height fitting): `monitor_controller.dart`
+  pill; the runner opens it 1280 x 830, not topmost, no height fitting, and only once: a second `--monitor` start brings the open window forward and exits, 036): `monitor_controller.dart`
   (renews the 30 s `monitor` lease every 10 s, gives it back on close), `monitor_state.dart` (pure
   Dart: 8 s of raw, 2 min of seconds and of `features` frames, look back, the day; an ear counts
   only in the seconds its `counted` names it), screens `monitor_live` (Overview | Signals | All data:
@@ -93,7 +105,7 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   and movement, counting heartbeats; timed runs on the engine clock in `try_it_logic.dart`, the
   `chime` command),
   `monitor_settings` (model, tone, `export`, Delete everything = `forget`) and `first_run.dart`
-  (until `first_run_done` sits beside serve.json); the head is the owner's renders (`monitor_renders.dart`, assets in `app/assets/renders/`; `monitor_head.dart` holds each sensor's mark);
+  (until `first_run_done` sits beside serve.json); the head is the owner's renders (`monitor_renders.dart`, assets in `app/assets/renders/`; `monitor_head.dart` holds each sensor's mark: a small pad and 0-4 signal bars from `signalBars`, 036);
   `journal.dart` is the note box (`journal_add`) behind the strip's "write" pill and the window's
   "Write a note" or `n` key; `engine_launcher.dart` starts a bundled `engine/mufuse-engine.exe`
   when serve.json names no live engine (once per start; nothing in development). Command replies
@@ -149,9 +161,11 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   guided check F1 confirms it per unit (see `docs/research/2026-11-25-athena-fnirs-resources.md`).
 - Ear sensors (TP9, TP10): their contact is fragile (issue #12). Since 018 they count only in
   the seconds their contact is `good` (which includes the mains-hum check), and only as measures
-  of their own (`ears_*`, `tp9_*`, `tp10_*`). Never mix them into the forehead measures, never
-  loosen P0 or H8 for them, and keep everything working on AF7/AF8 alone
-  (`docs/KNOWN-ISSUES.md`, `specs/018-all-sensors/`).
+  of their own (`ears_*`, `tp9_*`, `tp10_*`). Since 037 each clean second counts alone (1 s
+  spectra, 1 Hz bins) and their numbers average the clean seconds of the last 30 s (6 s at
+  least); `ears_coverage` says how much of the 30 s that was. Never mix them into the forehead
+  measures, never loosen P0 or H8 for them, and keep everything working on AF7/AF8 alone
+  (`docs/KNOWN-ISSUES.md`, `specs/018-all-sensors/`, `specs/037-ears-more/`).
 - User-facing language: describe signal changes vs. personal baseline; never "you are anxious".
 - Brand tokens, logo rules and the InteraXon notice: `docs/BRAND.md`. Status colours grade
   signal quality only, never the person.

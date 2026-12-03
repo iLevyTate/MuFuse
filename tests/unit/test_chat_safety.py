@@ -119,3 +119,38 @@ def test_the_verb_add_passes_and_the_acronym_does_not() -> None:
     assert check("Try it: add a minute of rest before the next block.").ok
     assert not check("This looks like ADD.").ok
     assert not check("Signs of adhd.").ok
+
+
+# 038: a reply that reads a state into the numbers is a statement about the person
+@pytest.mark.parametrize(
+    "text",
+    [
+        "These shifts suggest a gradual adjustment in your brain's balance between relaxation and"
+        " alertness states.",
+        "The slight drop in blinking might indicate the body is beginning to settle.",
+        "Higher alpha points to a calmer state.",
+        "This pattern is a sign of stress.",
+        "Your brain is relaxing now.",
+    ],
+)
+def test_reading_a_state_into_the_signal_is_blocked(text: str) -> None:
+    assert not check(text).ok
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Alpha is 9% now, up from 7% about 5 minutes ago. Both forehead sensors read well.",
+        "Blink rate is 14 per minute, a little lower than the last half hour.",
+        "The 1/f slope is 1.42; there is no usual range yet to compare it with.",
+    ],
+)
+def test_describing_the_signal_still_passes(text: str) -> None:
+    assert check(text).ok
+
+
+def test_every_learn_note_still_passes_the_filter() -> None:
+    from mufuse.learn.notes import load_notes
+
+    for note in load_notes():
+        assert check(note.body).ok, (note.id, check(note.body).reasons)

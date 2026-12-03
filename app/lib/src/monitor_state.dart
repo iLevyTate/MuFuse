@@ -4,7 +4,9 @@
 //
 // The ear sensors (TP9, TP10) count in exactly the seconds the engine says they read clean (018):
 // each `monitor_second` names them in `counted` and sends their combined shares in `ears`. They are
-// measures of their own, never mixed into the forehead's.
+// measures of their own, never mixed into the forehead's. Since 037 `ears` averages the clean
+// seconds of the last 30 s, `ears_coverage` says how much of it that was, and `ears_now` holds the
+// ears of that second alone (for Try it's timed blocks).
 
 import 'dart:math' as math;
 
@@ -23,6 +25,12 @@ bool isForehead(String sensor) => forehead.contains(sensor);
 /// The words a journal note may be tagged with: the check-in answers, less "own words" (019).
 List<String> noteTags(List<String> answers) => [for (final a in answers) if (a != 'own words') a];
 
+/// What the ears' numbers come from (037): "Behind the ears · from 40% of the last 30 s".
+String earsCoverageText(double? coverage) {
+  if (coverage == null || !coverage.isFinite) return 'Behind the ears';
+  return 'Behind the ears · from ${(coverage.clamp(0, 1) * 100).round()}% of the last 30 s';
+}
+
 /// The word the engine uses for a value against a usual range (features/usual.py `word`).
 String? usualWord(double? value, (double, double)? range) {
   if (value == null || range == null) return null;
@@ -32,6 +40,10 @@ String? usualWord(double? value, (double, double)? range) {
 }
 
 double? _num(Object? x) => (x as num?)?.toDouble();
+
+/// Alpha above the background slope (039, `alpha_above`, log10) written as times the background's
+/// power: 0.3 is "2.0×".
+String timesBackground(double v) => '${math.pow(10, v).toStringAsFixed(1)}×';
 
 Map<String, (double, double)>? _usual(Object? raw) {
   if (raw is! Map) return null;
@@ -133,6 +145,8 @@ class Second {
     this.words = const {},
     this.oxygen = const Oxygen(),
     this.ears,
+    this.earsCoverage,
+    this.earsNow,
   });
 
   factory Second.of(Map<String, dynamic> m) {
@@ -158,6 +172,8 @@ class Second {
       words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
       oxygen: Oxygen.of(m['oxygen']),
       ears: m['ears'] is Map ? numbers(m['ears']) : null,
+      earsCoverage: _num(m['ears_coverage']),
+      earsNow: m['ears_now'] is Map ? numbers(m['ears_now']) : null,
     );
   }
 
@@ -172,7 +188,9 @@ class Second {
   final List<double> blinkTimes; // when the forehead blinks of the last 10 s began (Fit, ux pass Fi2)
   final Map<String, String> words; // the engine's word against the usual range, per series
   final Oxygen oxygen;
-  final Map<String, double?>? ears; // the ears' theta, alpha and beta; null when no ear read clean
+  final Map<String, double?>? ears; // the ears' theta, alpha and beta over the clean seconds of 30 s
+  final double? earsCoverage; // the share of the last 30 s with a clean ear, 0 to 1 (037)
+  final Map<String, double?>? earsNow; // the ears of this second alone; null values when not clean
 
   bool counts(String sensor) => counted.contains(sensor);
 
@@ -569,6 +587,7 @@ class MonitorState {
     this.sensors = const {},
     this.moving = false,
     this.quiet = false,
+    this.battery,
     this.eeg = const Trace(),
     this.ppg = const Trace(),
     this.seconds = const [],
@@ -599,6 +618,7 @@ class MonitorState {
   final Map<String, String> sensors; // contact per sensor from the last status
   final bool moving;
   final bool quiet; // check-ins snoozed or held for focus
+  final int? battery; // the headband's battery, percent (042)
   final Trace eeg; // AF7, AF8, TP9, TP10 at 128 Hz, the last 8 s
   final Trace ppg; // the pulse at 32 Hz, the last 8 s ('ppg')
   final List<Second> seconds; // the last 2 minutes
@@ -626,8 +646,9 @@ class MonitorState {
 
   Second? get last => seconds.isEmpty ? null : seconds.last;
 
-  /// A sensor's contact: the last status, else the last second.
-  String? contact(String sensor) => sensors[sensor] ?? last?.contact[sensor];
+  /// A sensor's contact: the last status, else the last second; nothing while the headband
+  /// reconnects (041: the last second's "reading" stayed on screen after the link dropped).
+  String? contact(String sensor) => link == 'reconnecting' ? null : sensors[sensor] ?? last?.contact[sensor];
 
   /// Whether `sensor` counts now: the forehead always; an ear in the newest second it read clean.
   bool counts(String sensor) => isForehead(sensor) || (last?.counts(sensor) ?? false);
@@ -638,8 +659,11 @@ class MonitorState {
     return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
   }
 
-  /// How many of the last `span` seconds the ears read clean.
+  /// How many of the last `span` seconds had the ears' numbers (from their clean seconds of 30 s).
   int earSeconds([double span = 10]) => recent(span).where((s) => s.ears?['alpha'] != null).length;
+
+  /// The newest second's share of the last 30 s with a clean ear (037); null before the engine says.
+  double? get earsCoverage => last?.earsCoverage;
 
   /// The newest second's value of `series`; null when it had none.
   double? latest(String series) => frames.isEmpty ? null : frames.last.values[series];
@@ -668,6 +692,15 @@ class MonitorState {
     final l = last;
     if (l == null) return const [];
     return [for (final s in seconds) if (s.t > l.t - span) s];
+  }
+
+  /// The mean of `series` over the frames of the last `span` seconds that had it (039: alpha above
+  /// the background slope, the compared alpha).
+  double? recentValue(String series, [double span = 10]) {
+    if (frames.isEmpty) return null;
+    final end = frames.last.t;
+    final xs = [for (final f in frames) if (f.t > end - span) ?f.values[series]];
+    return xs.isEmpty ? null : xs.reduce((a, b) => a + b) / xs.length;
   }
 
   /// The mean share of `band` over the last `span` seconds that had one.
@@ -733,7 +766,7 @@ class MonitorState {
     var best = ('', '', 0);
     for (final band in ['alpha', 'theta', 'beta']) {
       for (final word in ['above', 'below']) {
-        final n = secondsSaid('${band}_share', word);
+        final n = secondsSaid(band == 'alpha' ? 'alpha_above' : '${band}_share', word); // 039
         if (n > best.$3) best = (band, word, n);
       }
     }
@@ -746,7 +779,9 @@ class MonitorState {
       return Headline('Brain rhythms are ', 'within your usual range', ', most of the last 10 seconds.', more);
     }
     final n = recent().length;
-    return Headline('${bandNames[best.$1]} share is ', '${best.$2} your usual range', ', ${best.$3} of the last $n seconds.', more);
+    // 039: the forehead's alpha is compared as alpha above the background slope, not its share
+    final lead = best.$1 == 'alpha' ? 'Alpha over the background is ' : '${bandNames[best.$1]} share is ';
+    return Headline(lead, '${best.$2} your usual range', ', ${best.$3} of the last $n seconds.', more);
   }
 
   static String? _heart(String? w) => w == null ? null : 'Heart rate ${w == 'within' ? 'within' : w} your usual.';
@@ -767,6 +802,7 @@ class MonitorState {
     Map<String, String>? sensors,
     bool? moving,
     bool? quiet,
+    int? battery,
     Trace? eeg,
     Trace? ppg,
     List<Second>? seconds,
@@ -797,6 +833,7 @@ class MonitorState {
         sensors: sensors ?? this.sensors,
         moving: moving ?? this.moving,
         quiet: quiet ?? this.quiet,
+        battery: battery ?? this.battery,
         eeg: eeg ?? this.eeg,
         ppg: ppg ?? this.ppg,
         seconds: seconds ?? this.seconds,
@@ -849,6 +886,7 @@ MonitorState reduceMonitor(MonitorState s, Map<String, dynamic> m) {
         sensors: {for (final e in ((m['sensors'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}'},
         moving: m['moving'] == true,
         quiet: m['snoozed'] == true || m['focus'] == true,
+        battery: (m['battery'] as num?)?.round(),
       );
     case 'monitor_raw':
       final t = _num(m['t']);

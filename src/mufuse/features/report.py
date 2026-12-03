@@ -15,6 +15,7 @@ from mufuse.quality.rules import RULES_VERSION
 _UNITS = {
     "exponent": "",
     "theta_share": "",
+    "alpha_above": "log10",
     "alpha_share": "",
     "beta_share": "",
     "blinks_per_min": "/min",
@@ -34,6 +35,7 @@ _UNITS = {
     "tp9_exponent": "",
     "tp10_exponent": "",
     "ears_exponent": "",
+    "ears_coverage": "",
     "hbo_far": "µM rel",
     "hbo_near": "µM rel",
     "hbr_far": "µM rel",
@@ -48,9 +50,12 @@ _UNITS = {
 _NOTES = {
     "hbo_far": "experimental: blood oxygen, far detectors, changes not levels",
     "hbo_near": "experimental: blood oxygen, near detectors (mostly scalp)",
-    "rmssd_ms": "experimental: reads high at 64 Hz",
+    "rmssd_ms": "experimental: reads about 2.3x an ECG; compared with nothing",
+    "alpha_above": "log10 above the background slope; the compared alpha",  # 039
+    "alpha_share": "shown, not compared (alpha_above is)",
     "delta_share": "mostly eye movement at the forehead",
     "gamma_share": "mostly muscle at the forehead",
+    "ears_coverage": "share of the last 30 s with a clean ear sensor",
 }
 
 

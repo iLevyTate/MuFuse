@@ -85,8 +85,8 @@ void main() {
     expect(x.perSensor['AF8']!['alpha'], 0.3393);
     expect(x.bpm, 71.1);
     expect(x.rmssd, 43.5);
-    expect(x.words['alpha_share'], 'above');
-    expect(s.usual!['alpha_share'], (0.16, 0.25));
+    expect(x.words['alpha_above'], 'above'); // 039: the compared alpha
+    expect(s.usual!['alpha_above'], (0.12, 0.24));
     expect((s.progress.sessions, s.progress.needed), (7, 7));
     expect(s.progress.ready, isTrue);
   });
@@ -99,6 +99,9 @@ void main() {
     expect(x.counts('TP10'), isFalse);
     expect(x.perSensor['TP9']!['alpha'], 0.4307);
     expect(x.ears, {'theta': 0.1712, 'alpha': 0.4221, 'beta': 0.1105});
+    expect(x.earsCoverage, 0.4); // 037: from 40% of the last 30 s
+    expect(x.earsNow, {'theta': 0.1688, 'alpha': 0.4307, 'beta': 0.1121});
+    expect(s.earsCoverage, 0.4);
     expect(s.counts('TP9'), isTrue);
     expect(s.counts('TP10'), isFalse);
     expect(s.counts('AF7'), isTrue); // the forehead is the measure whatever its contact
@@ -108,6 +111,15 @@ void main() {
     expect(s.counts('TP9'), isFalse);
     expect(isForehead('AF7'), isTrue);
     expect(isForehead('TP9'), isFalse);
+  });
+
+  test("the ears' coverage reads as the share of the last 30 s they come from (037)", () {
+    expect(earsCoverageText(.4), 'Behind the ears · from 40% of the last 30 s');
+    expect(earsCoverageText(1 / 3), 'Behind the ears · from 33% of the last 30 s');
+    expect(earsCoverageText(1.2), 'Behind the ears · from 100% of the last 30 s');
+    expect(earsCoverageText(null), 'Behind the ears');
+    final s = reduceMonitor(const MonitorState(), {...second(1), 'ears_coverage': null, 'ears_now': null});
+    expect((s.earsCoverage, s.last!.earsNow), (null, null));
   });
 
   test("the ears' share of the last 10 s is the mean of the seconds they read clean", () {
@@ -185,7 +197,7 @@ void main() {
       s = reduceMonitor(s, second(100.0 + i)); // the example: alpha above, theta within, beta below
     }
     final h = s.headline;
-    expect(h.lead, 'Alpha share is ');
+    expect(h.lead, 'Alpha over the background is ');
     expect(h.emphasis, 'above your usual range');
     expect(h.tail, ', 10 of the last 10 seconds.');
     expect(h.more, contains('Heart rate above your usual.'));
@@ -271,5 +283,19 @@ void main() {
   test('the session ending is kept', () {
     final s = reduceMonitor(const MonitorState(), example('session'));
     expect(s.ended, isTrue);
+  });
+
+  test('while the headband reconnects no sensor claims contact, not even from the last second (041)', () {
+    var s = reduceMonitor(const MonitorState(), example('monitor_second'));
+    s = reduceMonitor(s, {...example('status'), 'link': 'streaming'});
+    expect(s.contact('AF7'), isNotNull);
+    s = reduceMonitor(s, {...example('status'), 'link': 'reconnecting', 'sensors': <String, Object?>{}});
+    expect(s.contact('AF7'), isNull);
+    expect(s.contact('TP9'), isNull);
+  });
+
+  test("the window keeps the headband's battery from each status (042)", () {
+    final s = reduceMonitor(const MonitorState(), {...example('status'), 'battery': 9});
+    expect(s.battery, 9);
   });
 }

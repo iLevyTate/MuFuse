@@ -30,7 +30,7 @@ import numpy as np
 from mufuse import paths
 from mufuse.acquisition.optics import LED_ROWS
 from mufuse.acquisition.source import HeadbandSource
-from mufuse.acquisition.supervisor import StreamSupervisor
+from mufuse.acquisition.supervisor import State, StreamSupervisor
 from mufuse.acquisition.types import Chunk, StreamKind
 from mufuse.chat import llm_files
 from mufuse.chat.crisis import CRISIS_REPLY, is_crisis
@@ -48,7 +48,7 @@ from mufuse.chat.llm_files import (
 )
 from mufuse.chat.models import Claude, Model, Ollama
 from mufuse.chat.session import ChatSession
-from mufuse.chat.summary import Summary
+from mufuse.chat.summary import Summary, measures
 from mufuse.companion import a2ui
 from mufuse.companion.describe import baseline_line, said
 from mufuse.companion.monitor import (
@@ -80,6 +80,11 @@ VERSION = 1
 QUESTION = "What's on your mind?"
 STATUS_EVERY_S = 1.0
 RECENT_S = 120.0  # feature frames kept for the interpreters' windows
+TRAIL_S = 720.0  # 038: a snapshot every TRAIL_EVERY_S, so the chat can say what moved
+TRAIL_EVERY_S = 10.0
+BEFORE_S = 300.0  # "about 5 minutes ago"
+LOW_BATTERY_PCT = 20.0  # 042: the strip warns at this, in red at half of it
+FIRST_S = 180.0  # "the session's first minutes": the median of minute 2 to 3
 INSIGHT_EVERY_S = 15 * 60.0  # at most one insight this often
 AFTER_INSIGHT_S = 10 * 60.0  # check-ins this soon after an insight are not evaluated
 HEARTBEAT_S = 15.0
@@ -186,6 +191,9 @@ class Engine:
         self._observed_n = 0
         self._interpreters: list[Interpreter] = load_all()
         self._recent: deque[FeatureFrame] = deque()
+        self._trail: deque[FeatureFrame] = deque()  # 038: one frame per TRAIL_EVERY_S
+        self._first: dict[str, float | None] | None = None  # 038: the session's first minutes
+        self._battery: float | None = None  # 042: the headband's last battery reading, percent
         self._last_insight = -np.inf
         self._chat = ChatSession(self._chat_models, clock=self.clock)
         self._local: LlamaLocal | None = None
@@ -473,9 +481,17 @@ class Engine:
             body = second_message(frame, self._answer, self._usual, self._progress, blinks, oxygen)
             self.hub.publish(self._message("monitor_second", **body))
         self._frame = frame
+        if (battery := frame.values.get("battery_pct")) is not None and battery > 0:
+            self._battery = battery  # 0 until the band's first status packet: not a reading
         self._recent.append(frame)
         while self._recent and self._recent[0].t <= frame.t - RECENT_S:
             self._recent.popleft()
+        if self._first is None and frame.t - self.started >= FIRST_S:
+            self._first = _medians(list(self._recent)[-60:])
+        if not self._trail or frame.t - self._trail[-1].t >= TRAIL_EVERY_S:
+            self._trail.append(frame)
+            while self._trail and self._trail[0].t <= frame.t - TRAIL_S:
+                self._trail.popleft()
         self.hub.publish(
             self._message(
                 "features",
@@ -525,6 +541,8 @@ class Engine:
         """An interpreter's statement, only when promoted or switched on for early feedback."""
         if self._open is not None or t - self._last_insight < INSIGHT_EVERY_S:
             return
+        if self._scheduler.snoozed(self.clock()):  # 040: snooze quiets insights too
+            return
         for interpreter in self._interpreters:
             m = interpreter.manifest
             standing = self.store.interpreter(m.id)
@@ -559,6 +577,9 @@ class Engine:
             z = {} if self._frame is None else dict(self._frame.z)
             fix = self._fix()
             rows = [r for r in self.store.checkins(self.session) if r.answer is not None]
+            lines = self._measure_lines(z)
+            marks = tuple((now - m.t) / 60.0 for m in reversed(self.store.marks(self.session)))[:5]
+            notes = tuple(n.text[:200] for n in self.store.notes(since=self.started))[-3:]
             return Summary(
                 forehead_good=good,
                 fix=fix,
@@ -568,7 +589,29 @@ class Engine:
                 ),
                 last_answer=rows[-1].answer if rows else None,
                 ears_good=ears,
+                minutes_in=(now - self.started) / 60.0,
+                measures=lines,
+                marks=marks,
+                notes=notes,
             )
+
+    def _measure_lines(self, z: Mapping[str, float | None]) -> tuple[str, ...]:
+        """038: each measure now (the median of the last 10 s, so one odd second does not lead),
+        about 5 minutes ago, and against both baselines. Called with the lock held."""
+        recent = list(self._recent)[-10:]
+        if not recent:
+            return ()
+        now = _medians(recent)
+        end = recent[-1].t
+        then = [f for f in self._trail if abs(f.t - (end - BEFORE_S)) <= 60.0]
+        before: Mapping[str, float | None] = then[len(then) // 2].values if then else {}
+        return measures(now=now, before=before, start=self._first, z=z, usual=self._usual)
+
+    def _reconnecting_line(self) -> str:
+        """042: a low battery is the likeliest reason the band does not come back; say so."""
+        if self._battery is not None and self._battery <= LOW_BATTERY_PCT:
+            return f"headband reconnecting · battery was {round(self._battery)}%"
+        return "headband reconnecting"
 
     def conditions(self) -> Conditions:
         good = self._answer is not None and any(
@@ -590,7 +633,9 @@ class Engine:
     def status(self) -> Message:
         with self._lock:
             now = self.clock()
-            answer = self._answer
+            # 041: while the headband reconnects nothing is read; the last answer is not shown
+            linked = self._sup.state is State.STREAMING
+            answer = self._answer if linked else None
             sensors = {} if answer is None else {c.sensor: c.state for c in answer.contact}
             fix = self._fix()
             z = {} if self._frame is None else dict(self._frame.z)
@@ -604,7 +649,15 @@ class Engine:
                 moving=answer is not None and answer.movement == "moving",
                 focus=self._focus,
                 snoozed=self._scheduler.snoozed(now),
-                line="waiting for signal" if answer is None else baseline_line(z, fix=fix),
+                snoozed_until=self._scheduler.snoozed_until(now),
+                battery=None if self._battery is None else round(self._battery),
+                line=(
+                    self._reconnecting_line()
+                    if not linked
+                    else "waiting for signal"
+                    if answer is None
+                    else baseline_line(z, fix=fix)
+                ),
                 open_checkin=None if self._open is None else self._open.id,
             )
 
@@ -695,6 +748,9 @@ class Engine:
                 return self._answer_cmd(body, now)
             if kind == "snooze":
                 self._scheduler.snooze(now)
+                return self._message("ok", t=now)
+            if kind == "unsnooze":  # 040: the snoozed button resumes check-ins
+                self._scheduler.unsnooze()
                 return self._message("ok", t=now)
             if kind == "note":
                 text = str(body.get("text") or "").strip()
@@ -1026,3 +1082,13 @@ def _handler(server: Server) -> type[BaseHTTPRequestHandler]:
             self.wfile.flush()
 
     return Handler
+
+
+def _median(values: Sequence[float | None]) -> float | None:
+    kept = [v for v in values if v is not None]
+    return float(np.median(kept)) if kept else None
+
+
+def _medians(frames: Sequence[FeatureFrame]) -> dict[str, float | None]:
+    names = {k for f in frames for k in f.values}
+    return {k: _median([f.values.get(k) for f in frames]) for k in names}

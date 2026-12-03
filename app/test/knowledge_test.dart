@@ -12,17 +12,17 @@ void main() {
 
   test('the notes are read with their tier, series, what moves them and sources', () {
     final alpha = noteById(notes, 'alpha')!;
-    expect(alpha.title, 'Alpha share');
-    expect(alpha.tier, 'Well established');
-    expect(alpha.series, contains('alpha_share'));
-    expect(alpha.movesIt, startsWith('closed or heavy eyes'));
+    expect(alpha.title, 'Alpha');
+    expect(alpha.tier, 'Personal pattern'); // 039: well established at the back of the head only
+    expect(alpha.series, containsAll(['alpha_above', 'alpha_share'])); // 039
+    expect(alpha.movesIt, startsWith('closing the eyes raises it'));
     expect(alpha.sources, isNotEmpty);
     expect(notes.map((n) => n.tier).toSet(), {'Well established', 'Personal pattern', 'Experimental', 'Mostly not brain'});
   });
 
   test("a note's body is paragraphs, each line joined", () {
     final alpha = noteById(notes, 'alpha')!;
-    expect(alpha.paragraphs.first, startsWith('Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Alpha share'));
+    expect(alpha.paragraphs.first, startsWith('Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Under the'));
     const wrapped = Note(id: 'x', title: 'X', tier: 'Experimental', body: 'One line\nwrapped.\n\nTwo.\n');
     expect(wrapped.paragraphs, ['One line wrapped.', 'Two.']);
   });

@@ -50,6 +50,15 @@ def _compare(want: dict[str, Any], got: dict[str, Any]) -> list[str]:
                 problems.append(f"{where}: {key} {w[key]} stored, {g[key]} now")
         if not _near(w["tension_uv"], g["tension_uv"], rel=VALUE_REL, abs_=VALUE_ABS):
             problems.append(f"{where}: tension_uv {w['tension_uv']} stored, {g['tension_uv']} now")
+        for sensor, wm in w["muscle"].items():
+            gm = g["muscle"][sensor]
+            if (wm["tension"], wm["shape"]) != (gm["tension"], gm["shape"]):
+                problems.append(f"{where}: {sensor} muscle {wm} stored, {gm} now")
+            for value in ("tension_uv", "slope"):
+                if not _near(wm[value], gm[value], rel=VALUE_REL, abs_=VALUE_ABS):
+                    problems.append(
+                        f"{where}: {sensor} {value} {wm[value]} stored, {gm[value]} now"
+                    )
         for sensor, wc in w["contact"].items():
             gc = g["contact"][sensor]
             if (wc["state"], wc["reason"]) != (gc["state"], gc["reason"]):
@@ -95,6 +104,8 @@ def test_the_reference_covers_every_fault_and_event() -> None:
     assert want["blinks"]
     assert want["tension_spans"]
     assert want["movement_spans"]
+    shapes = {m["shape"] for a in judged for m in a["muscle"].values()}
+    assert shapes == {"yes", "no", "unavailable"}  # rules v3
 
 
 def test_a_changed_answer_is_named() -> None:

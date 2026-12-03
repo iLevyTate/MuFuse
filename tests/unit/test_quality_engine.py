@@ -147,7 +147,7 @@ def test_a_quiet_stretch_is_clean_and_several_reasons_show_together(clock: FakeC
         lifted=((0.0, 60.0, "TP9"),),
     )
     answers, _, _ = _rehearsed(wearer, clock, 20.0)
-    quiet, busy = answers[8], answers[12]
+    quiet, busy = answers[10], answers[12]  # v3: the shape is judged from the 10th stretch
     for sensor in ("AF7", "AF8"):
         assert quiet.clean(sensor), quiet.reasons(sensor)
         assert busy.reasons(sensor) == ("eye", "tension", "movement")
@@ -267,8 +267,11 @@ def test_to_json_holds_every_field(clock: FakeClock) -> None:
     assert data["rules"] == RULES_VERSION
     first = data["answers"][0]
     assert set(first) == {
-        "start", "end", "contact", "coverage", "eye", "tension", "tension_uv", "movement"
+        "start", "end", "contact", "coverage", "eye", "tension", "tension_uv", "movement",
+        "muscle",
     }  # fmt: skip
+    assert set(first["muscle"]) == {"AF7", "AF8"}
+    assert set(first["muscle"]["AF7"]) == {"tension", "tension_uv", "shape", "slope"}
     assert set(first["contact"]) == set(SENSORS)
     assert set(first["contact"]["AF7"]) == {"state", "reason", "spread_uv", "mains_share"}
     assert set(first["coverage"]) == {"level", "out"}

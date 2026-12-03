@@ -135,11 +135,13 @@ def test_commands_mark_snooze_and_focus(tmp_path: Path) -> None:
     engine, clock, caught = _engine(tmp_path)
     _run(engine, clock, 3.0)
     assert engine.command({"type": "mark"})["type"] == "ok"
+    snoozed_at = clock.now
     assert engine.command({"type": "snooze"})["type"] == "ok"
     assert engine.command({"type": "focus", "on": True})["type"] == "ok"
     _run(engine, clock, 2.0)
     last = caught.of("status")[-1]
     assert last["snoozed"] is True
+    assert last["snoozed_until"] == pytest.approx(snoozed_at + 3600.0)  # 040
     assert last["focus"] is True
     assert [m.label for m in engine.store.marks(engine.session)] == ["moment"]
     engine.stop()
@@ -417,3 +419,71 @@ def test_a_wrong_hotkey_stops_serve_and_none_turns_it_off(
     result = CliRunner().invoke(app, args)
     assert result.exit_code == code, result.output
     assert "marks a moment" not in result.output
+
+
+def test_the_chat_summary_carries_the_numbers_the_session_and_the_marks(tmp_path: Path) -> None:
+    # 038: the chat answered from three words; now it sees what the wearer sees
+    engine, clock, _ = _engine(tmp_path, record=False)
+    _run(engine, clock, 200.0)
+    engine.command({"type": "mark"})
+    _run(engine, clock, 130.0)
+    s = engine.summary()
+    assert s.minutes_in is not None
+    assert 5.0 <= s.minutes_in <= 6.0
+    alpha = next(
+        m for m in s.measures if m.startswith("alpha share of the 2-40 Hz forehead signal")
+    )
+    assert "% now" in alpha
+    assert "about 5 minutes ago" in alpha
+    assert "first minutes" in alpha
+    assert len(s.marks) == 1
+    assert 2.0 <= s.marks[0] <= 2.5
+    engine.stop()
+
+
+def test_unsnooze_lets_check_ins_through_again(tmp_path: Path) -> None:
+    # 040: the snoozed button was dead for the full hour
+    engine, clock, caught = _engine(tmp_path)
+    _run(engine, clock, 3.0)
+    engine.command({"type": "snooze"})
+    assert engine.command({"type": "unsnooze"})["type"] == "ok"
+    _run(engine, clock, 2.0)
+    last = caught.of("status")[-1]
+    assert last["snoozed"] is False
+    assert last["snoozed_until"] is None
+    engine.stop()
+
+
+def test_while_the_headband_reconnects_the_status_claims_no_contact(tmp_path: Path) -> None:
+    # 041: on the real headband the window kept showing "reading" with full bars after the link
+    # dropped, and the strip kept the last line; nothing is read while reconnecting
+    from mufuse.acquisition.supervisor import State
+
+    engine, clock, _ = _engine(tmp_path, record=False)
+    _run(engine, clock, 5.0)
+    assert engine.status()["sensors"]["AF7"] == "good"
+    engine._sup.state = State.RECONNECTING  # pyright: ignore[reportPrivateUsage]
+    status = engine.status()
+    assert status["link"] == "reconnecting"
+    assert status["sensors"] == {}
+    assert status["coverage"] is None
+    assert status["line"] == "headband reconnecting"
+    engine.stop()
+
+
+def test_the_status_carries_the_headbands_battery_and_a_low_one_explains_a_drop(
+    tmp_path: Path,
+) -> None:
+    # 042: on the owner's sitting the band dropped and would not come back; it needed charging
+    from dataclasses import replace
+
+    from mufuse.acquisition.supervisor import State
+
+    engine, clock, _ = _engine(tmp_path, wearer=replace(RESTING, battery=8.0), record=False)
+    _run(engine, clock, 5.0)
+    assert engine.status()["battery"] is None  # the band says 0 until its first status packet
+    _run(engine, clock, 10.0)
+    assert engine.status()["battery"] == 8
+    engine._sup.state = State.RECONNECTING  # pyright: ignore[reportPrivateUsage]
+    assert engine.status()["line"] == "headband reconnecting · battery was 8%"
+    engine.stop()

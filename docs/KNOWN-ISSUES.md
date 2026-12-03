@@ -58,6 +58,10 @@ H1/H2, H3, H4, H5, H6, H7 and F1. P0 and H8 have each passed once (above).
   (the grade includes the mains-hum check that kept TP9 out), and only as measures of its own
   (`ears_*`, `tp9_*`, `tp10_*`), never mixed into the forehead's. A second with poor ear contact
   gives no ear number; the forehead measures do not change either way.
+- Since 037 (2026-12-02) a single clean ear second counts on its own, and the ears' numbers
+  average the clean seconds of the last 30 s (at least 6 s of them), so scattered good contact
+  still gives ear numbers. `ears_coverage` and Live's caption say how much of the 30 s they come
+  from. The contact rules are unchanged.
 - Feature 002 (signal quality) marks each channel as usable or not for every stretch of a
   recording, and later features must use only the usable channels. They must still work when
   only the two forehead sensors are usable.

@@ -20,7 +20,7 @@ MUFUSE = "https://github.com/iLevyTate/MuFuse/catalogs/mufuse/1.0"
 
 # The measures a card shows, in order: (series, name, how its value is written)
 MEASURES: tuple[tuple[str, str, str], ...] = (
-    ("alpha_share", "Alpha", "share"),
+    ("alpha_above", "Alpha above the slope", "times"),  # 039: the compared alpha measure
     ("theta_share", "Theta", "share"),
     ("beta_share", "Beta", "share"),
     ("hr_bpm", "Heart rate", "bpm"),
@@ -36,6 +36,8 @@ Message = dict[str, Any]
 
 
 def _value_text(name: str, kind: str, value: float) -> str:
+    if kind == "times":  # log10 above the background slope, written as times its power
+        return f"{name} {10**value:.1f}x"
     return f"{name} {round(value * 100)}%" if kind == "share" else f"{name} {round(value)} bpm"
 
 
@@ -50,6 +52,10 @@ def _word(value: float, usual: tuple[float, float] | None) -> str:
     return "within your usual"
 
 
+def _against(usual: Mapping[str, tuple[float, float]] | None) -> str:
+    return "against your usual range" if usual else "no usual range yet"
+
+
 def reading_card(
     surface_id: str,
     values: Mapping[str, float | None],
@@ -59,7 +65,8 @@ def reading_card(
     One `createSurface` carrying its components and data model."""
     comps: list[Message] = [
         {"id": "root", "component": "Card", "child": "col"},
-        {"id": "head", "component": "Text", "text": "### What I looked at"},
+        # 038: name the baseline, so it is not mistaken for the strip's last half hour
+        {"id": "head", "component": "Text", "text": f"### What I looked at · {_against(usual)}"},
     ]
     rows: list[str] = []
     for series, name, kind in MEASURES:

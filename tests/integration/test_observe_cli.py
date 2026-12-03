@@ -24,7 +24,7 @@ def test_the_list_shows_shadow_mode_and_not_yet_known(db: Path) -> None:
     result = runner.invoke(app, ["interpreters"])
     assert result.exit_code == 0, result.output
     assert (
-        "attention_drift v1 (Attention drift, speculative): shadow, early feedback off"
+        "attention_drift v2 (Attention drift, speculative): shadow, early feedback off"
         in result.output
     )
     assert "random answers scored 0, next look at 50" in result.output

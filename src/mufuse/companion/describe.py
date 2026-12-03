@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-LINE = (("blinks_per_min", "blinks"), ("alpha_share", "alpha"), ("hr_bpm", "heart rate"))
+# 039: alpha against the half hour is alpha above the background slope, not its share
+LINE = (("blinks_per_min", "blinks"), ("alpha_above", "alpha"), ("hr_bpm", "heart rate"))
 STEADY = {"hr_bpm"}  # "usual" reads as "steady" for these
 
 

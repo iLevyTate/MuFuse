@@ -23,7 +23,7 @@ from typing import Any, Protocol
 
 from mufuse.chat.models import ModelUnavailableError, Turn
 
-MAX_TOKENS = 160
+MAX_TOKENS = 260  # six plain sentences (038; was 160 for four)
 TEMPERATURE = 0.3
 CONTEXT = 4096
 START_TIMEOUT_S = 90.0

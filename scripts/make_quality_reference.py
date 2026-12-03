@@ -42,6 +42,7 @@ WEARER = Wearer(
     noisy=((23.0, 25.0, "TP10"), (13.0, 15.0, "TP9"), (13.0, 15.0, "TP10")),
     flat=((26.0, 28.0, "TP9"),),
     railed=((29.0, 31.0, "AF7"),),
+    muscle=((22.0, 48.0, "AF8"),),  # rules v3: quiet muscle that only the shape test marks
     connect_s=0.0,
     first_data_s=0.0,
     scan_s=0.0,
@@ -109,6 +110,11 @@ def too_close(session: LoadedSession, quality: SessionQuality) -> list[str]:
                 check(f"{at} {c.sensor} mains share", c.mains_share, RULES.mains_share)
         if a.tension_uv is not None:
             check(f"{at} tension", a.tension_uv, RULES.tension_uv)
+        for m in a.muscle:
+            if m.tension_uv is not None:
+                check(f"{at} {m.sensor} tension", m.tension_uv, RULES.tension_uv)
+            if m.slope is not None:
+                check(f"{at} {m.sensor} shape", m.slope, RULES.shape_limit)
         rows = motion[(ts >= a.start) & (ts < a.end)]
         if rows.shape[0] >= RULES.motion_min_n:
             gyro = float(np.sqrt(np.mean(np.sum(rows[:, 3:6] ** 2, axis=1))))

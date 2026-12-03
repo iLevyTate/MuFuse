@@ -107,3 +107,12 @@ def test_the_answers_come_in_a_new_order_with_own_words_last() -> None:
     orders = {s.self_checkin(float(i)).order(answers) for i in range(20)}
     assert len(orders) > 5
     assert all(o[-1] == "own words" and sorted(o) == sorted(answers) for o in orders)
+
+
+def test_unsnooze_ends_a_snooze_at_once() -> None:
+    s = _scheduler()
+    s.snooze(0.0)
+    assert s.snoozed_until(10.0) == 3600.0
+    s.unsnooze()
+    assert not s.snoozed(10.0)
+    assert s.snoozed_until(10.0) is None

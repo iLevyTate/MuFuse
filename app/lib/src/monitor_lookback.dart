@@ -54,12 +54,12 @@ String describeMoment(Lookback l, double t) {
   }
   if (minute == null || minute.nGood == 0) return 'no reading at that moment';
   final parts = <String>[];
-  final alpha = minute.values['alpha_share'];
+  final alpha = minute.values['alpha_above']; // 039: the compared alpha
   final heart = minute.values['hr_bpm'];
   final usual = l.usual;
   if (alpha != null) {
-    final w = usualWord(alpha, usual?['alpha_share']);
-    parts.add(w == null ? 'alpha share ${percent(alpha)}' : 'alpha share ${usualPhrase(w)}');
+    final w = usualWord(alpha, usual?['alpha_above']);
+    parts.add(w == null ? 'alpha ${timesBackground(alpha)} the background' : 'alpha ${usualPhrase(w)}');
   }
   if (heart != null) {
     final w = usualWord(heart, usual?['hr_bpm']);
@@ -157,7 +157,7 @@ class ComparedCard extends StatelessWidget {
               const SizedBox(height: 4),
               for (final (series, name) in const [
                 ('hr_bpm', 'Heart rate'),
-                ('alpha_share', 'Alpha share'),
+                ('alpha_above', 'Alpha'),
                 ('blinks_per_min', 'Blinks'),
               ])
                 _row(name, l.compared[series], blinks: series == 'blinks_per_min'),

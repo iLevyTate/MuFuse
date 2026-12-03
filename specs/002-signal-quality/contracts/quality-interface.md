@@ -66,7 +66,11 @@ Used by the golden file and, later, by `mufuse serve` (005). Keys are stable wit
         "TP10": {"state": "good",  "reason": null,  "spread_uv": 13.2,  "mains_share": 0.40}
       },
       "coverage": {"level": "reduced", "out": ["TP9"]},
-      "eye": "yes", "tension": "no", "tension_uv": 4.8, "movement": "still"
+      "eye": "yes", "tension": "no", "tension_uv": 4.8, "movement": "still",
+      "muscle": {
+        "AF7": {"tension": "no", "tension_uv": 4.8, "shape": "no", "slope": 1.31},
+        "AF8": {"tension": "no", "tension_uv": 3.9, "shape": "yes", "slope": -0.42}
+      }
     },
     {"start": 13.0, "end": 15.4, "no_data": true}
   ],

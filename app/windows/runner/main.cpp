@@ -7,6 +7,24 @@
 #include "flutter_window.h"
 #include "utils.h"
 
+namespace {
+
+// Brings the monitor window that is already open to the front, restored if it was minimized. It
+// may still be starting (a second click right after the first), so it is looked for a few times.
+void ShowExistingMonitor() {
+  for (int tries = 0; tries < 50; ++tries) {
+    HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"MuFuse monitor");
+    if (existing != nullptr) {
+      ::ShowWindow(existing, ::IsIconic(existing) ? SW_RESTORE : SW_SHOW);
+      ::SetForegroundWindow(existing);
+      return;
+    }
+    ::Sleep(100);
+  }
+}
+
+}  // namespace
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -27,6 +45,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   const bool monitor =
       std::find(command_line_arguments.begin(), command_line_arguments.end(),
                 "--monitor") != command_line_arguments.end();
+
+  // One monitor window (036): a second start finds the first and brings it forward instead. The
+  // mutex also covers two starts in quick succession, before the first window has been made.
+  HANDLE monitor_lock = nullptr;
+  if (monitor) {
+    monitor_lock = ::CreateMutexW(nullptr, TRUE, L"Local\\MuFuseMonitorWindow");
+    if (monitor_lock != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS) {
+      ShowExistingMonitor();
+      ::CloseHandle(monitor_lock);
+      ::CoUninitialize();
+      return EXIT_SUCCESS;
+    }
+  }
 
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
@@ -58,6 +89,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::DispatchMessage(&msg);
   }
 
+  if (monitor_lock != nullptr) {
+    ::ReleaseMutex(monitor_lock);
+    ::CloseHandle(monitor_lock);
+  }
   ::CoUninitialize();
   return EXIT_SUCCESS;
 }

@@ -55,6 +55,7 @@ VALUES = {
     "delta_share": 0.31,
     "theta_share": 0.18,
     "alpha_share": 0.27,
+    "alpha_above": 0.31,
     "beta_share": 0.19,
     "gamma_share": 0.05,
     "af7_theta_share": 0.18,
@@ -84,11 +85,54 @@ def test_the_second_message_before_the_usual_is_ready() -> None:
 
 
 def test_the_second_message_with_the_usual() -> None:
-    usual = {"alpha_share": (0.15, 0.23), "theta_share": (0.14, 0.22), "hr_bpm": (58.0, 70.0)}
+    usual = {"alpha_above": (0.15, 0.23), "theta_share": (0.14, 0.22), "hr_bpm": (58.0, 70.0)}
     m = second_message(FeatureFrame(t=10.0, values=VALUES, z={}), None, usual, NEEDED)
-    assert m["usual"]["alpha_share"] == [0.15, 0.23]
-    assert m["words"] == {"alpha_share": "above", "theta_share": "within", "hr_bpm": "within"}
+    assert m["usual"]["alpha_above"] == [0.15, 0.23]
+    assert m["words"] == {"alpha_above": "above", "theta_share": "within", "hr_bpm": "within"}
+    assert m["alpha_above"] == VALUES["alpha_above"]
     assert m["contact"] == {}
+
+
+def _clean(states: dict[str, str]) -> QualityAnswer:
+    """A judged second without eye, muscle or movement marks: a good sensor reads clean."""
+    return replace(_answer(states), eye="no", tension="no", movement="still")
+
+
+EARS_30_S = {
+    "tp9_theta_share": 0.17,
+    "tp9_alpha_share": 0.43,
+    "tp9_beta_share": 0.11,
+    "tp10_theta_share": 0.16,
+    "tp10_alpha_share": 0.41,
+    "tp10_beta_share": 0.12,
+    "ears_theta_share": 0.165,
+    "ears_alpha_share": 0.42,
+    "ears_beta_share": 0.115,
+    "ears_coverage": 0.4,
+}
+
+
+def test_an_ear_counts_in_the_second_it_reads_clean_not_while_its_number_lasts() -> None:
+    # 037: an ear's numbers come from the clean seconds of the last 30 s, so they outlast its
+    # contact; the window draws an ear as reading only in a second it reads clean
+    frame = FeatureFrame(t=10.0, values=VALUES | EARS_30_S, z={})
+    now = second_message(frame, _clean({**CONTACT, "TP10": "poor"}), None, 3)
+    assert now["counted"] == ["AF7", "AF8", "TP9"]
+    assert set(now["sensors"]) == {"AF7", "AF8", "TP9"}
+    assert now["ears"] == {"theta": 0.165, "alpha": 0.42, "beta": 0.115}
+    assert now["ears_coverage"] == 0.4
+    assert second_message(frame, None, None, 3)["counted"] == ["AF7", "AF8"]
+
+
+def test_the_ears_of_the_second_alone_reach_the_window() -> None:
+    frame = FeatureFrame(
+        t=10.0, values=VALUES, z={}, ears_now={"theta": 0.2, "alpha": 0.5, "beta": 0.1}
+    )
+    m = second_message(frame, None, None, 3)
+    assert m["ears_now"] == {"theta": 0.2, "alpha": 0.5, "beta": 0.1}
+    assert m["ears_coverage"] is None  # a frame without it
+    plain = second_message(FeatureFrame(t=10.0, values=VALUES, z={}), None, None, 3)
+    assert plain["ears_now"] == {"theta": None, "alpha": None, "beta": None}
 
 
 def test_look_back_puts_the_numbers_together(tmp_path) -> None:
@@ -100,9 +144,9 @@ def test_look_back_puts_the_numbers_together(tmp_path) -> None:
     s.observation_started(sess, series="alpha_share", direction="higher", t=720.0)
     s.observation_ended(sess, series="alpha_share", t=780.0)
     for i, (good, alpha) in enumerate([(60, 0.10), (60, 0.20), (50, 0.30), (10, 0.9)]):
-        s.add_minute(sess, Minute(t=600.0 + 60 * i, n_good=good, values={"alpha_share": alpha}))
+        s.add_minute(sess, Minute(t=600.0 + 60 * i, n_good=good, values={"alpha_above": alpha}))
     s.end_session(sess, t=840.0)
-    body = lookback(s, sess, {"alpha_share": (0.15, 0.25)}, NEEDED)
+    body = lookback(s, sess, {"alpha_above": (0.15, 0.25)}, NEEDED)
     assert body["session"] == {"id": sess, "started": 600.0, "ended": 840.0}
     assert body["checkins"] == [
         {"t": 660.0, "source": "random", "answer": "planning", "text": None}
@@ -113,5 +157,5 @@ def test_look_back_puts_the_numbers_together(tmp_path) -> None:
     ]
     assert len(body["minutes"]) == 4
     assert body["left_out_s"] == pytest.approx(240 - 180)
-    assert body["compared"]["alpha_share"] == {"below": 1, "within": 1, "above": 1}
+    assert body["compared"]["alpha_above"] == {"below": 1, "within": 1, "above": 1}
     s.close()

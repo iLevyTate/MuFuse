@@ -134,6 +134,18 @@ class DemoModel:
             )
         said = facts.get("Against the wearer's baseline", "").replace(" · ", ", ")
         parts: list[str] = []
+        moved = _moved_since_start(system)  # 043: with the measures (038), the numbers lead
+        if moved:
+            good = signal.startswith("2 of 2")
+            return " ".join(
+                [
+                    *moved,
+                    "Both forehead sensors read well, so this is a fair reading."
+                    if good
+                    else "One forehead sensor is reading well, so take it lightly.",
+                    "Does that match how the last few minutes went?",
+                ]
+            )
         if shift:
             what, _, length = shift.rpartition(" for about ")
             parts.append(f"For about {length}, {what[0].lower()}{what[1:]}.")
@@ -147,3 +159,45 @@ class DemoModel:
         )
         parts.append("Does that fit anything you noticed just then?")
         return " ".join(parts)
+
+
+def _moved_since_start(system: str) -> list[str]:
+    """The demo stand-in's sentences from the measure lines (043): each measure that has a value
+    now and in the session's first minutes, how it moved, and where it sits in the usual range;
+    the session's length first. Two measures at most, the way a short answer would."""
+    minutes = ""
+    said: list[str] = []
+    for line in system.splitlines():
+        if line.startswith("Session so far: "):
+            minutes = line.removeprefix("Session so far: ").strip()
+        if not line.startswith("- ") or len(said) >= 2:
+            continue
+        name, _, rest = line[2:].partition(": ")
+        parts = [p.strip() for p in rest.split(",")]
+        now = next((p.removesuffix(" now") for p in parts if p.endswith(" now")), None)
+        first = next(
+            (
+                p.removesuffix(" in the session's first minutes")
+                for p in parts
+                if p.endswith("first minutes")
+            ),
+            None,
+        )
+        if now is None or first is None or now == first:
+            continue
+        way = "up" if _number(now) > _number(first) else "down"
+        sentence = (
+            f"{name[0].upper()}{name[1:]} is {now} now, {way} from {first} in your first minutes"
+        )
+        usual = next((p for p in parts if "usual range" in p), None)
+        if usual is not None:
+            sentence += f", {usual.split(' the wearer')[0]} your usual range"
+        said.append(sentence + ".")
+    if said and minutes:
+        said.insert(0, f"Over these {minutes}:")
+    return said
+
+
+def _number(text: str) -> float:
+    digits = "".join(c for c in text if c.isdigit() or c == ".")
+    return float(digits) if digits else 0.0
