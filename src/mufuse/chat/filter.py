@@ -61,7 +61,14 @@ _RULES: tuple[tuple[str, str], ...] = (
     (
         "accuracy claim",
         r"\b(?:accurately\s+(?:detects?|measures?|reads?|shows?)|medical[- ]grade|"
-        r"proven|guarantee\w*|100\s*%)\b",
+        r"proven|guarantee\w*|100\s*%)\b"
+        # 043: "so these numbers are reliable", said of what good contact gives; a hedge ("less
+        # reliable", "not as reliable") still passes
+        r"|\b(?:numbers?|readings?|measurements?|results?|data|values?|figures?)\s+"
+        r"(?:is|are|were|will\s+be|should\s+be)\s+(?:(?:very|quite|fairly|highly|pretty|all|"
+        r"now|still)\s+)?(?:reliable|accurate|trustworthy|correct|precise|exact|valid)\b"
+        r"|\b(?:reliable|accurate|trustworthy|precise)\s+(?:numbers?|readings?|measurements?|"
+        r"results?|data|values?|figures?)\b",
     ),
     (
         "mind reading",

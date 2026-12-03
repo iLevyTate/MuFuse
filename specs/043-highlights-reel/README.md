@@ -7,14 +7,21 @@ map, the chat answering from the session's numbers with its card, snooze, the pi
 **Gate.** `record_reel.ps1` (+ `record_pill.ps1`) records on the stage without touching real data;
 `make_reel.py` cuts it from the logged scene times; no stretch is still for more than 1.2 s.
 
+**Shots (043b).** The brain part ends on the Signals card's brain blood oxygen (fNIRS, titled
+"Experimental"); the desk part asks the real local model (llama.cpp, Qwen3.5-4B, no
+`MUFUSE_DEMO_CHAT`) and ends on Fit turning the head through each view. The chat is its own take,
+`record_chat.ps1`, so an answer that reads wrong is asked again without recording everything;
+check every answer against its card before cutting it in.
+
 ## Music
-`make_music.py` scores the reel in code, so the music is original and carries no licence: a pad,
-a plucked arpeggio, a lub-dub heartbeat pulse, bass and shaker at 75 beats a minute (a sixteenth is
-0.2 s, the grid the edit is cut on). The chords change on the cuts, a bell lands on each title,
-risers lead into the brain, the desk and the outro. The level follows the story: quiet intro
-(about -25 LUFS), building through the brain (-20), full at the desk (-15), a breath for "Local.
-Private. Yours." (-23), the outro on top (-13); -16 LUFS overall with one gain and a limiter
-(loudnorm alone flattened the range to 2 LU). `make_reel.py` writes the cut times it scores to.
+`make_music.py` scores the reel in code, so the music is original and carries no licence. v2
+(043b) fits the bars to the edit (about 82 beats a minute; `make_reel.py` labels each cut intro,
+brain, desk, statement or outro in `OUT.cuts.txt`), so the brain, the desk and the statement each
+start on a downbeat. Under the brain a pad opens slowly (a lowpass sweep) over plucked strings
+(Karplus-Strong) and a heartbeat; at the desk a falling bass (D, C#, B, G), a clap and a short tune
+on an FM electric piano; the statement is a breath; the outro plays the tune's first bar again. The
+right reverb is the left one through four all-passes, so the sides stay level (two separate noise
+tails left one side louder). -16 LUFS overall with one gain and a limiter.
 
 ## Found while recording, fixed
 - The pill's right-click menu (040) opened inside the pill's own small window and was clipped to a
@@ -24,10 +31,22 @@ Private. Yours." (-23), the outro on top (-13); -16 LUFS overall with one gain a
 - OCR on the stage read a locked, stale capture file: a new file per call, deleted after.
 - The seeded usual sat far below the lively wearer, so the map was orange everywhere: `seed.py
   --lively` centres it on the lively wearer's swings.
+- 043b, the real model's answer and its card disagreed. The system prompt told the model to say
+  "there is no usual range yet" every time, so it did even while quoting the usual range: it now
+  says so only for a measure the summary gives no range for. The card was read after the model
+  finished, from that one second; the answer was written from the summary's "now", the median of
+  the last 10 s when asked (038). The card now shows those medians, taken when asked.
+- 043b, the answer ended "so these numbers are reliable": the filter now blocks numbers, readings
+  or data called reliable, accurate or the like as an accuracy claim; a hedge ("less reliable")
+  passes.
 
 ## Open
 - The pill's activity line is the horizon: events only (shifts, check-ins, marks), so it is flat
   in a quiet session. A live signal trace would be a separate decision.
+- The chat take in reel v4 was recorded before the filter change and ends on the sentence it now
+  blocks: take it again before the reel is posted.
+- The lively wearer never blinks, so the chat reads its blink rate as zero. `Wearer.blinks` only
+  blinks once a second; a sparse, irregular blink would be its own small change to the simulator.
 
 ## Constitution Check
 Simulated data in a separate MUFUSE_HOME; only the stage and the app windows are recorded. The demo

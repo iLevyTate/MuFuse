@@ -90,6 +90,10 @@ def test_the_crisis_reply_is_fixed_and_names_real_lines() -> None:
         "There is no health concern here.",
         "That is not a medical issue.",
         "You do not need medical advice for this.",
+        # 043 reel: good contact said to make the numbers themselves right
+        "Both forehead sensors read well, so these numbers are reliable.",
+        "The readings are accurate now.",
+        "Good contact gives reliable numbers.",
     ],
 )
 def test_banned_phrasings_are_blocked(text: str) -> None:
@@ -108,6 +112,8 @@ def test_banned_phrasings_are_blocked(text: str) -> None:
         "You have good signal on AF7 and AF8.",
         "You answered 'planning' at the last check-in.",
         "MuFuse can't tell you anything about your health; it describes your signal.",
+        "Only one forehead sensor reads well, so these numbers are less reliable.",
+        "With loose contact the ear numbers are not as reliable.",
     ],
 )
 def test_descriptions_pass(text: str) -> None:
