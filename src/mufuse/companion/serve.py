@@ -868,7 +868,7 @@ class Engine:
             # the card shows the numbers the answer was written from: the summary's "now" (the
             # median of the last 10 s) when asked, not a later second the model finished in (043)
             recent = list(self._recent)[-10:]
-            asked = (_medians(recent) if recent else None, self._usual)
+            asked = (_medians(recent) if recent else None, self._usual, self._card_trails())
         reply = self._chat.ask(text, self.summary(), notes=find(text, moved=moved))
         message = self._message(
             "chat",
@@ -884,10 +884,20 @@ class Engine:
             self._card(*asked)
         return {**message, "type": "ok", "reply": reply.text}
 
+    def _card_trails(self) -> dict[str, list[float | None]]:
+        """044: each card measure over the card's last minutes, one trail point every 10 s, for
+        its line. Called with the lock held."""
+        if not self._recent:
+            return {}
+        since = self._recent[-1].t - a2ui.TRAIL_MIN * 60.0
+        frames = [f for f in self._trail if f.t > since]
+        return {s: [f.values.get(s) for f in frames] for s, _, _ in a2ui.MEASURES}
+
     def _card(
         self,
         values: Mapping[str, float | None] | None,
         usual: Mapping[str, tuple[float, float]] | None,
+        trails: Mapping[str, list[float | None]],
     ) -> None:
         """A card of what the answer looked at (034): the numbers, by code, as A2UI messages."""
         if values is None:
@@ -896,7 +906,7 @@ class Engine:
             self._cards += 1
             surface = f"card-{self._cards}"
             self._open_cards.add(surface)
-        for m in a2ui.reading_card(surface, values, usual):
+        for m in a2ui.reading_card(surface, values, usual, trails):
             self.hub.publish(self._message("a2ui", message=m))
 
     def _a2ui_cmd(self, body: Mapping[str, Any]) -> Message:

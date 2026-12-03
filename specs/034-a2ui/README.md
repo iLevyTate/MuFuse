@@ -16,8 +16,8 @@ is current (v0.9 is closed).
 2. **A2UI v1.0 messages** over the existing stream: each is the `message` of an `a2ui` event;
    `createSurface` (with its `components` and `dataModel`), `updateDataModel`, `deleteSurface`.
    Components from the basic catalog (Card, Column, Row, Text, Button, Divider) and one of
-   MuFuse's own (`UsualBar`: value, low, high) under its own catalog id, which v1.0 allows on the
-   same surface (`@catalogId`).
+   MuFuse's own (`UsualBar`: value, low, high; a line, `Trend`, since 044) under its own catalog
+   id, which v1.0 allows on the same surface (`@catalogId`).
 3. **Buttons send A2UI `action` messages** back as the `a2ui_action` command: `ask` (only the
    card's own fixed questions: "How far can I trust this?", "What is alpha?"), `keep` (the card's
    numbers as a note tagged `chat`, the button then reads "Kept") and `hide` (the card goes).
