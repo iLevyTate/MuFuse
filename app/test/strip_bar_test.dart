@@ -191,4 +191,19 @@ void main() {
     expect(find.text('copied'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
+
+  // 042: a low battery is the likeliest reason a band drops and will not come back
+  test('the battery warns in amber at 20% or less and in red at 10% or less', () {
+    expect(lowBattery(null), isNull);
+    expect(lowBattery(64), isNull);
+    expect(lowBattery(20), fairAmber);
+    expect(lowBattery(10), clipRed);
+  });
+
+  testWidgets('the strip shows the battery only when it is low', (tester) async {
+    await pumpBar(tester, const StripState(connected: true, line: 'blinks usual', battery: 64));
+    expect(find.byKey(const Key('battery')), findsNothing);
+    await pumpBar(tester, const StripState(connected: true, line: 'blinks usual', battery: 8));
+    expect(find.text('battery 8%'), findsOneWidget);
+  });
 }

@@ -26,12 +26,18 @@ function Read-Words([string]$path) {
 
 # Capture a screen area and find `word` in it; its centre in screen pixels, or $null.
 function Find-Text([string]$word, [int]$x, [int]$y, [int]$w, [int]$h) {
-  $png = Join-Path $env:TEMP "mufuse-find.png"
+  # a new file each time (043): a locked or stale one was read instead of the screen
+  $png = Join-Path $env:TEMP ("mufuse-find-{0}.png" -f [guid]::NewGuid().ToString("N"))
   & ffmpeg -y -loglevel error -f gdigrab -offset_x $x -offset_y $y -video_size "$($w - $w % 2)x$($h - $h % 2)" -i desktop -frames:v 1 $png
-  foreach ($found in Read-Words $png) {
-    if ($found.Text -like "$word*") {
-      return [pscustomobject]@{ X = $x + $found.Box.X + $found.Box.Width / 2; Y = $y + $found.Box.Y + $found.Box.Height / 2 }
+  if (-not (Test-Path $png)) { return $null }
+  try {
+    foreach ($found in Read-Words $png) {
+      if ($found.Text -like "$word*") {
+        return [pscustomobject]@{ X = $x + $found.Box.X + $found.Box.Width / 2; Y = $y + $found.Box.Y + $found.Box.Height / 2 }
+      }
     }
+    return $null
+  } finally {
+    Remove-Item $png -ErrorAction SilentlyContinue
   }
-  return $null
 }

@@ -10,6 +10,7 @@
  "focus": false,
  "snoozed": false,
  "snoozed_until": null,
+ "battery": 64,
  "line": "waiting for signal",
  "open_checkin": null
 }

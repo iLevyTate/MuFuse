@@ -293,4 +293,9 @@ void main() {
     expect(s.contact('AF7'), isNull);
     expect(s.contact('TP9'), isNull);
   });
+
+  test("the window keeps the headband's battery from each status (042)", () {
+    final s = reduceMonitor(const MonitorState(), {...example('status'), 'battery': 9});
+    expect(s.battery, 9);
+  });
 }

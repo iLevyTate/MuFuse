@@ -27,6 +27,7 @@ import 'monitor_parts.dart';
 import 'monitor_settings.dart';
 import 'monitor_state.dart';
 import 'monitor_try.dart';
+import 'strip_bar.dart' show lowBattery;
 import 'theme.dart';
 
 export 'monitor_settings.dart' show MonitorActions;
@@ -356,6 +357,8 @@ class _MonitorViewState extends State<MonitorView> {
       StatusPill(text, dot: colour, glow: colour != inkFaint),
       if (widget.engineRunning && s.recording) StatusPill('Recording · private', dot: inkSoft, compact: narrow),
       if (widget.engineRunning && s.quiet) const StatusPill('Quiet'),
+      if (widget.engineRunning && lowBattery(s.battery) != null)
+        StatusPill('Battery ${s.battery}%', key: const Key('battery-pill'), dot: lowBattery(s.battery)),
     ];
   }
 }
