@@ -9,23 +9,23 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'monitor_paint.dart';
+import 'monitor_state.dart' show timesBackground;
 import 'strip_state.dart';
 import 'theme.dart';
 
-/// The measures shown, in order, with how each value reads. Ear sensors play no part (issue #12).
+/// The measures shown, in order, with how each value reads. Ear sensors play no part (issue #12);
+/// nor does the beat-to-beat swing, which reads high from the forehead light (039).
 const rows = <(String, String, String Function(double))>[
   ('blinks_per_min', 'Blink rate', _perMin),
-  ('alpha_share', 'Alpha', _share),
+  ('alpha_above', 'Alpha', timesBackground), // 039: above the background slope, not a share
   ('theta_share', 'Theta', _share),
   ('hr_bpm', 'Heart rate', _bpm),
-  ('rmssd_ms', 'HRV', _ms),
   ('exponent', '1/f slope', _slope),
 ];
 
 String _perMin(double v) => '${v.round()} /min';
 String _share(double v) => '${(v * 100).round()}%';
 String _bpm(double v) => '${v.round()} bpm';
-String _ms(double v) => '${v.round()} ms';
 String _slope(double v) => v.toStringAsFixed(2);
 
 /// Where a z-score sits on the card's scale: 0 at -3, 0.5 at the baseline, 1 at +3.

@@ -33,7 +33,7 @@ def test_an_answer_brings_a_card_of_what_was_looked_at(tmp_path: Path) -> None:
     assert card["version"] == "1.0"
     surface = card["createSurface"]
     ids = {c["id"] for c in surface["components"]}
-    assert {"root", "value-alpha_share", "keep", "hide", "ask-trust"} <= ids
+    assert {"root", "value-alpha_above", "keep", "hide", "ask-trust"} <= ids
     engine.stop()
 
 

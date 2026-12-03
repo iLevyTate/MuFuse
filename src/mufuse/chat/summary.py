@@ -59,12 +59,30 @@ class Summary:
 
 
 # The measures the chat may talk about, as the wearer sees them: series, name, number, unit.
-# Not RMSSD: from the forehead light it reads about 2.4 times the ECG value
-# (docs/research/2026-12-02-analysis-audit.md), so it is not a number to talk about.
+# Not RMSSD: from the forehead light it reads about 2.3 to 2.4 times the ECG value
+# (docs/research/2026-12-02-analysis-audit.md, scripts/datasets/pulse_check.py), so it is not a
+# number to talk about. 039: alpha above the background slope is the compared alpha measure;
+# the shares are of the 2-40 Hz forehead signal, and say so.
 SERIES: tuple[tuple[str, str, Callable[[float], str], str], ...] = (
-    ("alpha_share", "alpha share of the forehead signal", lambda v: f"{v * 100:.0f}", "%"),
-    ("theta_share", "theta share of the forehead signal", lambda v: f"{v * 100:.0f}", "%"),
-    ("beta_share", "beta share of the forehead signal", lambda v: f"{v * 100:.0f}", "%"),
+    (
+        "alpha_above",
+        "alpha above the background slope",
+        lambda v: f"{10**v:.1f}",
+        " times the background",
+    ),
+    (
+        "alpha_share",
+        "alpha share of the 2-40 Hz forehead signal",
+        lambda v: f"{v * 100:.0f}",
+        "%",
+    ),
+    (
+        "theta_share",
+        "theta share of the 2-40 Hz forehead signal",
+        lambda v: f"{v * 100:.0f}",
+        "%",
+    ),
+    ("beta_share", "beta share of the 2-40 Hz forehead signal", lambda v: f"{v * 100:.0f}", "%"),
     ("alpha_hz", "alpha peak", lambda v: f"{v:.1f}", " Hz"),
     ("exponent", "1/f slope (aperiodic exponent)", lambda v: f"{v:.2f}", ""),
     ("blinks_per_min", "blink rate", lambda v: f"{v:.0f}", " per minute"),

@@ -20,11 +20,10 @@ START_Z, END_Z = 2.0, 1.0
 NAMES = {
     "exponent": "spectral slope",
     "theta_share": "theta",
-    "alpha_share": "alpha",
+    "alpha_above": "alpha above the background slope",
     "beta_share": "beta",
     "blinks_per_min": "blink rate",
     "hr_bpm": "heart rate",
-    "rmssd_ms": "pulse variability",
 }
 
 Direction = Literal["higher", "lower"]

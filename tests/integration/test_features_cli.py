@@ -25,7 +25,7 @@ def resting_session(tmp_path_factory: pytest.TempPathFactory) -> Path:
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("MUFUSE_SIM_WEARER", "resting")
         result = runner.invoke(
-            app, ["record", "--source", "sim", "--duration", "12", "--out", str(out)]
+            app, ["record", "--source", "sim", "--duration", "22", "--out", str(out)]
         )
     assert result.exit_code == 0, result.output
     (session,) = [p for p in out.iterdir() if p.is_dir()]
@@ -57,7 +57,7 @@ def test_features_writes_one_csv_row_per_second(resting_session: Path, tmp_path:
     assert rows
     assert set(rows[0]) == {"t", "features", "rules", *SERIES, *(f"z_{s}" for s in WITH_BASELINE)}
     assert {r["features"] for r in rows} == {FEATURES_VERSION}
-    assert any(r["exponent"] for r in rows)
+    assert any(r["alpha_share"] for r in rows)  # 039: the slope needs a minute of clean pairs
 
 
 def test_features_of_an_unreadable_session_exits_6(tmp_path: Path) -> None:

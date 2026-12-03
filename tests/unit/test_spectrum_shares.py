@@ -25,7 +25,7 @@ def test_power_at_exactly_40_hz_is_gamma() -> None:
 
 
 def test_delta_and_gamma_are_frame_series_without_a_baseline() -> None:
-    assert FEATURES_VERSION == "5"
+    assert FEATURES_VERSION == "7"
     for name in ("delta_share", "gamma_share"):
         assert name in SERIES
         assert name not in WITH_BASELINE
@@ -47,3 +47,10 @@ def test_one_clean_second_at_1_hz_bins_splits_the_ears_bands_cleanly() -> None:
 def test_the_ears_coverage_is_a_series_without_a_baseline() -> None:
     assert "ears_coverage" in SERIES
     assert "ears_coverage" not in WITH_BASELINE
+
+
+def test_alpha_above_the_slope_is_the_compared_alpha_and_the_share_is_not() -> None:
+    # 039 (the owner's decision): it won on the eyes-closed effect and on reliability
+    assert "alpha_above" in WITH_BASELINE
+    assert "alpha_share" not in WITH_BASELINE
+    assert "alpha_share" in SERIES

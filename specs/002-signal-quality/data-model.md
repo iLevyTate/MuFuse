@@ -11,7 +11,7 @@ recording each time it is asked for. Exact rules: [contracts/quality-rules.md](.
 | Coverage | level (`full`, `reduced`, `one_forehead`, `none`), out (sensors that are not good) | From the four contact states. Only AF7 and AF8 decide between the three lower levels. |
 | Blink | t (onset, seconds), duration_s | Found on AF7 and AF8 only. Two blinks are at least 0.8 s apart. Listed in time order. |
 | Span | kind (`tension`, `movement`), start, end | Marked stretches in a row are one span. Start and end are stretch edges. A gap ends a span. |
-| QualityAnswer | start, end, rules, contact (4 × ContactState), coverage, eye (`yes`, `no`, `unavailable`), tension (`yes`, `no`, `unavailable`), tension_uv (number or none), movement (`still`, `moving`, `unknown`), no_data (bool) | One per stretch. Derived: `disturbances`, `clean(sensor)`, `reasons(sensor)`. A no-data answer covers one gap; it has no contact states, and every sensor is not clean with the single reason `no_data`. |
+| QualityAnswer | start, end, rules, contact (4 × ContactState), coverage, eye (`yes`, `no`, `unavailable`), tension (`yes`, `no`, `unavailable`), tension_uv (number or none), movement (`still`, `moving`, `unknown`), no_data (bool), muscle (rules v3: per forehead sensor its tension mark, its level, its shape mark and the local exponent it read) | One per stretch. Derived: `disturbances`, `clean(sensor)`, `reasons(sensor)`. A no-data answer covers one gap; it has no contact states, and every sensor is not clean with the single reason `no_data`. |
 | SessionQuality | rules, answers, blinks, tension spans, movement spans | The whole of one session, in time order. What `judge()` returns and what the golden file holds. |
 | QualitySummary | rules; judged_s; no_data_s; per sensor: share good, settling, noisy, no contact, clean; coverage shares; blinks, blinks_per_min, blink_available_s; tension share; movement share, movement_unknown_s | Shares are over judged time, so time without data is left out of all of them. Blinks per minute are over the time the blink mark was available. A share with nothing to divide by is "not available", never 0. |
 | Cue | t (seconds, same clock as the samples), kind (`blink`, `clench`, `turn`, `lift`, `down`, `quiet_open`, `quiet_closed`, `end`), sensor (for `lift` and `down`) | Stored as a system marker with the label `q:<kind>` or `q:<kind>:<sensor>`. Deleted with its recording. |
@@ -23,7 +23,9 @@ recording each time it is asked for. Exact rules: [contracts/quality-rules.md](.
   `tension_unavailable`, `movement_unknown`.
 - `clean(sensor)`: the sensor's contact state is `good` and `disturbances` is empty.
 - `reasons(sensor)`: empty when clean. Else the contact part (`settling`, or `noisy:<reason>`, or
-  `none:<reason>`), if the state is not `good`, followed by `disturbances`.
+  `none:<reason>`), if the state is not `good`, followed by `disturbances`. Rules v3: for AF7 and AF8 the
+  disturbances read the sensor's own marks, in this order: `eye`, `tension`, `shape`, `movement`, then
+  `eye_unavailable`, `tension_unavailable`, `shape_unavailable`, `movement_unknown`.
 
 ## State rule: contact of one sensor
 

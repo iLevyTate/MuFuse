@@ -58,14 +58,15 @@
   1700000020.31
  ],
  "exponent": 1.502,
+ "alpha_above": 0.281,
  "usual": {
   "theta_share": [
    0.147,
    0.21
   ],
-  "alpha_share": [
-   0.16,
-   0.25
+  "alpha_above": [
+   0.12,
+   0.24
   ],
   "beta_share": [
    0.169,
@@ -78,18 +79,13 @@
   "blinks_per_min": [
    9.0,
    18.0
-  ],
-  "rmssd_ms": [
-   31.0,
-   40.0
   ]
  },
  "words": {
   "theta_share": "within",
-  "alpha_share": "above",
+  "alpha_above": "above",
   "beta_share": "below",
-  "hr_bpm": "above",
-  "rmssd_ms": "above"
+  "hr_bpm": "above"
  },
  "progress": {
   "sessions": 7,

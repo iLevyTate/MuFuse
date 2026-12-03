@@ -13,5 +13,8 @@ The time between heartbeats is never quite the same. Beat-to-beat swing is how m
 from one beat to the next, in milliseconds.
 
 The headband reads the light from your forehead 64 times a second, which is coarse for timing
-beats, so this number reads high and is marked Experimental. Breathing slowly, about six
-breaths a minute, makes the swing larger and easier to see.
+beats. On public Muse S Athena recordings made beside an ECG, this number read more than twice the
+ECG's value (about 2.3 to 2.4 times), so it is marked Experimental and never compared with your
+usual range or your last half hour. Breathing slowly, about six breaths a minute, makes the swing
+larger and easier to see; the breathing exercise reads that larger swing, which the timing does
+not hide.

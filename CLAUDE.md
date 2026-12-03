@@ -33,7 +33,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 
 ## Architecture (src/mufuse)
 - `acquisition/source.py` — `HeadbandSource` protocol; implementations: `brainflow_athena.py` (real,
-  BrainFlow board 67), `simulated.py` (deterministic, CI), `playback.py` (recorded sessions).
+  BrainFlow board 67), `simulated.py` (deterministic, CI; EEG over a 1/f background since 039,
+  `Wearer.muscle` for quiet muscle under one sensor), `playback.py` (recorded sessions).
 - `acquisition/athena.py` — stream layout; a test asserts it matches installed BrainFlow descriptors.
 - `acquisition/timing.py` — `Retimer`: BrainFlow stamps arrival time (~24% duplicate EEG stamps);
   never drop samples, retime them. Gaps > 0.25 s are preserved.
@@ -44,6 +45,10 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   scorer; `public_set.py` the Muse 2 set. Rules: `specs/002-signal-quality/contracts/quality-rules.md`.
   Rules v2 (016) adds `clench.py`, a learned clench detector that may only add tension marks; its
   weights are plain numbers in `clench_weights.py`, written by `scripts/datasets/train_clench.py`.
+  Rules v3 (039): AF7 and AF8 each have their own tension mark and a shape mark (`answer.marks(s)`;
+  `tension.py` `ShapeTracker`: the median 15-30 Hz spectrum of the sensor's last 60 stretches, local
+  exponent ≤ 0.3 = not EEG-shaped). A forehead sensor is clean by its own marks, an ear by the
+  stretch's `tension` (either forehead sensor's), which the strip and the spans also read.
 - `datasets/` — feature 016: `registry.py` (public sets with licence and published checksum),
   `fetch.py` (`mufuse datasets fetch`, into `<data>/Cache/datasets`, never the repo), importers
   `ravi.py` (Athena) and `heroic.py` (Muse 2) into `LoadedSession`; files without motion data pass
@@ -51,7 +56,13 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - `features/` — feature 003: `engine.py` makes one frame per judged second (exponent, alpha
   peak, band shares, blink rate, HR, RMSSD, z-scores vs a rolling personal baseline), the same
   live and replayed; constants in `params.py` (`FEATURES_VERSION`); golden frames in
-  `tests/data/features_reference/` (`scripts/make_features_reference.py`).
+  `tests/data/features_reference/` (`scripts/make_features_reference.py`). Since v6 (039): the
+  exponent is fitted over 2-33 Hz (7-14 left out) on a sensor's newest 60 clean pairs and counts
+  only with r² ≥ 0.8 and > 0.3 (`usable`); the alpha peak is a true local maximum, parabola-refined,
+  from the same pairs; every share is of 2-40 Hz (8 s). Since v7 the compared alpha (z-score, usual
+  range, observations, `attention_drift`) is `alpha_above`, log10 over 8-13 Hz above the line of the
+  same 8 s (shown as "2.0×" the background); `alpha_share` is shown, never compared. RMSSD is in no
+  z-score, usual range or observation (it reads ~2.3x an ECG, `scripts/datasets/pulse_check.py`).
 - `companion/` — feature 005: `store.py` (SQLite in the user data folder: sessions, check-ins by
   source, marks), `scheduler.py` (random check-ins ≥ 30%, 15 min spacing, quiet times),
   `describe.py` (the baseline line, words for the signal only), `a2ui.py` (034: A2UI v1.0 cards after

@@ -7,7 +7,15 @@ from dataclasses import FrozenInstanceError, replace
 import pytest
 
 from mufuse.acquisition import contact, signal_check
-from mufuse.quality.answer import SENSORS, Blink, ContactState, Coverage, QualityAnswer, Span
+from mufuse.quality.answer import (
+    SENSORS,
+    Blink,
+    ContactState,
+    Coverage,
+    QualityAnswer,
+    SensorMarks,
+    Span,
+)
 from mufuse.quality.rules import RULES, RULES_VERSION, Rules
 
 GOOD = tuple(ContactState(name, "good", None, 14.0, 0.1) for name in SENSORS)
@@ -32,8 +40,8 @@ def _with(sensor: str, state: str, reason: str | None) -> QualityAnswer:
     return replace(CLEAN, contact=changed)
 
 
-def test_the_rules_are_version_1_and_cannot_be_changed_in_place() -> None:
-    assert RULES_VERSION == "2"
+def test_the_rules_are_version_3_and_cannot_be_changed_in_place() -> None:
+    assert RULES_VERSION == "3"
     assert RULES.version == RULES_VERSION
     assert Rules() == RULES
     with pytest.raises(FrozenInstanceError):
@@ -111,6 +119,30 @@ def test_a_sensor_that_is_not_good_is_not_clean_and_says_why() -> None:
     assert _with("AF8", "settling", None).reasons("AF8") == ("settling",)
     assert _with("AF8", "settling", None).clean("AF7")
     assert _with("AF7", "noisy", "loud").state("AF7").reason == "loud"
+
+
+def test_a_forehead_sensor_answers_to_its_own_marks() -> None:
+    own = (
+        SensorMarks("AF7", "yes", 14.0, "no", 1.2),
+        SensorMarks("AF8", "no", 3.0, "yes", 0.1),
+    )
+    answer = replace(CLEAN, tension="yes", tension_uv=14.0, muscle=own)
+    assert answer.reasons("AF7") == ("tension",)
+    assert answer.reasons("AF8") == ("shape",)
+    assert answer.reasons("TP9") == ("tension",)  # an ear answers to the stretch's mark
+    assert answer.marks("AF8") == own[1]
+    assert answer.marks("TP9") is None
+    unknown = (
+        SensorMarks("AF7", "unavailable", None, "unavailable", None),
+        SensorMarks("AF8", "no", 3.0, "unavailable", None),
+    )
+    later = replace(CLEAN, movement="unknown", muscle=unknown)
+    assert later.reasons("AF7") == (
+        "tension_unavailable",
+        "shape_unavailable",
+        "movement_unknown",
+    )
+    assert later.reasons("AF8") == ("shape_unavailable", "movement_unknown")
 
 
 def test_an_answer_does_not_know_other_sensors() -> None:

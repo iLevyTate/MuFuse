@@ -382,9 +382,9 @@ void main() {
   group('Live › Overview', () {
     testWidgets('O1 the usual range is a band behind the track with a bracket; the fill is on top', (tester) async {
       await pumpView(tester, replayedState());
-      expect(find.byKey(const Key('usual-band')), findsNWidgets(3));
-      expect(find.byKey(const Key('usual-bracket')), findsNWidgets(3));
-      final alpha = find.ancestor(of: find.byKey(const Key('band-alpha')), matching: find.byType(Row)).first;
+      expect(find.byKey(const Key('usual-band')), findsNWidgets(2)); // 039: alpha's share has no usual range
+      expect(find.byKey(const Key('usual-bracket')), findsNWidgets(2));
+      final alpha = find.ancestor(of: find.byKey(const Key('band-theta')), matching: find.byType(Row)).first;
       final stack = tester.widget<Stack>(find.descendant(of: alpha, matching: find.byType(Stack)).first);
       final keys = [for (final c in stack.children) ((c as Positioned).child.key as ValueKey?)?.value];
       expect(keys.indexOf('usual-band'), lessThan(keys.indexOf('share-fill')));
@@ -430,10 +430,10 @@ void main() {
         expect(p.didExceedMaxLines, isFalse);
         final card = tester.getRect(find.ancestor(of: find.byKey(const Key('read-more')), matching: find.byType(MCard)));
         expect(tester.getRect(find.byKey(const Key('read-more'))).bottom, lessThanOrEqualTo(card.bottom));
-        expect(find.text("WHAT YOU'RE SEEING · ALPHA SHARE"), findsOneWidget);
+        expect(find.text("WHAT YOU'RE SEEING · ALPHA"), findsOneWidget);
         await tester.tap(find.byKey(const Key('read-more')));
         await tester.pump();
-        expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha share');
+        expect(tester.widget<Text>(find.byKey(const Key('note-title'))).data, 'Alpha');
       });
     }
 
@@ -491,11 +491,12 @@ void main() {
     testWidgets('S3 the heart card: decision-17 words with a usual range, beat-to-beat tagged Experimental', (tester) async {
       await pumpView(tester, replayedState(), live: LiveView.signals);
       expect(tester.widget<Text>(find.byKey(const Key('heart-word'))).data, endsWith('your usual range'));
-      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms\nabove your usual range');
+      // 039: the swing reads high from the forehead light, so it says so and is compared with nothing
+      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms\n$swingCaveat');
       expect(tester.widget<Tier>(find.byKey(const Key('swing-tier'))).kind, TierKind.experimental);
       expect(find.textContaining('higher than usual'), findsNothing);
       await pumpView(tester, replayedState(usual: false, sessions: 2), live: LiveView.signals);
-      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms'); // no word without a range
+      expect(tester.widget<Text>(find.byKey(const Key('swing'))).data, 'Beat-to-beat swing 41 ms\n$swingCaveat');
       expect(find.byKey(const Key('swing-tier')), findsOneWidget);
     });
 

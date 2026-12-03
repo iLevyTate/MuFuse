@@ -1,4 +1,4 @@
-"""The features reference: one simulated resting minute and a half, and its frames (003 gate).
+"""The features reference: three simulated resting minutes, and their frames (003 gate).
 
 Shared by `scripts/make_features_reference.py`, which writes it, and the test that reads it.
 """
@@ -13,7 +13,7 @@ from mufuse.features.params import FEATURES_VERSION
 from tests.conftest import QUICK, FakeClock, rehearse
 
 REFERENCE = Path(__file__).resolve().parent / "data" / "features_reference" / "frames.json"
-SECONDS = 90.0
+SECONDS = 180.0  # 039: the slope needs a minute of clean pairs, its z-score a minute more
 WEARER = replace(
     QUICK,
     resting=True,

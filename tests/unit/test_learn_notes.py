@@ -44,6 +44,7 @@ def test_find_returns_at_most_k_and_nothing_for_nothing() -> None:
 def test_each_measure_has_its_note() -> None:
     for series, note_id in [
         ("alpha_share", "alpha"),
+        ("alpha_above", "alpha"),
         ("theta_share", "theta"),
         ("beta_share", "beta"),
         ("delta_share", "delta"),
@@ -58,6 +59,23 @@ def test_each_measure_has_its_note() -> None:
         assert note.id == note_id
 
 
+def test_the_notes_say_what_039_changed() -> None:
+    # docs/research/2026-12-02-analysis-audit.md, section 12
+    by_id = {n.id: n for n in NOTES}
+    for share in ("alpha", "theta", "beta"):
+        assert "2 to 40 Hz" in by_id[share].body, share
+    assert "above that background slope" in by_id["alpha"].body  # the compared alpha
+    assert by_id["alpha"].tier == "Personal pattern"  # well established at the back of the head
+    assert "drows" not in by_id["alpha"].moves_it
+    assert "ECG" in by_id["beat-to-beat"].body
+    assert "never compared" in by_id["beat-to-beat"].body
+    assert "sideways" in by_id["blinks"].body
+    assert "plainest" not in by_id["blinks"].body
+    assert "drows" not in by_id["slope"].moves_it
+    assert "sleep" in by_id["slope"].moves_it
+    assert "minute" in by_id["slope"].body
+
+
 def test_a_broken_note_is_refused() -> None:
     with pytest.raises(ValueError, match="front matter"):
         parse("no front matter here", "x.md")
@@ -68,5 +86,5 @@ def test_a_broken_note_is_refused() -> None:
 def test_a_note_as_the_app_receives_it() -> None:
     m = note_message(for_series("alpha_share"))  # type: ignore[arg-type]
     assert m["id"] == "alpha"
-    assert m["tier"] == "Well established"
+    assert m["tier"] == "Personal pattern"
     assert m["sources"][0].startswith("Berger H (1929)")

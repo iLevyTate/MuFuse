@@ -96,10 +96,12 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('word-TP10'))).data, 'settling'); // TP10 is settling
     expect(find.text('mostly eye movement here'), findsOneWidget);
     expect(find.text('mostly muscle here'), findsOneWidget);
+    // 039: the card says what the shares are of
+    expect(tester.widget<Text>(find.byKey(const Key('shares-of'))).data, startsWith('share of 2–40 Hz · '));
     expect(find.textContaining('2–4 Hz', findRichText: true), findsOneWidget);
     expect(find.textContaining('30–40 Hz', findRichText: true), findsOneWidget);
-    expect(find.byKey(const Key('usual-band')), findsNWidgets(3)); // theta, alpha, beta only
-    expect(tester.widget<Text>(find.byKey(const Key('band-alpha'))).data, 'above usual');
+    expect(find.byKey(const Key('usual-band')), findsNWidgets(2)); // theta and beta: 039 compares alpha above the slope, not its share
+    expect(tester.widget<Text>(find.byKey(const Key('band-alpha'))).data, 'over background: above usual'); // 039
     expect(find.text('Forehead reading'), findsOneWidget);
     expect(find.text('Recording · private'), findsOneWidget);
   });
@@ -118,7 +120,7 @@ void main() {
   testWidgets('the headline describes the signal against the usual range, never the person', (tester) async {
     await pumpMonitor(tester, replayedState());
     final headline = tester.widget<Text>(find.byKey(const Key('headline'))).textSpan!.toPlainText();
-    expect(headline, startsWith('Alpha share is above your usual range'));
+    expect(headline, startsWith('Alpha over the background is above your usual range'));
     for (final word in ['calm', 'focused', 'stressed', 'anxious', 'score']) {
       expect(headline.toLowerCase(), isNot(contains(word)));
     }
@@ -126,7 +128,7 @@ void main() {
 
   testWidgets('while the usual range is learnt, the window says so and compares nothing', (tester) async {
     await pumpMonitor(tester, replayedState(usual: false, sessions: 2));
-    expect(find.text('Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
+    expect(find.text('share of 2–40 Hz · Learning your usual · session 3 of 7'), findsOneWidget); // the rhythms card
     expect(find.byKey(const Key('usual-band')), findsNothing);
     expect(find.text('above usual'), findsNothing);
     expect(find.text('learning your usual'), findsNWidgets(3));
@@ -159,7 +161,7 @@ void main() {
     expect(find.byKey(const Key('oxygen-trace')), findsOneWidget);
     expect(find.text(BloodOxygenCard.caveat), findsOneWidget); // how far to trust it, beside it
     expect(find.text('Experimental'), findsWidgets);
-    expect(find.text("WHAT YOU'RE SEEING · ALPHA SHARE"), findsOneWidget);
+    expect(find.text("WHAT YOU'RE SEEING · ALPHA"), findsOneWidget);
     expect(find.textContaining('Alpha is the part of the forehead signal', findRichText: true), findsOneWidget); // the alpha note
     expect(find.text('Read more in Learn ›'), findsOneWidget);
     expect(find.text('Well established'), findsWidgets);
@@ -240,7 +242,7 @@ void main() {
     expect(headline, '2 minutes at your desk. No check-ins this time.');
     expect(find.text('8 s left out of the readings. Nothing is filled in over those gaps.'), findsOneWidget);
     expect(find.text("DIDN'T MATCH HOW YOU FELT"), findsOneWidget);
-    expect(find.textContaining('Alpha share within usual · heart rate above usual', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Alpha within usual · heart rate above usual', findRichText: true), findsOneWidget);
     expect(find.textContaining('No score.'), findsOneWidget);
     expect(find.text('0 below · 0 within · 2 above'), findsOneWidget);
     expect(find.text('Patterns appear after a few weeks of random check-ins.'), findsOneWidget);

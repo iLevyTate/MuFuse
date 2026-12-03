@@ -87,7 +87,7 @@ def test_the_cues_land_in_the_markers_at_their_times(rehearsed: Labelled) -> Non
 def test_quality_score_reads_the_session_back(rehearsed: Labelled) -> None:
     shown = CliRunner().invoke(app, ["quality", "score", str(rehearsed.folder)])
     assert shown.exit_code == 0, shown.output
-    assert "Labelled session score (rules 2" in shown.output
+    assert "Labelled session score (rules 3" in shown.output
     assert "replay        not checked" in shown.output
     assert "RESULT        pass" in shown.output
 

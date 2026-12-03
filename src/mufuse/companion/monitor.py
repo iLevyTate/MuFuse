@@ -24,7 +24,8 @@ COUNTED = ["AF7", "AF8"]  # always counted; the ears too in the seconds they rea
 EARS = ["TP9", "TP10"]
 EAR_BANDS = ("theta", "alpha", "beta")
 BANDS = ("delta", "theta", "alpha", "beta", "gamma")
-COMPARED = ("hr_bpm", "alpha_share", "blinks_per_min")  # Look back's "time compared with usual"
+# Look back's "time compared with usual"; 039: alpha above the slope is the compared alpha
+COMPARED = ("hr_bpm", "alpha_above", "blinks_per_min")
 _signal: Any = _scipy_signal  # scipy ships no type stubs; its results are typed where used
 _TAPS: np.ndarray = np.asarray(
     _signal.firwin(31, 0.45), dtype=np.float64
@@ -94,6 +95,7 @@ def second_message(
         "blinks_per_min": _round(v.get("blinks_per_min"), 1),
         "blinks": [round(float(b), 2) for b in blinks],
         "exponent": _round(v.get("exponent"), 3),
+        "alpha_above": _round(v.get("alpha_above"), 3),  # 039: the compared alpha measure
         "usual": None
         if usual is None
         else {k: [round(lo, 4), round(hi, 4)] for k, (lo, hi) in usual.items()},

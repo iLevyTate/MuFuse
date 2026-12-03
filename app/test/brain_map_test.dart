@@ -33,12 +33,18 @@ void main() {
 
   test('each forehead sensor gets its share and its word against the usual', () {
     final state = replayedState();
-    final map = activityOf(state, 'alpha');
+    final map = activityOf(state, 'theta');
     expect(map.keys, ['AF7', 'AF8', 'TP9', 'TP10']);
     for (final s in ['AF7', 'AF8']) {
       expect(map[s]!.share, isNotNull);
       expect(map[s]!.share!, inInclusiveRange(0.0, 1.0));
       expect(['above', 'within', 'below'], contains(map[s]!.word));
+    }
+    // 039: the forehead's alpha is compared as alpha above the slope, so its share has no usual
+    final alpha = activityOf(state, 'alpha');
+    for (final s in ['AF7', 'AF8']) {
+      expect(alpha[s]!.share, isNotNull);
+      expect(alpha[s]!.word, isNull);
     }
   });
 

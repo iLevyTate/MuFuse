@@ -10,7 +10,7 @@ import pytest
 
 from mufuse.acquisition.simulated import Wearer
 from mufuse.acquisition.types import Chunk, StreamKind
-from mufuse.features.engine import FeatureEngine, FeatureFrame, extract
+from mufuse.features.engine import SERIES, WITH_BASELINE, FeatureEngine, FeatureFrame, extract
 from mufuse.features.params import FEATURES_VERSION
 from mufuse.quality.rules import RULES_VERSION
 from mufuse.recording.reader import LoadedSession
@@ -36,7 +36,7 @@ def _values(frames: list[FeatureFrame], name: str) -> np.ndarray:
 def test_the_exponent_and_the_heart_rate_of_the_wearer_are_found(
     exponent: float, bpm: float
 ) -> None:
-    frames, _ = _live(replace(RESTING, exponent=exponent, heart_bpm=bpm), 90.0)
+    frames, _ = _live(replace(RESTING, exponent=exponent, heart_bpm=bpm), 150.0)
     found = _values(frames, "exponent")
     assert found.size > 70
     assert np.median(found) == pytest.approx(exponent, abs=0.1)
@@ -45,9 +45,60 @@ def test_the_exponent_and_the_heart_rate_of_the_wearer_are_found(
     assert np.abs(hr - bpm).max() <= 3.0  # the ROADMAP gate, against the simulator's truth
 
 
+def test_the_slope_and_the_alpha_peak_wait_for_a_minute_of_clean_pairs() -> None:
+    # 039: from the newest 60 clean pairs, so a minute of clean signal; shares come at once
+    frames, _ = _live(RESTING, 100.0)
+    t0 = frames[0].t - 1.0
+    first = next(f for f in frames if f.values["exponent"] is not None)
+    assert first.t - t0 >= 60.0
+    assert all(f.values["alpha_hz"] is None for f in frames if f.t < first.t)
+    shares = next(f for f in frames if f.values["alpha_share"] is not None)
+    assert shares.t - t0 < 15.0
+
+
 def test_the_alpha_bursts_show_as_a_10_hz_peak() -> None:
-    frames, _ = _live(RESTING, 60.0)
-    assert np.median(_values(frames, "alpha_hz")) == pytest.approx(10.0, abs=0.5)
+    frames, _ = _live(RESTING, 150.0)
+    hz = _values(frames, "alpha_hz")
+    assert hz.size > 30
+    assert np.median(hz) == pytest.approx(10.0, abs=0.5)
+    assert not np.isin(hz, (7.0, 14.0)).any()  # never on the band's edge
+
+
+def test_a_refused_fit_leaves_the_slope_out_and_the_shares_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("mufuse.features.engine.usable", lambda fit, p: False)
+    frames, _ = _live(RESTING, 100.0)
+    late = [f for f in frames if f.t - frames[0].t > 80]
+    assert late
+    for f in late:
+        assert (f.values["exponent"], f.values["af7_exponent"], f.values["alpha_hz"]) == (
+            None,
+            None,
+            None,
+        )
+        assert f.values["fit_r2"] is not None  # how well the refused line fitted still shows
+        assert f.values["alpha_share"] is not None
+
+
+def test_quiet_muscle_under_one_sensor_leaves_only_that_sensor_out() -> None:
+    # 039: rules v3 mark the sensor's shape; the other one still counts alone
+    frames, _ = _live(replace(RESTING, muscle=((0.0, 200.0, "AF7"),)), 100.0)
+    late = [f for f in frames if f.t - frames[0].t > 15]
+    assert all(f.values["af7_alpha_share"] is None for f in late)
+    assert all(f.values["af8_alpha_share"] is not None for f in late)
+    assert [f.values["alpha_share"] for f in late] == [f.values["af8_alpha_share"] for f in late]
+    assert _values(frames, "af7_exponent").size == 0
+    assert np.allclose(_values(frames, "exponent"), _values(frames, "af8_exponent"))
+
+
+def test_rmssd_is_measured_but_never_compared() -> None:
+    # 039: from the forehead light it reads about 2.3 times the ECG value (Ravi's data)
+    assert "rmssd_ms" in SERIES
+    assert "rmssd_ms" not in WITH_BASELINE
+    frames, _ = _live(RESTING, 30.0)
+    assert _values(frames, "rmssd_ms").size > 0
+    assert all("rmssd_ms" not in f.z for f in frames)
 
 
 def test_every_frame_carries_the_versions_that_made_it() -> None:
@@ -57,7 +108,7 @@ def test_every_frame_carries_the_versions_that_made_it() -> None:
 
 
 def test_a_lifted_forehead_sensor_is_left_out_and_the_other_still_counts() -> None:
-    frames, _ = _live(replace(RESTING, lifted=((0.0, 60.0, "AF7"),)), 40.0)
+    frames, _ = _live(replace(RESTING, lifted=((0.0, 200.0, "AF7"),)), 100.0)
     assert _values(frames, "af7_exponent").size == 0
     assert _values(frames, "af8_exponent").size > 20
     assert _values(frames, "exponent").size > 20
@@ -202,12 +253,13 @@ def test_blinks_are_counted_per_minute_once_a_minute_is_judged() -> None:
 
 def test_z_scores_start_once_the_baseline_holds_a_minute_of_values() -> None:
     frames, _ = _live(RESTING, 100.0)
-    with_z = [f for f in frames if f.z["exponent"] is not None]
+    with_z = [f for f in frames if f.z["alpha_above"] is not None]
     assert with_z
     assert with_z[0].t - frames[0].t >= 59.0
     assert (
-        abs(float(np.median([z for f in with_z if (z := f.z["exponent"]) is not None]))) < 2.0
+        abs(float(np.median([z for f in with_z if (z := f.z["alpha_above"]) is not None]))) < 2.0
     )  # a steady wearer
+    assert all("alpha_share" not in f.z for f in frames)  # 039: shown, never compared
 
 
 def _session(reads: list[list[Chunk]], tmp_path: Path) -> LoadedSession:
@@ -258,3 +310,16 @@ def test_a_headbands_uneven_sample_timing_still_gives_the_rhythms(tmp_path: Path
     later = [f for f in frames if f.t - frames[0].t > 20]
     shared = [f for f in later if f.values["alpha_share"] is not None]
     assert len(shared) > 0.8 * len(later)
+
+
+def test_alpha_above_the_slope_comes_with_the_shares_and_rises_with_alpha() -> None:
+    # 039: from the same 8 s as the shares, so it follows the eyes; the simulator's alpha
+    # bursts wax and wane over 20 s
+    frames, _ = _live(RESTING, 80.0)
+    both = [f for f in frames if f.values["alpha_share"] is not None]
+    assert both
+    assert all(f.values["alpha_above"] is not None for f in both)
+    above = np.array([f.values["alpha_above"] for f in both], dtype=float)
+    share = np.array([f.values["alpha_share"] for f in both], dtype=float)
+    assert above.max() > 0.2  # alpha bursts stand well above the background
+    assert np.corrcoef(above, share)[0, 1] > 0.8

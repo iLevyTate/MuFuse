@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 
 from mufuse import paths
+from mufuse.acquisition.simulated import resting_eeg
 from mufuse.acquisition.types import StreamKind
 from mufuse.datasets import registry
 from mufuse.datasets.fetch import ChecksumError, fetch, installed
@@ -90,7 +91,8 @@ def _ravi_file(path: Path, seconds: float = 4.0) -> None:
     ]
     n = int(seconds * 256)
     t0 = 1_789_417_344_518
-    noise = np.random.default_rng(1).normal(0.0, 4.0, size=(n, 4))  # a real head is never silent
+    # a real head is never silent, and its spectrum falls as EEG's does (rules v3 read that)
+    noise = resting_eeg(np.arange(n) / 256, 1.5) + np.random.default_rng(1).normal(0, 1, (n, 4))
     for i in range(n):
         seg = "eyes_closed_rest" if i < n / 2 else "eyes_open_rest"
         alpha = 20 * np.sin(2 * np.pi * 10 * i / 256) if seg == "eyes_closed_rest" else 0.0
@@ -156,7 +158,7 @@ def test_the_cli_lists_and_refuses_unknown_names(home: Path) -> None:
 
 def test_without_motion_data_spectra_need_the_explicit_allowance(tmp_path: Path) -> None:
     f = tmp_path / "eeg" / "x.jsonl.gz"
-    _ravi_file(f, seconds=12.0)
+    _ravi_file(f, seconds=20.0)
     session = load_ravi(f)
     assert not any(fr.values.get("alpha_share") is not None for fr in extract(session))
     allowed = extract(session, ignore=NO_MOTION)

@@ -19,11 +19,10 @@ from mufuse.features.engine import SERIES, FeatureFrame
 
 USUAL_SERIES = (
     "theta_share",
-    "alpha_share",
+    "alpha_above",  # 039: the compared alpha measure
     "beta_share",
     "hr_bpm",
     "blinks_per_min",
-    "rmssd_ms",
     "ears_theta_share",  # 018: from the seconds the ears read clean
     "ears_alpha_share",
     "ears_beta_share",

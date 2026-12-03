@@ -1,10 +1,10 @@
 {
   "format_version": 1,
-  "session_id": "20270115T080000Z-a20c",
+  "session_id": "20270115T080000Z-97bd",
   "started_at": 1800000000.0,
   "ended_at": 1800000048.0,
   "notes": "",
-  "software_version": "0.1.0",
+  "software_version": "0.2.0",
   "device": {
     "name": "SimulatedAthena",
     "preset": "p1041",

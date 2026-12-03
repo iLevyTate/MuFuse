@@ -1,7 +1,10 @@
-# Contract: Quality rules, version 2
+# Contract: Quality rules, version 3
 
-Version 2 (2026-11-30, feature 016 stage b) changes section 5 only: a learned clench detector may also
-mark tension. Everything else is as frozen for version 1.
+Version 3 (2026-12-02, feature 039) changes sections 5 and 8 and adds 5a: each forehead sensor has its own
+tension mark, and a shape mark says whether its spectrum is EEG-shaped. The stretch's tension mark, which the
+strip and the spans read, is either sensor's. Version 2 (2026-11-30, feature 016 stage b) changed section 5
+only: a learned clench detector may also mark tension. Everything else is as frozen for version 1. The checks
+behind version 3: `specs/039-analysis-v3/README.md`.
 
 The definition a test or a port must reproduce. Frozen on 2026-11-27, before rules v1 was used for the gate
 score: the limits for blinks, tension and movement were checked on real data and stand as drafted (research
@@ -96,9 +99,13 @@ and `X = rfft(x * w)`:
 
 - level = sqrt( Σ 2·|X[k]|² / (256 · Σ w²) ) over the bins k (in Hz) from 30 to 48 and from 66 to 98, without
   42, 43, 44, 84, 85 and 86. The unit is µV rms.
-- Level of the stretch: the smaller of the two levels when both sensors are in use; the one level when one is.
-- Tension mark: `unavailable` when no forehead sensor is in use (the level is then none); else `yes` when the
-  level is above 10 µV; else `no`.
+- Version 3, per forehead sensor: its tension mark is `unavailable` when it is not in use (its level is then
+  none); else `yes` when its level is above 10 µV, or when the clench detector below marks the stretch; else
+  `no`.
+- The stretch's tension mark: `yes` when either sensor's is `yes`; else `no` when either sensor's is `no`; else
+  `unavailable`. The stretch's level is the larger of the levels of the sensors in use (none when neither is).
+- Versions 1 and 2 had one mark: the level of the stretch was the smaller of the two levels when both sensors
+  were in use, so muscle under one sensor never marked it.
 - Version 2: when both forehead sensors are in use, the stretch is also marked `yes` when the clench detector's
   probability reaches its threshold (`src/mufuse/quality/clench.py`, weights in `clench_weights.py`, version
   `clench-1`). It reads every stretch in time order. Its numbers per sensor are the peak-to-peak and line length
@@ -107,6 +114,18 @@ and `X = rfft(x * w)`:
   each number less its median over the last 60 stretches. A gap drops the filter's edge, not the last minute.
   The detector never removes a mark and never changes the level. Training and evaluation:
   `docs/research/2026-11-30-clench-detector.md`.
+
+## 5a Shape (version 3)
+
+Per forehead sensor, over the stretches it is in use: with `P` the 1 Hz power of section 5's formula
+(`2·|X[k]|² / (256 · Σ w²)`) at k = 15 to 30 Hz, keep the rows of its last 60 stretches in use. A stretch out of
+use, or a gap, empties them. With fewer than 10 rows the shape mark is `unavailable`. Else take the median
+of each bin over the rows, and the least-squares line through log10 of those medians (a median of 0 counts as
+1e-12) against log10 of the frequency; the local exponent is minus its slope. Shape mark: `no` when the local
+exponent is above 0.3; else `yes` (flat or rising: muscle or electrode noise, not EEG; Fitzgibbon et al. 2016).
+The median keeps a burst of a second or two from deciding it; the tension mark is there for those. The shape
+mark is the sensor's own: it never marks the stretch's tension and never touches the other sensor or the ears.
+Its 60 stretches and the limit were fixed on public Muse 2 data before the owner's recordings were read.
 
 ## 6 Movement
 
@@ -127,11 +146,14 @@ end of the last. The same for movement `moving`.
 ## 8 Clean
 
 A sensor is clean in a stretch when its state is `good`, the eye mark is `no`, the tension mark is `no` and
-movement is `still`. Everything else is not clean, with the reasons of `data-model.md`.
+movement is `still`. Everything else is not clean, with the reasons of `data-model.md`. Version 3: for AF7 and
+AF8 the tension mark is the sensor's own, and its shape mark must also be `no`; TP9 and TP10 read the stretch's
+tension mark (either forehead sensor's).
 
 ## 9 Tolerances for the reference recording
 
 `tests/data/quality_reference/answers.json` must be reproduced with: equal stretch starts and ends (1e-9 s),
 equal states, reasons, coverage, marks, spans and blink count; blink times within one sample (1/256 s);
-`spread_uv`, `mains_share` and `tension_uv` within 1e-6 relative (1e-9 absolute near zero). The reference is built
+`spread_uv`, `mains_share` and `tension_uv` within 1e-6 relative (1e-9 absolute near zero); version 3 also each
+forehead sensor's tension and shape marks, and its level and local exponent within the same tolerance. The reference is built
 so that no measured value lies within 5% of its limit.

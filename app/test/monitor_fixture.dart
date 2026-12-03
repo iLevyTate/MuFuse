@@ -44,6 +44,7 @@ List<Map<String, dynamic>> replay({
     final none = gap && ((i >= 62 && i < 68) || i == 115); // seconds without a reading: the person moved
     final rise = 1 / (1 + math.exp(-(i - 88) / 5)) - 1 / (1 + math.exp(-(i - 170) / 6)); // up, then back
     final alpha = .2 + .07 * rise + .006 * _wobble(i, .7);
+    final above = .18 + .1 * rise + .01 * _wobble(i, .7); // 039: alpha above the slope, log10
     final theta = .18 + .008 * _wobble(i, .5, 1);
     final beta = .205 - .015 * i / 119 + .006 * _wobble(i, .9, 2);
     const delta = .31, gamma = .05;
@@ -85,10 +86,9 @@ List<Map<String, dynamic>> replay({
           : {
               for (final (k, v) in [
                 ('theta_share', theta),
-                ('alpha_share', alpha),
+                ('alpha_above', above),
                 ('beta_share', beta),
                 ('hr_bpm', bpm),
-                ('rmssd_ms', 41.0),
                 ('blinks_per_min', 6.0),
                 if (earsCounted.isNotEmpty) ...[
                   ('ears_theta_share', earTheta),
@@ -113,6 +113,7 @@ List<Map<String, dynamic>> replay({
         'delta_share': share(delta),
         'theta_share': share(theta),
         'alpha_share': share(alpha),
+        'alpha_above': share(above),
         'beta_share': share(beta),
         'gamma_share': share(gamma),
         'exponent': share(1.49 + .02 * _wobble(i, .3)),
@@ -151,7 +152,7 @@ List<Map<String, dynamic>> replay({
       },
       'words': {
         ...features['words'] as Map<String, dynamic>,
-        'alpha_share': shown ? (rise > .5 ? 'a little higher' : 'usual') : null,
+        'alpha_above': shown ? (rise > .5 ? 'a little higher' : 'usual') : null,
         'beta_share': shown ? (i > 90 ? 'a little lower' : 'usual') : null,
         if (earsCounted.isEmpty) ...{'ears_theta_share': null, 'ears_alpha_share': null, 'ears_beta_share': null},
       },
@@ -221,6 +222,7 @@ Map<String, dynamic> lookbackOf({double start = sessionStart, double? ended, boo
       'values': {
         'theta_share': .18 + .01 * _wobble(i.toInt(), .6),
         'alpha_share': .2 + .03 * math.exp(-math.pow((i - 33) / 3, 2)) + .01 * _wobble(i.toInt(), .9),
+        'alpha_above': .18 + .12 * math.exp(-math.pow((i - 33) / 3, 2)) + .01 * _wobble(i.toInt(), .9),
         'beta_share': .2,
         'hr_bpm': 64 + (i >= 8 && i < 11 ? 9 : 0) + 1.5 * _wobble(i.toInt(), .7),
         'rmssd_ms': 40.0,
@@ -243,7 +245,7 @@ Map<String, dynamic> lookbackOf({double start = sessionStart, double? ended, boo
     ],
     'observations': [
       {'series': 'hr_bpm', 'direction': 'higher', 'start': start + 8 * 60, 'end': start + 11 * 60},
-      {'series': 'alpha_share', 'direction': 'higher', 'start': start + 31 * 60, 'end': start + 35 * 60},
+      {'series': 'alpha_above', 'direction': 'higher', 'start': start + 31 * 60, 'end': start + 35 * 60},
     ],
     'minutes': minutes,
     'left_out_s': 250.0,
@@ -251,7 +253,7 @@ Map<String, dynamic> lookbackOf({double start = sessionStart, double? ended, boo
     'compared': usual
         ? {
             'hr_bpm': {'below': 4, 'within': 32, 'above': 4},
-            'alpha_share': {'below': 5, 'within': 25, 'above': 10},
+            'alpha_above': {'below': 5, 'within': 25, 'above': 10},
             'blinks_per_min': {'below': 14, 'within': 26, 'above': 0},
           }
         : <String, dynamic>{},
@@ -281,6 +283,7 @@ Map<String, dynamic> dayOf({bool usual = true}) {
         'values': {
           'theta_share': .19 + .012 * _wobble(i, .45),
           'alpha_share': .2 + .06 * rise + .008 * _wobble(i, .8),
+          'alpha_above': .18 + .1 * rise + .01 * _wobble(i, .8),
           'beta_share': .17 - .015 * afternoon + .006 * _wobble(i, .6, 1),
           'ears_theta_share': .17 + .01 * _wobble(i, .5, 2),
           'ears_alpha_share': .36 + .08 * rise + .015 * _wobble(i, .7),
@@ -340,12 +343,12 @@ Map<String, dynamic> dayOf({bool usual = true}) {
     ],
     'observations': [
       {'series': 'hr_bpm', 'direction': 'higher', 'start': at(9, 18), 'end': at(9, 22)},
-      {'series': 'alpha_share', 'direction': 'higher', 'start': at(13, 57), 'end': at(14, 4)},
+      {'series': 'alpha_above', 'direction': 'higher', 'start': at(13, 57), 'end': at(14, 4)},
     ],
     'usual': usual
         ? {
             'theta_share': [0.17, 0.21],
-            'alpha_share': [0.18, 0.23],
+            'alpha_above': [0.12, 0.24],
             'beta_share': [0.15, 0.19],
             'ears_theta_share': [0.15, 0.19],
             'ears_alpha_share': [0.32, 0.4],

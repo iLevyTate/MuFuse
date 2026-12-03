@@ -430,7 +430,9 @@ def test_the_chat_summary_carries_the_numbers_the_session_and_the_marks(tmp_path
     s = engine.summary()
     assert s.minutes_in is not None
     assert 5.0 <= s.minutes_in <= 6.0
-    alpha = next(m for m in s.measures if m.startswith("alpha share of the forehead signal"))
+    alpha = next(
+        m for m in s.measures if m.startswith("alpha share of the 2-40 Hz forehead signal")
+    )
     assert "% now" in alpha
     assert "about 5 minutes ago" in alpha
     assert "first minutes" in alpha

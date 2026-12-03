@@ -173,9 +173,9 @@ void main() {
         link.messages.add({
           ...f,
           't': 1700000000.0 + elapsed,
-          'values': {...f['values'] as Map, 'alpha_share': up ? .29 : .19, 'blinks_per_min': 11.0},
-          'z': {...f['z'] as Map, 'alpha_share': up ? 2.3 + .2 * (cam.frame ~/ fps % 3) / 3 : .3, 'blinks_per_min': -.4},
-          'words': {...f['words'] as Map, 'alpha_share': up ? 'higher' : 'usual', 'blinks_per_min': 'usual'},
+          'values': {...f['values'] as Map, 'alpha_share': up ? .29 : .19, 'alpha_above': up ? .36 : .18, 'blinks_per_min': 11.0},
+          'z': {...f['z'] as Map, 'alpha_above': up ? 2.3 + .2 * (cam.frame ~/ fps % 3) / 3 : .3, 'blinks_per_min': -.4},
+          'words': {...f['words'] as Map, 'alpha_above': up ? 'higher' : 'usual', 'blinks_per_min': 'usual'},
         });
       }
     };

@@ -21,34 +21,34 @@
      "text": "### What I looked at · against your usual range"
     },
     {
-     "id": "value-alpha_share",
+     "id": "value-alpha_above",
      "component": "Text",
-     "text": "Alpha 29%",
+     "text": "Alpha above the slope 2.0x",
      "weight": 2
     },
     {
-     "id": "bar-alpha_share",
+     "id": "bar-alpha_above",
      "component": "UsualBar",
      "@catalogId": "https://github.com/iLevyTate/MuFuse/catalogs/mufuse/1.0",
-     "value": 0.29,
-     "low": 0.16,
-     "high": 0.25,
+     "value": 0.3,
+     "low": 0.12,
+     "high": 0.24,
      "weight": 3
     },
     {
-     "id": "word-alpha_share",
+     "id": "word-alpha_above",
      "component": "Text",
      "text": "above your usual",
      "variant": "caption",
      "weight": 2
     },
     {
-     "id": "row-alpha_share",
+     "id": "row-alpha_above",
      "component": "Row",
      "children": [
-      "value-alpha_share",
-      "bar-alpha_share",
-      "word-alpha_share"
+      "value-alpha_above",
+      "bar-alpha_above",
+      "word-alpha_above"
      ],
      "align": "center"
     },
@@ -202,7 +202,7 @@
       "event": {
        "name": "keep",
        "context": {
-        "summary": "Alpha 29% (above your usual); Theta 21% (within your usual); Beta 15% (below your usual); Heart rate 72 bpm (above your usual)"
+        "summary": "Alpha above the slope 2.0x (above your usual); Theta 21% (within your usual); Beta 15% (below your usual); Heart rate 72 bpm (above your usual)"
        }
       }
      }
@@ -239,7 +239,7 @@
      "component": "Column",
      "children": [
       "head",
-      "row-alpha_share",
+      "row-alpha_above",
       "row-theta_share",
       "row-beta_share",
       "row-hr_bpm",

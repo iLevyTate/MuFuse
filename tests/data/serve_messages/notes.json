@@ -5,14 +5,15 @@
  "notes": [
   {
    "id": "alpha",
-   "title": "Alpha share",
-   "tier": "Well established",
+   "title": "Alpha",
+   "tier": "Personal pattern",
    "series": [
+    "alpha_above",
     "alpha_share",
     "af7_alpha_share",
     "af8_alpha_share"
    ],
-   "moves_it": "closed or heavy eyes and drowsiness raise it; looking around and taking in something new lower it; jaw tension can hide it.",
+   "moves_it": "closing the eyes raises it, most at the back of the head and often only a little at the forehead; opening them and looking around lower it; jaw tension can hide it.",
    "sources": [
     "Berger H (1929). Über das Elektrenkephalogramm des Menschen. Archiv für Psychiatrie und Nervenkrankheiten 87:527-570.",
     "Barry RJ, Clarke AR, Johnstone SJ, Magee CA, Rushby JA (2007). EEG differences between eyes-closed and eyes-open resting conditions. Clinical Neurophysiology 118(12):2765-2773.",
@@ -20,7 +21,7 @@
     "HEROIC: remote collection of EEG with consumer-grade wearables. Zenodo 11493897 (CC BY 4.0).",
     "Klimesch W (1999). EEG alpha and theta oscillations reflect cognitive and memory performance: a review and analysis. Brain Research Reviews 29(2-3):169-195."
    ],
-   "body": "Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Alpha share is how much of the 2 to 40 Hz signal sits in that range.\n\nClosing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge of that, so for many people the forehead share barely moves when the eyes close: in two public sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few. A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the rise better; MuFuse shows them as their own measure in the seconds they read clean.\n\nWhat a rise means also differs from person to person, so MuFuse only ever compares alpha with your own usual range."
+   "body": "Alpha is the part of the forehead signal that rises and falls 8 to 13 times a second. Under the rhythms the signal has a background that falls off with speed; MuFuse measures alpha as how far it stands above that background slope, so \"2 times\" means twice the background's power there. This is the alpha it compares with your own usual. Alpha share, how much of the 2 to 40 Hz signal sits in the alpha range, is shown beside it but not compared: blinks, eye movements and muscle in other bands move a share even when alpha has not moved.\n\nClosing the eyes raises alpha most at the back of the head. A forehead sensor sees only the edge of that, so for many people the forehead share barely moves when the eyes close: in two public sets of Muse recordings it rose by a tenth for the typical person, and clearly for only a few. A small change, or none, is a common answer and says nothing is wrong. The ear sensors see the rise better; MuFuse shows them as their own measure in the seconds they read clean.\n\nClosing the eyes raising alpha is well established at the back of the head. At the forehead it is a personal pattern: what a rise means differs from person to person, so MuFuse only ever compares alpha with your own usual range."
   },
   {
    "id": "beat-to-beat",
@@ -34,7 +35,7 @@
     "Shaffer F, Ginsberg JP (2017). An Overview of Heart Rate Variability Metrics and Norms. Frontiers in Public Health 5:258.",
     "Lehrer PM, Gevirtz R (2014). Heart rate variability biofeedback: how and why does it work? Frontiers in Psychology 5:756."
    ],
-   "body": "The time between heartbeats is never quite the same. Beat-to-beat swing is how much it changes from one beat to the next, in milliseconds.\n\nThe headband reads the light from your forehead 64 times a second, which is coarse for timing beats, so this number reads high and is marked Experimental. Breathing slowly, about six breaths a minute, makes the swing larger and easier to see."
+   "body": "The time between heartbeats is never quite the same. Beat-to-beat swing is how much it changes from one beat to the next, in milliseconds.\n\nThe headband reads the light from your forehead 64 times a second, which is coarse for timing beats. On public Muse S Athena recordings made beside an ECG, this number read more than twice the ECG's value (about 2.3 to 2.4 times), so it is marked Experimental and never compared with your usual range or your last half hour. Breathing slowly, about six breaths a minute, makes the swing larger and easier to see; the breathing exercise reads that larger swing, which the timing does not hide."
   },
   {
    "id": "beta",
@@ -63,7 +64,7 @@
    "sources": [
     "Stern JA, Walrath LC, Goldstein R (1984). The endogenous eyeblink. Psychophysiology 21(1):22-33."
    ],
-   "body": "Each blink makes a large, clear spike at the forehead sensors, so MuFuse can count them. The rate is blinks in the last minute.\n\nBlink rate changes with what the eyes are doing: people blink less while reading or watching something closely and more while talking. It is one of the plainest signals the headband gives."
+   "body": "Each blink makes a large, clear spike at the forehead sensors, so MuFuse can count them. The rate is blinks in the last minute.\n\nBlink rate changes with what the eyes are doing: people blink less while reading or watching something closely and more while talking. A blink is large and clear, but MuFuse misses some blinks and may count some sideways eye movements as blinks, so read the rate as a rough count."
   },
   {
    "id": "blood-oxygen",
@@ -111,7 +112,7 @@
    "sources": [
     "Krigolson OE, Williams CC, Norton A, Hassall CD, Colino FL (2017). Choosing MUSE: Validation of a Low-Cost, Portable EEG System for ERP Research. Frontiers in Neuroscience 11:109."
    ],
-   "body": "Two sensors sit behind the ears, over the side of the brain toward the back. On many heads they hear the eyes-closed rhythm better than the forehead does: in public Muse recordings alpha rose about twice as much there when the eyes closed.\n\nTheir contact comes and goes more easily than the forehead's, so MuFuse counts each ear sensor only in the seconds it reads clean, and keeps the ears as measures of their own, with their own usual range. That way the forehead numbers mean the same whether the ears are reading or not."
+   "body": "Two sensors sit behind the ears, over the side of the brain toward the back. On many heads they hear the eyes-closed rhythm better than the forehead does: in public Muse recordings alpha rose about twice as much there when the eyes closed.\n\nTheir contact comes and goes more easily than the forehead's, so MuFuse counts each ear sensor only in the seconds it reads clean, and keeps the ears as measures of their own, with their own usual range. That way the forehead numbers mean the same whether the ears are reading or not. Clean seconds behind the ears often come one at a time, so their numbers gather the clean seconds of the last half minute, and the window says how much of that half minute they come from."
   },
   {
    "id": "gamma",
@@ -189,11 +190,11 @@
     "af7_exponent",
     "af8_exponent"
    ],
-   "moves_it": "drowsiness tends to steepen it; muscle signal flattens it; age changes it slowly over years.",
+   "moves_it": "sleep steepens it; muscle signal flattens it; age changes it slowly over years.",
    "sources": [
     "Donoghue T, Haller M, Peterson EJ, et al. (2020). Parameterizing neural power spectra into periodic and aperiodic components. Nature Neuroscience 23(12):1655-1665."
    ],
-   "body": "Under the rhythms, the signal has a background that falls off with speed: slow parts are stronger than fast ones. The 1/f slope says how steeply.\n\nIt is a newer measure in research, and at the forehead muscle signal easily flattens it, so MuFuse keeps it Experimental and only compares it with your own usual."
+   "body": "Under the rhythms, the signal has a background that falls off with speed: slow parts are stronger than fast ones. The 1/f slope says how steeply.\n\nIt is a newer measure in research, and at the forehead muscle signal easily flattens it, so MuFuse keeps it Experimental and only compares it with your own usual. It is drawn from about a minute of clean signal, so it moves slowly, and it is left out when the line does not fit the signal well or is too flat to be the brain's."
   },
   {
    "id": "theta",
