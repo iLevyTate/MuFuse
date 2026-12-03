@@ -68,9 +68,13 @@ class EngineLauncher {
 
   File get _startedFile => File('${File(_serveFile).parent.path}${_sep}engine_started');
 
-  /// Start the bundled engine unless one is running; at most once per app start.
-  Future<LaunchOutcome> ensure() async {
-    if (_tried) return LaunchOutcome.alreadyTried;
+  /// Whether there is an engine to start: the strip offers Start only then (045).
+  bool get canStart => File(bundled).existsSync();
+
+  /// Start the bundled engine unless one is running; at most once per app start. `force` is the
+  /// strip's Start button (045): again, and even just after another start.
+  Future<LaunchOutcome> ensure({bool force = false}) async {
+    if (_tried && !force) return LaunchOutcome.alreadyTried;
     _tried = true;
     final serve = File(_serveFile);
     if (serve.existsSync()) {
@@ -78,7 +82,7 @@ class EngineLauncher {
       if (pid != null && await _alive(pid)) return LaunchOutcome.running;
     }
     if (!File(bundled).existsSync()) return LaunchOutcome.development;
-    if (_startedRecently()) return LaunchOutcome.recentlyStarted;
+    if (!force && _startedRecently()) return LaunchOutcome.recentlyStarted;
     try {
       _startedFile
         ..parent.createSync(recursive: true)

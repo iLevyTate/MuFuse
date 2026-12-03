@@ -21,6 +21,17 @@ Future<void> windowDo(String method) async {
   }
 }
 
+/// 045: a desktop notification (on Windows the runner's tray balloon); nothing without a runner.
+Future<void> windowNotify(String text) async {
+  try {
+    await windowChannel.invokeMethod<void>('notify', {'title': 'MuFuse', 'text': text});
+  } on MissingPluginException {
+    // no runner
+  } on PlatformException {
+    // an older runner without it
+  }
+}
+
 /// A bar that moves the window when dragged by an empty part; buttons and text in it work as
 /// before. With `maximize`, a double click on an empty part maximises and restores.
 class WindowDrag extends StatelessWidget {

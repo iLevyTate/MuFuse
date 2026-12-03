@@ -22,7 +22,8 @@ import 'src/window_fit.dart';
 
 void main(List<String> args) {
   // The installed app starts its bundled engine when none is running (015 decision 31).
-  unawaited(EngineLauncher().ensure());
+  final launcher = EngineLauncher();
+  unawaited(launcher.ensure());
   if (args.contains('--monitor')) {
     // After Delete everything the engine has stopped and removed it all: the window closes too.
     final monitor = MonitorController(onForgotten: () => exit(0));
@@ -34,7 +35,12 @@ void main(List<String> args) {
   controller.run();
   // One monitor window (036): clicks while it starts are ignored; a later one brings it forward.
   final monitor = MonitorOpener(start: startMonitor);
-  runApp(StripApp(controller: controller, onMonitor: monitor.open));
+  runApp(StripApp(
+    controller: controller,
+    onMonitor: monitor.open,
+    // 045: Start again after Stop, where there is a bundled engine to start
+    onStart: launcher.canStart ? () => unawaited(launcher.ensure(force: true)) : null,
+  ));
 }
 
 /// Starts the monitor window: this same program again, with `--monitor`, on its own. When a
@@ -44,10 +50,11 @@ Future<void> startMonitor() async {
 }
 
 class StripApp extends StatelessWidget {
-  const StripApp({super.key, required this.controller, this.onMonitor});
+  const StripApp({super.key, required this.controller, this.onMonitor, this.onStart});
 
   final StripController controller;
   final VoidCallback? onMonitor;
+  final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -75,6 +82,8 @@ class StripApp extends StatelessWidget {
               onCloud: controller.setCloud,
               onTone: controller.setTone,
               onMonitor: onMonitor,
+              onStop: controller.stop,
+              onStart: onStart,
               onNotNow: controller.notNow,
               writing: controller.writing,
               onWrite: controller.toggleWrite,
