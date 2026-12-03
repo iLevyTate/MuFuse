@@ -4,15 +4,13 @@
 // Values may be bound to the card's data model with {"@path": "/a/b"}. A button sends an A2UI
 // `action` (name, surfaceId, sourceComponentId, timestamp, context) back to the engine.
 
-import 'dart:math' as math;
-import 'dart:ui' as ui;
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'a2ui_model.dart';
+import 'trend_line.dart';
 
 export 'a2ui_model.dart';
+export 'trend_line.dart';
 import 'monitor_paint.dart';
 import 'theme.dart';
 
@@ -82,7 +80,7 @@ class A2uiCard extends StatelessWidget {
         return SizedBox(
           key: Key('a2ui-$id'),
           height: 32,
-          child: CustomPaint(painter: TrendPainter(points, number('low'), number('high'), _tones[c['tone']] ?? inkSoft)),
+          child: CustomPaint(painter: TrendPainter(points, number('low'), number('high'), trendTones[c['tone']] ?? inkSoft)),
         );
       default:
         return const SizedBox.shrink(); // a component this strip does not draw
@@ -107,60 +105,4 @@ class A2uiCard extends StatelessWidget {
       'context': {for (final e in context.entries) e.key: resolveValue(e.value, card.data)},
     });
   }
-}
-
-const _tones = {'alpha': alphaColour, 'theta': thetaColour, 'beta': betaColour, 'heart': inkBody};
-
-/// A measure's last minutes (044): a line, older faint and the newest bright, over the usual range
-/// as a soft band, ending on a dot for the value the answer was written from. A gap (null) breaks
-/// the line. No track and no handle: the old bar with a dot read as a slider to drag.
-class TrendPainter extends CustomPainter {
-  TrendPainter(this.points, this.low, this.high, this.tone);
-  final List<double?> points;
-  final double? low, high;
-  final Color tone;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final known = [for (final p in points) ?p, ?low, ?high];
-    if (known.isEmpty) return;
-    var lo = known.reduce(math.min), hi = known.reduce(math.max);
-    final pad = math.max((hi - lo) * .18, hi.abs() * .02 + 1e-9);
-    lo -= pad;
-    hi += pad;
-    const inset = 4.0; // room for the dot at either end
-    double y(double v) => inset + (1 - (v - lo) / (hi - lo)) * (size.height - 2 * inset);
-    final step = points.length > 1 ? (size.width - 2 * inset) / (points.length - 1) : 0.0;
-    double x(int i) => points.length > 1 ? inset + i * step : size.width - inset;
-    if (low != null && high != null) {
-      // the usual range: a faint wash between two hairlines, like a chart's reference lines
-      final top = y(high!), bottom = y(low!);
-      canvas.drawRect(Rect.fromLTRB(0, top, size.width, bottom), fill(paper(.035)));
-      final edge = stroke(paper(.13), 1, round: false);
-      canvas.drawLine(Offset(0, top), Offset(size.width, top), edge);
-      canvas.drawLine(Offset(0, bottom), Offset(size.width, bottom), edge);
-    }
-    final line = stroke(tone, 1.7)
-      ..shader = ui.Gradient.linear(Offset.zero, Offset(size.width, 0), [tone.withValues(alpha: .25), tone], [0, 1]);
-    var run = <Offset>[];
-    void flush() {
-      if (run.length > 1) glowLine(canvas, smoothPath(run), line, glow: .35);
-      run = [];
-    }
-
-    for (final (i, p) in points.indexed) {
-      p == null ? flush() : run.add(Offset(x(i), y(p)));
-    }
-    flush();
-    final last = points.isEmpty ? null : points.last;
-    if (last != null) {
-      final at = Offset(x(points.length - 1), y(last));
-      canvas.drawCircle(at, 5.5, fill(tone.withValues(alpha: .18)));
-      canvas.drawCircle(at, 3, fill(tone));
-    }
-  }
-
-  @override
-  bool shouldRepaint(TrendPainter old) =>
-      !listEquals(old.points, points) || old.low != low || old.high != high || old.tone != tone;
 }
