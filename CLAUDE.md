@@ -158,3 +158,8 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
 - User-facing language: describe signal changes vs. personal baseline; never "you are anxious".
 - Brand tokens, logo rules and the InteraXon notice: `docs/BRAND.md`. Status colours grade
   signal quality only, never the person.
+
+## Commits and pull requests
+
+Do not add AI attribution to commits or pull requests: no `Co-Authored-By` or `Claude-Session`
+trailers in commit messages, and no "Generated with Claude Code" line in pull request descriptions.
