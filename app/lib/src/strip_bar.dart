@@ -37,6 +37,8 @@ class StripBar extends StatelessWidget {
     this.onWrite,
     this.writing = false,
     this.onMini,
+    this.onStop,
+    this.onStart,
   });
 
   final StripState state;
@@ -55,6 +57,8 @@ class StripBar extends StatelessWidget {
   final VoidCallback? onWrite;
   final bool writing;
   final VoidCallback? onMini; // makes the strip small (033); no button when null
+  final VoidCallback? onStop; // 045: ends the session and the engine; no button when null
+  final VoidCallback? onStart; // 045: starts the bundled engine; the command to copy when null
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -153,6 +157,13 @@ class StripBar extends StatelessWidget {
           onPressed: onSnooze, // while snoozed it resumes (040)
         ),
       ),
+      if (onStop != null) ...[
+        const SizedBox(width: 6),
+        Tooltip(
+          message: 'stop recording: end the session and close the engine',
+          child: _Round(key: const Key('stop'), icon: Icons.power_settings_new_rounded, onPressed: onStop),
+        ),
+      ],
       if (onMini != null) ...[
         const SizedBox(width: 6),
         Tooltip(
@@ -186,14 +197,18 @@ class StripBar extends StatelessWidget {
     );
   }
 
-  List<Widget> _missing() => const [
-        _Pulse(),
-        SizedBox(width: 10),
-        Text('Engine not running', key: Key('missing'), style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w500)),
-        SizedBox(width: 12),
-        _CopyCommand(),
-        SizedBox(width: 12),
-        Expanded(
+  List<Widget> _missing() => [
+        const _Pulse(),
+        const SizedBox(width: 10),
+        const Text('Engine not running', key: Key('missing'), style: TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w500)),
+        const SizedBox(width: 12),
+        // 045: the installed app starts its own engine; in development, the command to run
+        if (onStart != null)
+          _Pill(key: const Key('start'), label: 'start', icon: Icons.play_arrow_rounded, filled: true, onPressed: onStart)
+        else
+          const _CopyCommand(),
+        const SizedBox(width: 12),
+        const Expanded(
           child: Text(
             'looking for it…',
             textAlign: TextAlign.right,
@@ -202,7 +217,7 @@ class StripBar extends StatelessWidget {
             style: TextStyle(color: caption, fontSize: 12.5),
           ),
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
       ];
 }
 

@@ -169,4 +169,20 @@ void main() {
     expect(reduce(const StripState(), example('hello')).tone, isTrue);
     expect(reduce(const StripState(), {...example('hello'), 'tone': false}).tone, isFalse);
   });
+
+  test('features keep the last two minutes of each z for the Now card (046)', () {
+    var s = const StripState();
+    for (var i = 0; i < zTrailKept + 5; i++) {
+      s = reduce(s, {
+        'v': 1,
+        'type': 'features',
+        'values': {'hr_bpm': 70.0},
+        'z': {'hr_bpm': i.toDouble(), 'alpha_above': null},
+        'words': {'hr_bpm': 'steady'},
+      });
+    }
+    expect(s.zTrail['hr_bpm'], hasLength(zTrailKept));
+    expect(s.zTrail['hr_bpm']!.last, zTrailKept + 4.0);
+    expect(s.zTrail['alpha_above']!.last, isNull);
+  });
 }

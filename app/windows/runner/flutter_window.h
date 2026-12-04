@@ -6,6 +6,7 @@
 #include <flutter/method_channel.h>
 
 #include <memory>
+#include <string>
 
 #include "win32_window.h"
 
@@ -38,6 +39,10 @@ class FlutterWindow : public Win32Window {
 
   // Sets the window's client height to |logical| pixels, keeping its place and width.
   void SetClientHeight(double logical);
+
+  // 045: a Windows notification from the app's tray icon; the icon is added on the first one.
+  void Notify(const std::wstring& title, const std::wstring& text);
+  bool tray_icon_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

@@ -1,14 +1,16 @@
 // A2UI v1.0 cards (034, https://a2ui.org): the engine sends small cards as A2UI messages and the
 // strip draws them natively. Only what MuFuse's cards use is drawn: Card, Column, Row, Text, Button
-// and Divider from the basic catalog, and UsualBar from MuFuse's own; anything else is left out.
+// and Divider from the basic catalog, and Trend from MuFuse's own; anything else is left out.
 // Values may be bound to the card's data model with {"@path": "/a/b"}. A button sends an A2UI
 // `action` (name, surfaceId, sourceComponentId, timestamp, context) back to the engine.
 
 import 'package:flutter/material.dart';
 
 import 'a2ui_model.dart';
+import 'trend_line.dart';
 
 export 'a2ui_model.dart';
+export 'trend_line.dart';
 import 'monitor_paint.dart';
 import 'theme.dart';
 
@@ -72,12 +74,13 @@ class A2uiCard extends StatelessWidget {
           ),
           child: DefaultTextStyle.merge(style: TextStyle(color: primary ? canvasDeep : inkSoft), child: child('child')),
         );
-      case 'UsualBar':
-        double number(String key) => (resolveValue(c[key], card.data) as num?)?.toDouble() ?? 0;
+      case 'Trend':
+        double? number(String key) => (resolveValue(c[key], card.data) as num?)?.toDouble();
+        final points = [for (final p in (c['points'] as List? ?? const [])) (p as num?)?.toDouble()];
         return SizedBox(
           key: Key('a2ui-$id'),
-          height: 10,
-          child: CustomPaint(painter: _UsualBarPainter(number('value'), number('low'), number('high'))),
+          height: 32,
+          child: CustomPaint(painter: TrendPainter(points, number('low'), number('high'), trendTones[c['tone']] ?? inkSoft)),
         );
       default:
         return const SizedBox.shrink(); // a component this strip does not draw
@@ -102,24 +105,4 @@ class A2uiCard extends StatelessWidget {
       'context': {for (final e in context.entries) e.key: resolveValue(e.value, card.data)},
     });
   }
-}
-
-/// A value against its usual range: the range a soft band, the value a dot on the track.
-class _UsualBarPainter extends CustomPainter {
-  _UsualBarPainter(this.value, this.low, this.high);
-  final double value, low, high;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final span = (high - low).abs();
-    final lo = low - span * 1.2, hi = high + span * 1.2; // the usual sits in the middle third
-    double x(double v) => ((v - lo) / (hi - lo)).clamp(0.0, 1.0) * size.width;
-    final y = size.height / 2;
-    canvas.drawRRect(RRect.fromLTRBR(0, y - 1.5, size.width, y + 1.5, const Radius.circular(2)), Paint()..color = paper(.08));
-    canvas.drawRRect(RRect.fromLTRBR(x(low), y - 4, x(high), y + 4, const Radius.circular(4)), Paint()..color = paper(.16));
-    canvas.drawCircle(Offset(x(value), y), 4.5, Paint()..color = ink);
-  }
-
-  @override
-  bool shouldRepaint(_UsualBarPainter old) => old.value != value || old.low != low || old.high != high;
 }

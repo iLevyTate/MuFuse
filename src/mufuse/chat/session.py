@@ -69,6 +69,17 @@ def background(notes: Sequence[Note]) -> str:
     return BACKGROUND.format(notes="\n".join(lines))
 
 
+def _stale(worded: str, turns: Sequence[Turn]) -> bool:
+    """045: an earlier answer given back word for word, numbers and all: asked the same question
+    again, a small model copies its last answer instead of reading the new summary."""
+    said = " ".join(worded.split()).lower()
+    if not any(c.isdigit() for c in said):
+        return False  # a short answer with no numbers may well hold again
+    return any(
+        t["role"] == "assistant" and " ".join(t["content"].split()).lower() == said for t in turns
+    )
+
+
 LATE = (
     "It's late, and we've talked a lot this hour. " + PARK + " The check-ins and the strip keep"
     " working in the meantime."
@@ -128,7 +139,11 @@ class ChatSession:
             except ModelUnavailableError:
                 continue
             verdict = check(worded)
-            if verdict.ok:
+            if verdict.ok and _stale(worded, self._turns):
+                reply = Reply(
+                    fallback, "filtered", model.name, model.cloud, ("repeats an earlier answer",)
+                )
+            elif verdict.ok:
                 reply = Reply(worded, "model", model.name, model.cloud)
             else:
                 reply = Reply(fallback, "filtered", model.name, model.cloud, verdict.reasons)

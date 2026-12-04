@@ -59,6 +59,9 @@ class ChatLine {
   final String? tag; // an insight's title and tier, shown beside its text
 }
 
+/// The frames of z the strip keeps for the Now card's lines (046): two minutes, one a second.
+const zTrailKept = 120;
+
 class StripState {
   const StripState({
     this.connected = false,
@@ -80,6 +83,7 @@ class StripState {
     this.tone = true,
     this.values = const {},
     this.z = const {},
+    this.zTrail = const {},
     this.words = const {},
     this.started = 0,
     this.now = 0,
@@ -106,6 +110,7 @@ class StripState {
   final bool tone; // the soft tone with a change prompt (on by default)
   final Map<String, double?> values; // the last feature frame, in each measure's own unit
   final Map<String, double?> z; // against the wearer's baseline; null while it forms
+  final Map<String, List<double?>> zTrail; // 046: each z of the last zTrailKept frames, oldest first
   final Map<String, String?> words; // the engine's word for each z (describe.word)
   final double started; // the session start, on the engine clock
   final double now; // the engine clock at the last status
@@ -143,6 +148,7 @@ class StripState {
   /// A few words next to the dot: which sensor to fix, or that the signal is good.
   String get qualityText {
     if (!connected) return 'not connected';
+    if (link == 'waiting') return 'no headband'; // 045: the engine waits for it to be turned on
     if (link.isNotEmpty && link != 'streaming') return link;
     if (sensors.isEmpty) return 'waiting for signal';
     final out = forehead.where((s) => sensors[s] != 'good').toList()
@@ -179,6 +185,7 @@ class StripState {
     bool? tone,
     Map<String, double?>? values,
     Map<String, double?>? z,
+    Map<String, List<double?>>? zTrail,
     Map<String, String?>? words,
     double? started,
     double? now,
@@ -205,6 +212,7 @@ class StripState {
         tone: tone ?? this.tone,
         values: values ?? this.values,
         z: z ?? this.z,
+        zTrail: zTrail ?? this.zTrail,
         words: words ?? this.words,
         started: started ?? this.started,
         now: now ?? this.now,
@@ -272,9 +280,12 @@ StripState reduce(StripState s, Map<String, dynamic> m) {
     case 'features':
       Map<String, double?> numbers(Object? raw) =>
           {for (final e in ((raw as Map?) ?? const {}).entries) '${e.key}': (e.value as num?)?.toDouble()};
+      final z = numbers(m['z']);
+      List<double?> kept(List<double?> all) => all.length > zTrailKept ? all.sublist(all.length - zTrailKept) : all;
       return s.copyWith(
         values: numbers(m['values']),
-        z: numbers(m['z']),
+        z: z,
+        zTrail: {for (final e in z.entries) e.key: kept([...?s.zTrail[e.key], e.value])},
         words: {for (final e in ((m['words'] as Map?) ?? const {}).entries) '${e.key}': e.value as String?},
       );
     case 'observation':

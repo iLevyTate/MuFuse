@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fonts.dart';
 
 import 'package:mufuse_strip/src/now_card.dart';
+import 'package:mufuse_strip/src/trend_line.dart';
 import 'package:mufuse_strip/src/strip_state.dart';
 import 'package:mufuse_strip/src/theme.dart';
 
@@ -40,52 +41,34 @@ void main() {
     expect(find.text('2 of 2 forehead sensors good'), findsOneWidget);
   });
 
-  testWidgets('a measure without a baseline says learning and has no dot', (tester) async {
-    await pumpCard(tester, state);
-    expect(find.text('learning'), findsWidgets);
-    expect(find.byKey(const Key('pt:rmssd_ms')), findsNothing);
-    expect(find.byKey(const Key('pt:hr_bpm')), findsOneWidget);
-  });
+  // 046: a line of the last minutes, like the chat's card, not a dot on a track (it read as a slider)
+  TrendPainter line(WidgetTester tester, String series) => tester
+      .widget<CustomPaint>(find.descendant(of: find.byKey(Key('scale:$series')), matching: find.byType(CustomPaint)))
+      .painter! as TrendPainter;
 
-  testWidgets('only a measure in an open shift is amber', (tester) async {
-    await pumpCard(tester, state);
-    Color colourOf(String series) => (tester.widget<Container>(find.byKey(Key('pt:$series'))).decoration! as BoxDecoration).color!;
-    expect(colourOf('blinks_per_min'), accent);
-    expect(colourOf('hr_bpm'), ink);
-  });
-
-  testWidgets('the dot is drawn whole, not clipped by its scale', (tester) async {
-    await pumpCard(tester, state);
-    final scale = tester.getRect(find.byKey(const Key('scale:hr_bpm')));
-    final dot = tester.getRect(find.byKey(const Key('pt:hr_bpm')));
-    expect(dot.size, const Size(10, 10));
-    expect(scale.top, lessThanOrEqualTo(dot.top));
-    expect(scale.bottom, greaterThanOrEqualTo(dot.bottom));
-  });
-
-  testWidgets('the dot sits on a ±3 scale around the baseline', (tester) async {
-    await pumpCard(tester, state);
-    expect(dotShare(0), 0.5);
-    expect(dotShare(3), 1.0);
-    expect(dotShare(-9), 0.0); // kept on the scale
-    expect(dotShare(1.5), 0.75);
-  });
-
-  testWidgets('a dot past the end of the scale is drawn whole, at the end', (tester) async {
-    await pumpCard(tester, state.copyWith(z: {...state.z, 'blinks_per_min': 5.0}));
-    final scale = tester.getRect(find.byKey(const Key('scale:blinks_per_min')));
-    final dot = tester.getRect(find.byKey(const Key('pt:blinks_per_min')));
-    expect(dot.right, lessThanOrEqualTo(scale.right));
-    expect(dot.right, greaterThan(scale.right - 12));
-  });
-
-  testWidgets('the scale names its ends, and a measure still learning shows its value', (tester) async {
+  testWidgets('a measure without a baseline says learning and draws no line', (tester) async {
     await pumpCard(tester, state.copyWith(values: {...state.values, 'exponent': 1.21}));
-    expect(find.text('below'), findsOneWidget);
-    expect(find.text('above'), findsOneWidget);
     expect(find.text('1.21'), findsOneWidget);
     expect(find.text('learning baseline'), findsOneWidget);
-    expect(find.byKey(const Key('pt:exponent')), findsNothing);
+    expect(line(tester, 'exponent').points.whereType<double>(), isEmpty);
+  });
+
+  testWidgets('each measure is a line of its last minutes around the half-hour baseline, ending now', (tester) async {
+    await pumpCard(tester, state.copyWith(zTrail: {'hr_bpm': [0.5, null, -0.1, 0.2]}));
+    final hr = line(tester, 'hr_bpm');
+    expect(hr.points, [0.5, null, -0.1, 0.2]); // the last point is the z shown now
+    await pumpCard(tester, state); // before any trail: the z now, alone
+    expect(line(tester, 'hr_bpm').points, [0.2]);
+    expect((hr.low, hr.high), (-1.0, 1.0)); // the band: about the same as the last half hour
+    expect((hr.floor, hr.ceiling), (-3.0, 3.0)); // every row on one ±3 scale
+    expect(find.byKey(const Key('pt:hr_bpm')), findsNothing); // no handle
+  });
+
+  testWidgets('only a measure in an open shift is drawn in the accent colour', (tester) async {
+    await pumpCard(tester, state);
+    expect(line(tester, 'blinks_per_min').tone, accent);
+    expect(line(tester, 'hr_bpm').tone, isNot(accent));
+    expect(line(tester, 'alpha_above').tone, alphaColour);
   });
 
   testWidgets('the beat-to-beat swing is not on the card: it is compared with nothing (039)', (tester) async {

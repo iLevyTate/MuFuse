@@ -2,11 +2,35 @@
 
 #include <dwmapi.h>
 #include <flutter/standard_method_codec.h>
+#include <shellapi.h>
 
 #include <cmath>
 #include <optional>
+#include <string>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "resource.h"
+
+namespace {
+
+std::wstring Wide(const std::string& utf8) {
+  if (utf8.empty()) return std::wstring();
+  const int n = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), nullptr, 0);
+  std::wstring out(n, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), out.data(), n);
+  return out;
+}
+
+std::string Field(const flutter::EncodableValue* arguments, const char* key) {
+  const auto* map = std::get_if<flutter::EncodableMap>(arguments);
+  if (map == nullptr) return std::string();
+  const auto it = map->find(flutter::EncodableValue(key));
+  if (it == map->end()) return std::string();
+  const auto* text = std::get_if<std::string>(&it->second);
+  return text == nullptr ? std::string() : *text;
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -81,6 +105,13 @@ bool FlutterWindow::OnCreate() {
           result->Success();
           return;
         }
+        // 045: the headband found, off a while, or back, as a Windows notification: a balloon from
+        // a tray icon, added on the first one and removed with the window.
+        if (method == "notify") {
+          Notify(Wide(Field(call.arguments(), "title")), Wide(Field(call.arguments(), "text")));
+          result->Success();
+          return;
+        }
         if (method == "close") {
           PostMessage(window, WM_CLOSE, 0, 0);
           result->Success();
@@ -138,7 +169,35 @@ void FlutterWindow::SetClientHeight(double logical) {
                SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
+void FlutterWindow::Notify(const std::wstring& title, const std::wstring& text) {
+  NOTIFYICONDATAW icon = {};
+  icon.cbSize = sizeof(icon);
+  icon.hWnd = GetHandle();
+  icon.uID = 1;
+  icon.uFlags = NIF_ICON | NIF_TIP | NIF_INFO;
+  icon.hIcon = LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+  wcsncpy_s(icon.szTip, L"MuFuse", _TRUNCATE);
+  wcsncpy_s(icon.szInfoTitle, title.c_str(), _TRUNCATE);
+  wcsncpy_s(icon.szInfo, text.c_str(), _TRUNCATE);
+  icon.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
+  if (!tray_icon_) {
+    tray_icon_ = Shell_NotifyIconW(NIM_ADD, &icon) != FALSE;
+    icon.uVersion = NOTIFYICON_VERSION_4;
+    if (tray_icon_) Shell_NotifyIconW(NIM_SETVERSION, &icon);
+  } else {
+    Shell_NotifyIconW(NIM_MODIFY, &icon);
+  }
+}
+
 void FlutterWindow::OnDestroy() {
+  if (tray_icon_) {
+    NOTIFYICONDATAW icon = {};
+    icon.cbSize = sizeof(icon);
+    icon.hWnd = GetHandle();
+    icon.uID = 1;
+    Shell_NotifyIconW(NIM_DELETE, &icon);
+    tray_icon_ = false;
+  }
   window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;

@@ -68,7 +68,9 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `describe.py` (the baseline line, words for the signal only), `a2ui.py` (034: A2UI v1.0 cards after
   chat answers, built by code; `a2ui_action` for their buttons), `serve.py` (`Engine` + `Server`:
   127.0.0.1, per-run token in `serve.json`, SSE `/events`, `POST /command`; message examples in
-  `tests/data/serve_messages/`), `hotkey.py` (global mark key for serve, Windows only, 005c).
+  `tests/data/serve_messages/`; 045: with the headband off it waits, `link: "waiting"`, and
+  says `headband` found/off/back, which the strip shows as notifications; `stop` ends it), `hotkey.py`
+  (global mark key for serve, Windows only, 005c).
 - `observe/` — feature 006: `observations.py` (15 s median z ≥ 2 starts, < 1 ends), `interpreters.py`
   (TOML manifests in `manifests/`, first-party `REGISTRY`, `attention_drift`), `evaluate.py` (random
   check-ins only, AUC, permutation shuffled within days, fixed looks), `ledger.py` (standing, early
