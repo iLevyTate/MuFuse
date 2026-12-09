@@ -4,7 +4,7 @@
 // Values may be bound to the card's data model with {"@path": "/a/b"}. A button sends an A2UI
 // `action` (name, surfaceId, sourceComponentId, timestamp, context) back to the engine.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'a2ui_model.dart';
 import 'trend_line.dart';

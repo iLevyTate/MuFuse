@@ -2,7 +2,7 @@
 // check-in or the chat. The runner listens on `mufuse/window` (windows/runner/flutter_window.cpp);
 // where no runner does, the content fits inside the window it was opened at.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 

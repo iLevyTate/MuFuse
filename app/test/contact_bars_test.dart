@@ -2,7 +2,7 @@
 // clean, three settling, two touching but noisy or not clean yet, one an ear touching on and off,
 // none not touching or nothing yet; drawn in the status colours, which grade the signal only.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_fit.dart';
 import 'package:mufuse_strip/src/monitor_head.dart';

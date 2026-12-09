@@ -3,7 +3,7 @@
 
 import 'a2ui.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'checkin_panel.dart' show SendButton;
 import 'now_card.dart';
