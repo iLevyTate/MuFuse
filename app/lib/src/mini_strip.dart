@@ -4,7 +4,7 @@
 // inside the pill's own small window and was clipped). The window takes its size (`mini` and
 // `unmini` on `mufuse/window`, see window_fit.dart).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'horizon.dart';
 import 'logo.dart';

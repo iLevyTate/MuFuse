@@ -3,7 +3,7 @@
 // was left out, sums up as time below / within / above usual (no score), and lists the moments
 // marked "doesn't match how I feel".
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'monitor_charts.dart';
 import 'monitor_live.dart' show TimelineLegend;

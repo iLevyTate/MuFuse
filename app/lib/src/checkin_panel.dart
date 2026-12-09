@@ -1,6 +1,6 @@
 // The check-in: one neutral question, one-tap answers in the engine's order, or the wearer's own words.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'strip_state.dart';
 import 'theme.dart';

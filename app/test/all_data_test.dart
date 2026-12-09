@@ -1,7 +1,7 @@
 // 023 part b: every number the headband gives, there to look at. Live's third view, All data;
 // the Day view's Show picker; and what Settings says the export holds.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/measures.dart';
 import 'package:mufuse_strip/src/monitor_charts.dart';

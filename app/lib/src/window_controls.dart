@@ -3,7 +3,7 @@
 // maximise and close buttons. The runner does the work (`mufuse/window`, flutter_window.cpp);
 // where there is no runner (tests, other systems) the calls do nothing.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'monitor_paint.dart';
