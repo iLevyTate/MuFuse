@@ -1,7 +1,7 @@
 // Fit (mockups/fit.png, fit.html; the head drawn from above as on Live): is each sensor touching
 // and reading, what to do when it is not, a blink check, and how far the usual range has come.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'live_clock.dart';
 import 'monitor_charts.dart';

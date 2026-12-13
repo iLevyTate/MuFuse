@@ -1,7 +1,7 @@
 // The strip's look (005d, "quiet horizon"): brand tokens from docs/BRAND.md plus the desk-app
 // surfaces. Status colours grade the signal only, never the person.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Brand tokens (docs/BRAND.md).
 const labSlate = Color(0xFF111315);

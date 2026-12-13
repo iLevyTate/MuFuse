@@ -2,7 +2,7 @@
 // or the chat. Plain widgets: state in, callbacks out. The parts live in strip_bar.dart,
 // checkin_panel.dart, journal.dart and chat_sheet.dart.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'chat_sheet.dart';
 import 'checkin_panel.dart';

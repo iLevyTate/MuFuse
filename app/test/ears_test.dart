@@ -3,7 +3,7 @@
 // shows the ears' rhythms beside the forehead's on a switch; Fit's checklist says whether each ear
 // is reading; Try it's eyes closed vs open shows the ears' alpha when they read clean.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_charts.dart';
 import 'package:mufuse_strip/src/monitor_head.dart';

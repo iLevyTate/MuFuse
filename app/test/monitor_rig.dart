@@ -1,7 +1,7 @@
 // The monitor window under test, its state changed second by second as the engine would change
 // it, with every action it asks for recorded. Used by the window tests and the screenshots.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';

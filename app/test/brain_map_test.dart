@@ -1,7 +1,7 @@
 // 022: the brain map on Live (constitution 1.3.0, II): one rhythm's share at each sensor point,
 // against your usual, never painted between the points, never in a status colour.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_live.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';

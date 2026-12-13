@@ -4,7 +4,7 @@
 // blood oxygen and the beat-to-beat swing say "Experimental" (IX). An ear sensor counts only in
 // the seconds it reads clean (018); otherwise its rows say so and show no number.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'measures.dart';
 import 'monitor_charts.dart';

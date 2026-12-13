@@ -1,7 +1,7 @@
 // The window's later tabs and pages (015 stages 3b, 5, 6): Learn, Try it, Look back's patterns,
 // Settings and first run, replayed from the stored examples and driven second by second.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/first_run.dart';
 import 'package:mufuse_strip/src/monitor_parts.dart';

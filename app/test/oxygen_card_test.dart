@@ -1,6 +1,6 @@
 // 016 stage d2: the live blood-oxygen card says what state it is in and how far to trust it.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/monitor_live.dart';
 import 'package:mufuse_strip/src/monitor_state.dart';

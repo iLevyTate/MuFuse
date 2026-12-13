@@ -1,7 +1,7 @@
 // The MuFuse mark (docs/BRAND.md, concept 7J-3), drawn from assets/mufuse-icon.svg's paths so it
 // stays sharp at any size: an amber impulse that hands off to a paper μ and a flat baseline.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 

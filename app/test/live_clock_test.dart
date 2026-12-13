@@ -1,7 +1,7 @@
 // 025: the live charts glide. Each is drawn a moment behind the newest data and moved on every
 // frame, so nothing jumps when a batch arrives; when the data stops, so does the clock.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/live_clock.dart';
 import 'package:mufuse_strip/src/monitor_charts.dart';

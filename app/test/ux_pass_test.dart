@@ -1,6 +1,6 @@
 // The UI/UX pass (specs/015-brain-monitor/ux-pass.md), one test or more per item, named by its id.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

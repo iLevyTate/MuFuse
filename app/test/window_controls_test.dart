@@ -1,6 +1,6 @@
 // 029: the windows have no system title bar; their own bars move, shrink, grow and close them.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mufuse_strip/src/window_controls.dart';
 import 'package:mufuse_strip/src/window_fit.dart';

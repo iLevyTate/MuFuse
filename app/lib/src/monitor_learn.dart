@@ -2,7 +2,7 @@
 // command. The list gives each note's title, its tier and the measures it explains; the note shows
 // its text as written, what else moves the measure, and its sources. Every note carries its tier.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'monitor_paint.dart';
 import 'monitor_parts.dart';

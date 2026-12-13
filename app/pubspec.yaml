@@ -6,10 +6,11 @@ version: 0.2.0+2
 environment:
   sdk: ^3.13.7
 
-# No runtime packages: the strip talks to the engine with dart:io alone.
+# The strip talks to the engine with dart:io alone.
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:
