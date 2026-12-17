@@ -67,10 +67,16 @@ def write(store: Store, *, since: float, until: float, out: Path | None = None) 
     stamp = datetime.fromtimestamp(until).strftime("%Y%m%d")
     path = out or default_dir() / f"review-{stamp}.html"
     path.parent.mkdir(parents=True, exist_ok=True)
-    first = datetime.fromtimestamp(since).strftime("%d %b")
     last = datetime.fromtimestamp(until).strftime("%d %b %Y")
+    # Long lookbacks can predate the Unix epoch. Windows Python 3.13 cannot
+    # format that local date, but the original lower bound still filters the data.
+    if since < 0:
+        title = f"MuFuse review through {last}"
+    else:
+        first = datetime.fromtimestamp(since).strftime("%d %b")
+        title = f"MuFuse review, {first} to {last}"
     path.write_text(
-        render(store, since=since, until=until, title=f"MuFuse review, {first} to {last}"),
+        render(store, since=since, until=until, title=title),
         encoding="utf-8",
     )
     return path
