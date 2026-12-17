@@ -12,7 +12,7 @@ from mufuse.cli import EXIT_BAD_ARGS, EXIT_UNREADABLE, app
 from mufuse.companion.store import DEFAULT_ANSWERS, Store
 from mufuse.features.engine import FeatureFrame
 from mufuse.journal.calendar import import_file, parse
-from mufuse.journal.review import render
+from mufuse.journal.review import render, write
 from mufuse.journal.timeline import timeline
 from tests.integration.test_companion_serve import _engine
 
@@ -102,6 +102,25 @@ def test_the_review_page_escapes_what_people_wrote(tmp_path: Path) -> None:
     assert "<b>coffee</b>" not in page
     assert "hypothesis" in page
     assert "prefers-color-scheme: dark" in page
+
+
+@pytest.mark.parametrize("since", [-1.0, T0 - 1.0])
+def test_review_title_handles_lookbacks_before_the_unix_epoch(tmp_path: Path, since: float) -> None:
+    store = Store(tmp_path / "db")
+    try:
+        _session(store)
+        until = T0 + 7200
+        path = write(store, since=since, until=until, out=tmp_path / "review.html")
+    finally:
+        store.close()
+    page = path.read_text(encoding="utf-8")
+    last = datetime.fromtimestamp(until).strftime("%d %b %Y")
+    if since < 0:
+        assert f"<h1>MuFuse review through {last}</h1>" in page
+    else:
+        first = datetime.fromtimestamp(since).strftime("%d %b")
+        assert f"<h1>MuFuse review, {first} to {last}</h1>" in page
+    assert "session started" in page
 
 
 def test_serve_keeps_observations_and_takes_notes(tmp_path: Path) -> None:
