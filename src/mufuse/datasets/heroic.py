@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 
 from mufuse.acquisition.athena import ATHENA_STREAMS
+from mufuse.acquisition.timing import TIMING_VERSION
 from mufuse.acquisition.types import FloatArray, StreamKind
 from mufuse.datasets.ravi import device_clock
 from mufuse.recording.format import Marker
@@ -52,15 +53,15 @@ def blocks(marks: list[tuple[float, int]]) -> list[Marker]:
 def load_heroic(folder: Path) -> LoadedSession:
     stamps: list[float] = []
     rows: list[list[float]] = []
-    marks: list[tuple[float, int]] = []
+    marked_rows: list[tuple[int, int]] = []
     with (folder / "EEG.csv").open(encoding="utf-8", newline="") as f:
-        for record in csv.DictReader(f):
+        for index, record in enumerate(csv.DictReader(f)):
             t = float(record["timestamps"])
             stamps.append(t)
             rows.append([float(record[s]) for s in _SENSORS])
             mark = int(float(record["marker"]))
             if mark:
-                marks.append((t, mark))
+                marked_rows.append((index, mark))
     spec = ATHENA_STREAMS[StreamKind.EEG]
     raw = np.asarray(rows, dtype=np.float64)
     raw -= np.median(raw, axis=0)
@@ -68,11 +69,11 @@ def load_heroic(folder: Path) -> LoadedSession:
     data[:, : raw.shape[1]] = raw
     arrivals = np.asarray(stamps, dtype=np.float64)
     ts = device_clock(arrivals, spec.sampling_rate)
-    # marks were stamped on the arrival clock: move each onto the sample it arrived with
-    index = np.searchsorted(arrivals, [t for t, _ in marks]).clip(0, max(ts.size - 1, 0))
-    marks = [(float(ts[i]), m) for i, (_, m) in zip(index, marks, strict=True)]
+    # Each packet shares an arrival timestamp. Keep the mark on the exact row that held it.
+    marks = [(float(ts[i]), m) for i, m in marked_rows]
     manifest: dict[str, Any] = {
         "format_version": 1,
+        "timing_version": TIMING_VERSION,
         "session_id": f"{subject_of(folder)}-{folder.name}",
         "started_at": float(ts[0]) if ts.size else 0.0,
         "ended_at": float(ts[-1]) if ts.size else 0.0,

@@ -121,6 +121,7 @@ def test_ravi_reads_as_a_session_with_its_segments(tmp_path: Path) -> None:
     f = tmp_path / "eeg" / "2026-09-14_raw.jsonl.gz"
     _ravi_file(f)
     session = load_ravi(f)
+    assert session.manifest["timing_version"] == "2"
     ts, data = session.streams[StreamKind.EEG]
     assert data.shape == (1024, 8)
     assert np.all(np.diff(ts) > 0)  # retimed: strictly increasing
@@ -142,6 +143,20 @@ def test_the_device_clock_keeps_even_steps_and_real_gaps() -> None:
     ts = device_clock(arrivals, 256.0)
     np.testing.assert_allclose(np.diff(ts[:256]), 1 / 256)
     assert ts[256] - ts[255] > 0.25
+
+
+def test_a_burst_cannot_hide_the_gap_before_the_next_packet() -> None:
+    arrivals = 1_700_000_000.0 + np.repeat([0.0, 0.251, 0.501], 12)
+    ts = device_clock(arrivals, 256.0)
+    assert ts.size == arrivals.size
+    assert np.all(np.diff(ts) > 0)
+    assert np.flatnonzero(np.diff(ts) > 0.25).tolist() == [11]
+
+
+def test_an_old_arrival_does_not_create_a_gap_when_the_clock_recovers() -> None:
+    ts = device_clock(np.array([1000.0, 999.69, 1000.01, 1000.27]), 256.0)
+    np.testing.assert_allclose(np.diff(ts[:3]), 1 / 256)
+    assert ts[3] - ts[2] > 0.25
 
 
 def test_the_cli_lists_and_refuses_unknown_names(home: Path) -> None:
@@ -192,6 +207,9 @@ def test_heroic_marks_become_eyes_closed_and_open_blocks(tmp_path: Path) -> None
     ts, data = session.streams[StreamKind.EEG]
     assert data.shape == (256 * 30, 8)
     assert np.all(np.diff(ts) > 0)
+    # Each packet shares a timestamp. A marker belongs to its own row in that packet.
+    assert [m.t for m in session.markers] == [ts[s * 256] for s in (5, 15, 15, 25)]
+    assert session.manifest["timing_version"] == "2"
     found = [(m.kind, m.label, round(m.t - float(ts[0]))) for m in session.markers]
     assert found == [
         ("block_start", "eyes_closed_rest", 5),

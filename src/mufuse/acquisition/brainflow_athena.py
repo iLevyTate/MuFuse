@@ -27,7 +27,7 @@ from mufuse.acquisition.athena import (
 )
 from mufuse.acquisition.athena_status import HeadsetStatus, battery_scale, status_from_log
 from mufuse.acquisition.loss import skipped_subpackets
-from mufuse.acquisition.timing import Retimer
+from mufuse.acquisition.timing import TIMING_VERSION, Retimer
 from mufuse.acquisition.types import (
     Chunk,
     DeviceInfo,
@@ -86,7 +86,7 @@ class BrainFlowAthena:
 
     @property
     def device(self) -> DeviceInfo:
-        extra: dict[str, str] = {}
+        extra: dict[str, str] = {"timing_version": TIMING_VERSION}
         if _status is not None and _status.active_preset is not None:
             extra["active_preset"] = _status.active_preset
         if _status is not None and _status.battery_pct is not None:

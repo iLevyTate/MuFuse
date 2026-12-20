@@ -31,6 +31,25 @@ def _write(root: Path, vault: Vault | None, chunks: int = 3) -> Path:
     return w.session_dir
 
 
+@pytest.mark.parametrize("sealed", [False, True])
+def test_each_marker_can_be_read_on_the_sample_clock_before_close(
+    tmp_path: Path, sealed: bool
+) -> None:
+    vault = default_vault() if sealed else None
+    writer = SessionWriter.create(tmp_path, DEVICE, EEG, vault=vault)
+    try:
+        chunk = _chunk(1_700_000_000.0)
+        writer.write([chunk])
+        for index in (1, 7):
+            stamp = float(chunk.timestamps[index])
+            writer.add_marker(Marker(t=stamp, kind="moment", label="test", source="app"))
+            live = load_session(writer.session_dir, vault=vault)
+            assert not live.finalized
+            assert live.markers[-1].t == live.streams[StreamKind.EEG][0][index]
+    finally:
+        writer.finalize()
+
+
 def test_a_sealed_session_reads_back_the_same_as_a_plain_one(tmp_path: Path) -> None:
     plain = load_session(_write(tmp_path / "p", None))
     sealed_dir = _write(tmp_path / "s", default_vault())
