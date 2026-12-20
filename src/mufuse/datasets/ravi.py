@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 
 from mufuse.acquisition.athena import ATHENA_STREAMS
+from mufuse.acquisition.timing import GAP_S, TIMING_VERSION, after_gap
 from mufuse.acquisition.types import FloatArray, StreamKind
 from mufuse.recording.format import Marker
 from mufuse.recording.reader import LoadedSession
@@ -28,18 +29,17 @@ BETWEEN = "between"
 NO_MOTION = frozenset({"movement_unknown"})  # these files carry no motion data: pass to extract()
 
 
-GAP_S = 0.25
-
-
 def device_clock(arrivals: FloatArray, rate: float) -> FloatArray:
     """Sample times on the device clock: even steps within a run, a new run after a long pause."""
     ts = np.empty_like(arrivals)
-    start, earliest = 0, -np.inf
+    start = 0
+    latest = np.maximum.accumulate(arrivals)
     for i in range(1, arrivals.size + 1):
-        if i == arrivals.size or arrivals[i] - arrivals[i - 1] > GAP_S:
-            first = max(float(arrivals[start]), earliest)  # never before the last run's end
+        if i == arrivals.size or arrivals[i] - latest[i - 1] > GAP_S:
+            first = float(arrivals[start])
+            if start:
+                first = after_gap(float(ts[start - 1]), first)
             ts[start:i] = first + np.arange(i - start) / rate
-            earliest = float(ts[i - 1]) + 1 / rate
             start = i
     return ts
 
@@ -76,6 +76,7 @@ def load_ravi(path: Path) -> LoadedSession:
             start = i
     manifest: dict[str, Any] = {
         "format_version": 1,
+        "timing_version": TIMING_VERSION,
         "session_id": path.name.removesuffix(".jsonl.gz"),
         "started_at": float(ts[0]) if ts.size else 0.0,
         "ended_at": float(ts[-1]) if ts.size else 0.0,

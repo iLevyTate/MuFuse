@@ -15,6 +15,18 @@ manifest.json keys: `format_version` (=1), `session_id`, `started_at`, `ended_at
 `notes`, `software_version`, `device` {name, address, preset, driver, firmware}, `streams` {kind: {file, columns,
 sampling_rate, units}}, `completeness` {kind: {expected, received}} (null until finalized).
 
+BrainFlow recordings identify the sample clock in `device.extra.timing_version`. Version `"2"`
+compares each arrival to the latest host timestamp across reads, so a late packet cannot
+create a false pause. The retimed clock preserves gaps over 0.25 s after burst arrivals. Older
+recordings lack this field and replay with their stored timestamps unchanged.
+
+Ravi and HEROIC imports carry `timing_version` in the session manifest. Compare results
+using the same importer version. Version 2 places HEROIC markers on the annotated row
+when several rows share a timestamp. Preserving a pause can split a block at the existing
+2.5 s threshold. For the public timing reference, all 295 pauses longer than 0.25 s across
+65 HEROIC and three Ravi traces remained above 0.25 s in the sample clock.
+The replay check requires identical timestamps across chunk sizes and exact marker rows.
+
 Optional key, added without a version change: `lost_subpackets` {kind: count}, the subpackets the headset sent that
 never arrived, counted from the device's own subpacket counter over every connection of the session. On preset p1041
 one subpacket carries 2 EEG, 3 motion or 1 optics sample(s). Written at finalize; absent in older sessions and in

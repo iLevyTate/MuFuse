@@ -288,7 +288,11 @@ def test_active_preset_and_headset_battery_are_kept_with_the_device(
 ) -> None:
     source = BrainFlowAthena(device_name="MuseS-TEST")
     source.start()
-    assert source.device.extra == {"active_preset": "p1041", "status_battery_pct": "80.0"}
+    assert source.device.extra == {
+        "active_preset": "p1041",
+        "status_battery_pct": "80.0",
+        "timing_version": "2",
+    }
 
 
 def test_battery_row_reading_half_the_headset_value_is_doubled(board: type[FakeBoard]) -> None:
@@ -315,7 +319,7 @@ def test_battery_row_is_left_alone_without_a_status_reply(board: type[FakeBoard]
     board.replies = (STATUS,)
     source = BrainFlowAthena(device_name="MuseS-TEST")
     source.start()
-    assert source.device.extra == {}
+    assert source.device.extra == {"timing_version": "2"}
     board.data = {int(OPTICS): _optics([40.0])}
     (optics,) = source.read()
     assert optics.data[:, -1].tolist() == [40.0]
