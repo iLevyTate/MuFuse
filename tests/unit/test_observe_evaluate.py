@@ -42,6 +42,15 @@ def test_no_effect_is_not_found() -> None:
     assert result.p > 0.05
 
 
+def test_a_shuffled_auc_of_zero_is_below_chance() -> None:
+    # The target is in the middle. A shuffle puts it first, middle or last with
+    # equal probability, giving an AUC of 0, 0.5 or 1. Only two of those count.
+    pts = [Point(day=0, score=float(i), target=i == 1) for i in range(3)]
+    result = evaluate(pts, threshold=0.5, rng=np.random.default_rng(0))
+    assert result.auc == 0.5
+    assert result.p == pytest.approx(2 / 3, abs=0.05)
+
+
 def test_looks_come_only_at_the_scheduled_counts() -> None:
     assert next_look(0, (50, 100, 150)) == 50
     assert next_look(49, (50, 100, 150)) == 50
@@ -53,6 +62,28 @@ def test_between_looks_nothing_changes() -> None:
     pts = _points(70, effect=1.5)
     v = verdict(pts, state="shadow", last_look=50, looks=(50, 100), threshold=0.5, seed=1)
     assert (v.state, v.look) == ("shadow", 50)  # 70 answers: the next look is at 100
+
+
+def test_a_late_review_cannot_promote_on_answers_after_the_scheduled_look() -> None:
+    # No targets at the first look. All ten targets arrived afterwards.
+    pts = [Point(day=0, score=0.0, target=False)] * 50
+    pts += [Point(day=0, score=1.0, target=True)] * 10
+    v = verdict(pts, state="shadow", last_look=0, looks=(50, 100), threshold=0.5)
+    assert v.evaluation.n == 60  # the status report still counts all current answers
+    assert v.evaluation.beats_chance
+    assert (v.state, v.look) == ("shadow", 50)
+
+
+def test_a_late_review_does_not_demote_on_answers_after_the_scheduled_look() -> None:
+    # The first 100 answers agree with the score. Later answers reverse that pattern.
+    pts = [Point(day=0, score=0.0, target=False)] * 90
+    pts += [Point(day=0, score=1.0, target=True)] * 10
+    pts += [Point(day=0, score=1.0, target=False)] * 24
+    pts += [Point(day=0, score=0.0, target=True)] * 25
+    v = verdict(pts, state="promoted", last_look=50, looks=(50, 100, 150), threshold=0.5)
+    assert v.evaluation.n == 149
+    assert not v.evaluation.beats_chance
+    assert (v.state, v.look) == ("promoted", 100)
 
 
 def test_promoted_at_a_look_when_it_beats_chance_then_demoted_when_it_stops() -> None:

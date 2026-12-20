@@ -87,7 +87,9 @@ def evaluate(points: Sequence[Point], *, threshold: float, rng: np.random.Genera
         for _ in range(PERMUTATIONS):
             for g in groups:
                 shuffled[g] = rng.permutation(labels[g])
-            if (auc(scores, shuffled) or 0.5) >= found:
+            # Shuffling preserves both classes. An AUC of zero is a valid reversed ranking.
+            shuffled_auc = auc(scores, shuffled)
+            if shuffled_auc is not None and shuffled_auc >= found:
                 beaten += 1
         p = (beaten + 1) / (PERMUTATIONS + 1)
     return Evaluation(
@@ -131,5 +133,10 @@ def verdict(
     look = _reached(len(points), looks)
     if look <= last_look:
         return Verdict(state, last_look, evaluation)
-    new: State = "promoted" if evaluation.beats_chance else "shadow"
+    # A review can run days after the scheduled count. Report all answers, but make
+    # the decision from exactly the prefix (and seed) available at that count.
+    at_look = evaluation
+    if look < len(points):
+        at_look = evaluate(points[:look], threshold=threshold, rng=np.random.default_rng(seed))
+    new: State = "promoted" if at_look.beats_chance else "shadow"
     return Verdict(new, look, evaluation)

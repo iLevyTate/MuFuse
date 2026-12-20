@@ -44,7 +44,9 @@ known" is the expected state for weeks and is said so.
    among random check-ins where it fired; base rate = share among all random check-ins. AUC of
    score against target. p from 2000 label shuffles within each day (blocked).
 7. **Looks.** Judged only when the random answers with a score reach 50, 100, 150, ... (fixed in
-   the manifest), never in between: repeated looks would find an effect by chance.
+   the manifest), never in between: repeated looks would find an effect by chance. A review
+   that runs late uses only the answers up to the latest scheduled count for the decision.
+   The status report still summarizes all eligible answers.
 8. **Promote** at a look when AUC > 0.5, p < 0.05 and hit rate > base rate. **Demote** at a later
    look when that no longer holds. Promotion removes the tag; demotion brings back shadow mode.
 9. **Early feedback** is off by default, per interpreter or for all, off again in one action.
