@@ -13,7 +13,10 @@ import mufuse.acquisition.brainflow_athena as bfa
 from mufuse.acquisition.athena import ATHENA_BOARD_ID
 from mufuse.acquisition.athena_status import HeadsetStatus
 from mufuse.acquisition.brainflow_athena import BrainFlowAthena
+from mufuse.acquisition.timing import Retimer
 from mufuse.acquisition.types import SampleClock, SourceError, StreamKind
+from mufuse.recording.reader import load_session
+from mufuse.recording.writer import SessionWriter
 from mufuse.runlog import log_path
 
 STATUS = '{"hw":"01.1","fw":"3.1.29","sp":"Athena","rc":0}'
@@ -274,6 +277,36 @@ def test_package_number_low_byte_is_the_counter(board: type[FakeBoard]) -> None:
     board.data = {int(EEG): _samples(EEG, [(3 << 8) | 255, (4 << 8) | 0, (4 << 8) | 2])}
     source.read()
     assert source.lost_subpackets[StreamKind.EEG] == 1
+
+
+def test_a_recording_keeps_the_stamps_as_they_came_and_they_give_the_clock_back(
+    board: type[FakeBoard], tmp_path: Path
+) -> None:
+    """The way back from the evened-out times: retiming what was kept gives them exactly."""
+    source = BrainFlowAthena(device_name="MuseS-TEST")
+    source.start()
+    writer = SessionWriter.create(tmp_path, source.device, source.streams)
+    descr = BoardShim.get_board_descr(ATHENA_BOARD_ID, EEG)
+    raw = _samples(EEG, [(i // 6) << 8 | (i // 2) for i in range(300)])
+    # Three subpackets to a packet: the first is counted on, the others repeat the arrival.
+    arrival = 1_700_000_000.0 + (np.arange(300) // 6) * 6 / 256
+    raw[descr["timestamp_channel"]] = arrival + np.where(np.arange(300) % 6 < 2, -0.003, 0.0)
+    raw[descr["timestamp_channel"], 200:] += 1.0  # and a pause
+    for part in np.array_split(raw, 7, axis=1):
+        board.data = {int(EEG): part.copy()}
+        writer.write(source.read())
+    writer.finalize()
+
+    session = load_session(writer.session_dir)
+    kept = session.arrivals[StreamKind.EEG]
+    np.testing.assert_array_equal(kept[:, 0], raw[descr["timestamp_channel"]])
+    np.testing.assert_array_equal(kept[:, 1], raw[descr["package_num_channel"]])
+    np.testing.assert_array_equal(
+        Retimer(256.0).retime(kept[:, 0]), session.streams[StreamKind.EEG][0]
+    )
+    repeats = int(np.sum(np.diff(kept[:, 0]) == 0))
+    assert session.manifest["duplicate_share"]["eeg"] == pytest.approx(repeats / 300, abs=1e-4)
+    assert session.manifest["duplicate_share"]["motion"] is None  # nothing arrived
 
 
 # Clock and scale ---------------------------------------------------------------------------

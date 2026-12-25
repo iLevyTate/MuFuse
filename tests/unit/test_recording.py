@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import IO
 
 import numpy as np
 import pytest
 
 from mufuse.acquisition.athena import ATHENA_STREAMS, brainflow_streams
-from mufuse.acquisition.types import Chunk, DeviceInfo, SampleClock, StreamKind
+from mufuse.acquisition.types import Chunk, DeviceInfo, FloatArray, SampleClock, StreamKind
 from mufuse.recording.format import FORMAT_VERSION, Gap, Marker, ReconnectStep, new_session_id
 from mufuse.recording.reader import load_session
 from mufuse.recording.writer import SessionWriter
@@ -171,3 +172,82 @@ def test_every_eeg_code_survives_a_save_and_load_within_one_lsb(
     for column, lsb in zip(data.T, meta["lsb"][1:], strict=True):
         assert np.abs(column - uv).max() <= lsb
         np.testing.assert_array_equal(np.round(column / lsb) + 8192, codes)
+
+
+# Arrivals: the driver's own stamps, kept beside the evened-out ones ---------------------------
+
+
+def _with_arrivals(t0: float, stamps: list[float]) -> Chunk:
+    chunk = _eeg(t0, len(stamps))
+    kept = np.column_stack([stamps, np.arange(len(stamps), dtype=float)])
+    return Chunk(chunk.kind, chunk.timestamps, chunk.data, kept)
+
+
+@pytest.fixture(params=[False, True], ids=["plain", "sealed"])
+def keeper(tmp_path: Path, clock: FakeClock, request: pytest.FixtureRequest) -> SessionWriter:
+    vault = default_vault() if request.param else None
+    return SessionWriter.create(
+        tmp_path, DEVICE, brainflow_streams("5.24.0"), clock=clock, vault=vault
+    )
+
+
+def test_arrivals_are_kept_row_for_row_and_repeats_are_counted(
+    keeper: SessionWriter, clock: FakeClock
+) -> None:
+    keeper.write([_with_arrivals(clock.now, [1.0, 1.0, 1.0, 2.0])])
+    keeper.write([_with_arrivals(clock.now + 1, [2.0, 3.0])])  # repeats the read before
+    keeper.finalize()
+    session = load_session(keeper.session_dir)
+    kept = session.arrivals[StreamKind.EEG]
+    assert kept[:, 0].tolist() == [1.0, 1.0, 1.0, 2.0, 2.0, 3.0]
+    assert kept[:, 1].tolist() == [0.0, 1.0, 2.0, 3.0, 0.0, 1.0]
+    assert session.manifest["streams"]["eeg"]["arrivals"] == {
+        "file": "eeg.arrivals.f64",
+        "columns": ["t", "package"],
+    }
+    shares = session.manifest["duplicate_share"]
+    assert shares == {"eeg": 0.5, "motion": None, "optics": None}
+
+
+def test_a_crash_between_arrivals_and_samples_leaves_a_readable_session(
+    keeper: SessionWriter, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keeper.write([_with_arrivals(clock.now, [1.0, 2.0])])
+    append = keeper._append  # pyright: ignore[reportPrivateUsage]
+
+    def cut(fh: IO[bytes], name: str, kind: StreamKind, rows: FloatArray) -> None:
+        if name == "eeg":
+            raise OSError("disk full")
+        append(fh, name, kind, rows)
+
+    monkeypatch.setattr(keeper, "_append", cut)
+    with pytest.raises(OSError, match="disk full"):
+        keeper.write([_with_arrivals(clock.now + 1, [3.0, 4.0])])
+    keeper.close_files()
+    session = load_session(keeper.session_dir)
+    assert session.streams[StreamKind.EEG][0].size == 2
+    assert session.arrivals[StreamKind.EEG][:, 0].tolist() == [1.0, 2.0]
+
+
+def test_samples_without_arrivals_do_not_shift_the_rows(
+    keeper: SessionWriter, clock: FakeClock
+) -> None:
+    keeper.write([_eeg(clock.now, 2)])
+    keeper.write([_with_arrivals(clock.now + 1, [5.0])])
+    keeper.finalize()
+    kept = load_session(keeper.session_dir).arrivals[StreamKind.EEG][:, 0]
+    np.testing.assert_array_equal(kept, [np.nan, np.nan, 5.0])
+
+
+def test_a_source_that_keeps_no_arrivals_records_as_before(writer: SessionWriter) -> None:
+    writer.finalize()  # also how sessions looked before arrivals were kept
+    session = load_session(writer.session_dir)
+    assert session.arrivals == {}
+    assert "duplicate_share" not in session.manifest
+    assert all("arrivals" not in stream for stream in session.manifest["streams"].values())
+    assert not list(writer.session_dir.glob("*.arrivals.f64"))
+
+
+def test_a_chunk_needs_one_arrival_per_sample() -> None:
+    with pytest.raises(ValueError, match="arrivals"):
+        Chunk(StreamKind.EEG, np.arange(3.0), np.zeros((3, 8)), np.zeros((2, 2)))

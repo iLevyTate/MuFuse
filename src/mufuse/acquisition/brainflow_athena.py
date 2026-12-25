@@ -164,7 +164,8 @@ class BrainFlowAthena:
                 data = raw[data_rows].T.astype(np.float64)
                 if kind is StreamKind.OPTICS:
                     _correct_battery(data[:, -1])
-                chunks.append(Chunk(kind, ts, data))
+                arrivals = raw[[ts_row, counter_row]].T.astype(np.float64)
+                chunks.append(Chunk(kind, ts, data, arrivals))
                 self._count_lost(kind, raw, counter_row)
         except BrainFlowError as exc:
             raise SourceError(f"Lost the headband stream: {exc}") from exc

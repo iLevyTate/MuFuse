@@ -12,17 +12,18 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 import pytest
 import typer
 from rich.console import Console
 from typer.testing import CliRunner
 
 from mufuse.acceptance import CHECKS
-from mufuse.acquisition.athena import ATHENA_STREAMS
+from mufuse.acquisition.athena import ATHENA_STREAMS, brainflow_streams
 from mufuse.acquisition.simulated import SimulatedAthena
 from mufuse.acquisition.source import HeadbandSource
 from mufuse.acquisition.supervisor import State, StreamSupervisor
-from mufuse.acquisition.types import DeviceInfo, SourceError, StreamKind
+from mufuse.acquisition.types import Chunk, DeviceInfo, SourceError, StreamKind
 from mufuse.cli import (
     EXIT_INTERRUPTED,
     EXIT_WRITE,
@@ -408,6 +409,18 @@ def test_recording_stores_and_inspect_shows_lost_subpackets(
     shown = CliRunner().invoke(app, ["inspect", str(session.path)])
     assert shown.exit_code == 0, shown.output
     assert "subpackets lost on the headset link: eeg 4  motion 0  optics 1" in shown.output
+
+
+def test_inspect_shows_how_many_samples_repeat_a_stamp(tmp_path: Path, clock: FakeClock) -> None:
+    device = DeviceInfo("MuseS-TEST", "p1041", "brainflow-5.24.0")
+    writer = SessionWriter.create(tmp_path, device, brainflow_streams("5.24.0"), clock=clock)
+    kept = np.array([[1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [2.0, 1.0]])
+    ts = clock.now + np.arange(4) / 256
+    writer.write([Chunk(StreamKind.EEG, ts, np.zeros((4, 8)), kept)])
+    writer.finalize()
+    shown = CliRunner().invoke(app, ["inspect", str(writer.session_dir)])
+    assert shown.exit_code == 0, shown.output
+    assert "samples stamped like the one before them: eeg 50.0%" in shown.output
 
 
 def test_inspect_reads_a_session_from_before_lost_subpackets(

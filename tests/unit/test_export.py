@@ -7,11 +7,15 @@ import pytest
 from typer.testing import CliRunner
 
 from mufuse import paths
+from mufuse.acquisition.athena import brainflow_streams
+from mufuse.acquisition.types import Chunk, DeviceInfo, StreamKind
 from mufuse.cli import app
 from mufuse.companion.store import Store
 from mufuse.recording.reader import load_session
+from mufuse.recording.writer import SessionWriter
 from mufuse.security.export import export_all
 from mufuse.security.vault import default_vault
+from tests.conftest import FakeClock
 from tests.unit.test_recording_sealed import _write
 
 
@@ -54,6 +58,23 @@ def test_tables_and_recordings_come_out_plain(tmp_path: Path) -> None:
         np.testing.assert_array_equal(copy.streams[kind][1], data)
     assert copy.markers == original.markers
     assert plain_dir / "manifest.json" in written
+
+
+def test_a_recording_comes_out_with_its_arrivals(tmp_path: Path, clock: FakeClock) -> None:
+    device = DeviceInfo(name="MuseS-TEST", preset="p1041", driver="brainflow-5.24.0")
+    writer = SessionWriter.create(
+        tmp_path / "rec",
+        device,
+        brainflow_streams("5.24.0"),
+        clock=clock,
+        vault=default_vault(),
+    )
+    ts, kept = clock.now + np.arange(8) / 256, np.arange(16.0).reshape(8, 2)
+    writer.write([Chunk(StreamKind.EEG, ts, np.zeros((8, 8)), kept)])
+    writer.finalize()
+    export_all(tmp_path / "out", _store(tmp_path / "m.db"), tmp_path / "rec")
+    copy = load_session(tmp_path / "out" / "recordings" / writer.session_dir.name)
+    np.testing.assert_array_equal(copy.arrivals[StreamKind.EEG], kept)
 
 
 def test_no_recordings_folder_is_fine(tmp_path: Path) -> None:

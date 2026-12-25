@@ -6,6 +6,7 @@
   eeg.f64            # float64 LE, row-major, columns: t, TP9, AF7, AF8, TP10, AUX1..AUX4
   motion.f64         # t, ACC_X, ACC_Y, ACC_Z, GYRO_X, GYRO_Y, GYRO_Z
   optics.f64         # t, OPT1..OPTn (n = 4/8/16 by preset), BATTERY
+  eeg.arrivals.f64   # t, package                      (optional; also motion, optics)
   markers.jsonl      # {"t":…, "kind":…, "label":…, "source":…}
   gaps.jsonl         # {"stream":…, "start":…, "end":…, "reason":…}
   reconnects.jsonl   # {"t":…, "what":…, "detail":…}   (optional)
@@ -28,6 +29,19 @@ while reading). BrainFlow 5.23 and 5.24 give 1450/16383 µV for EEG, 2^-14 g for
 deg/s for the gyroscope and 1 count for the optics. BrainFlow does not report these, so a version whose source has not
 been read (`SCALE_CHECKED` in `acquisition/athena.py`) gets no `lsb`. The simulator and the public-dataset imports have
 none either. Readers MUST treat a missing key as "not stated".
+
+Optional file per stream, added without a version change: `<stream>.arrivals.f64`, float64 LE, row for row with the
+stream's own file: what BrainFlow delivered with each sample, before MuFuse evened out the times. The stream's entry
+names it as `arrivals` {`file`, `columns`}. `t` is BrainFlow's own stamp in seconds since 1970, unchanged. `package` is
+its package number, `(packet counter << 8) | subpacket counter`. Running the retimer over these rows, starting anew after
+each `stall` or `disconnect` gap, gives the stored `t` back exactly, so the sample clock can be checked or redone later.
+They add 16 bytes per sample, about a fifth to a recording. A crash can leave a few rows more than the stream has: readers
+MUST ignore those. Sealed like the stream, bound to `<stream>.arrivals`. Only headband recordings have it. Readers MUST
+treat a missing entry as "not kept".
+
+Optional key, added without a version change: `duplicate_share` {kind: share}, the share of samples whose `t` in the
+arrivals equals the one before it. BrainFlow stamps packets as they arrive, not samples, so the later subpackets of a
+packet repeat its arrival time. Written at finalize, null for a stream without samples.
 
 BrainFlow recordings identify the sample clock's algorithm in `device.extra.timing_version`. Version `"2"`
 compares each arrival to the latest host timestamp across reads, so a late packet cannot

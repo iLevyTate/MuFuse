@@ -66,8 +66,8 @@ _LSB: MappingProxyType[StreamKind, tuple[float | None, ...]] = MappingProxyType(
 def brainflow_streams(version: str) -> Mapping[StreamKind, StreamSpec]:
     """The Athena's streams as BrainFlow `version` delivers them, with the LSB where known."""
     if ".".join(version.split(".")[:2]) not in SCALE_CHECKED:
-        return ATHENA_STREAMS
-    return {kind: replace(spec, lsb=_LSB[kind]) for kind, spec in ATHENA_STREAMS.items()}
+        return {k: replace(spec, arrivals=True) for k, spec in ATHENA_STREAMS.items()}
+    return {k: replace(spec, arrivals=True, lsb=_LSB[k]) for k, spec in ATHENA_STREAMS.items()}
 
 
 def validate_preset(preset: str) -> str:
