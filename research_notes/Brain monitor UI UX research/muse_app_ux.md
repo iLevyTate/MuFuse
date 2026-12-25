@@ -31,7 +31,7 @@ Before every session the app shows a sensor-check gauge whose sections map to th
   - An empty black ring means the headband is not detected as on the head.
 
   — [Mind Monitor Technical Manual](https://musemonitor.com/Technical_Manual.php); [Mind Monitor FAQ](https://mind-monitor.com/FAQ.php); [Mind Monitor forum](https://musemonitor.com/forums/viewtopic.php?p=3103)
-- Brand rule: "Muse's brand guidelines forbid replicating their 'horseshoe' contact indicator and ask third-party apps to say 'Not an Official Muse application'." This is recorded in this repo's earlier survey. I could not re-find the guideline text online in this session. — local: `C:/Users/benja/Documents/GitHub/MuFuse/docs/research/2026-11-26-muse-docs-and-oss-survey.md` (line 17); `docs/BRAND.md` line 106
+- Brand rule: "Muse's brand guidelines forbid replicating their 'horseshoe' contact indicator and ask third-party apps to say 'Not an Official Muse application'." This is recorded in this repo's earlier survey. I could not re-find the guideline text online in this session. — local: `../../docs/research/2026-11-26-muse-docs-and-oss-survey.md` (line 17); `docs/BRAND.md` line 106
 
 ### Inferences
 - **[TRADE DRESS]** Muse's distinctive elements:
@@ -220,7 +220,7 @@ Athena (2025) adds a 5-optode fNIRS sensor. The app exposes it through eyes-open
   — [Muse support: Athena What's New](https://choosemuse.my.site.com/s/article/Muse-S-Athena-What-s-New?language=en_US)
 - Muse wording: "fNIRS sensor tracks blood oxygenation in the prefrontal cortex as a proxy for cognitive effort." A reviewer paraphrases: "fNIRS… shows how hard your brain is working." — [Muse product page / search summary](https://choosemuse.com/products/muse-s-athena); [Gadgets & Wearables](https://gadgetsandwearables.com/2025/04/14/muse-s-athena-review/)
 - Claims seen in reviews: fNIRS training "reduced distractibility by 50%". No independent study was found. — [search summary of reviews](https://stopanxiety.org/muse-s-athena-review/)
-- This repo's prior research found no InteraXon fNIRS validation paper, and the oxygenation algorithm is closed. — local: `C:/Users/benja/Documents/GitHub/MuFuse/docs/research/2026-11-25-athena-fnirs-resources.md` (lines 107, 430)
+- This repo's prior research found no InteraXon fNIRS validation paper, and the oxygenation algorithm is closed. — local: `../../docs/research/2026-11-25-athena-fnirs-resources.md` (lines 107, 430)
 - Price context: $474.99 for the device, or $519.98 bundled with 1 year of Premium. — [Outliyr](https://outliyr.com/muse-athena-review)
 
 ### Inferences
@@ -308,7 +308,7 @@ InteraXon requires SDK developers to follow its "then-current branding guideline
 ### Cited Findings
 - Developers agree to comply with InteraXon's "then-current branding guidelines" (website or branding@interaxon.ca). Marks may not be used "in press releases, products, company names, or marketing without prior express written consent." InteraXon may modify the guidelines at any time. — [Muse Terms of Service](https://choosemuse.com/legal/terms-of-service); [Muse Legal](https://choosemuse.com/pages/legal)
 - Official logos and assets are on Brandfolder. — [Muse Brandfolder](https://brandfolder.com/muse)
-- Horseshoe prohibition and the "Not an Official Muse application" notice: recorded in the repo, not re-verified online this session. — local: `C:/Users/benja/Documents/GitHub/MuFuse/docs/research/2026-11-26-muse-docs-and-oss-survey.md`; `docs/BRAND.md`
+- Horseshoe prohibition and the "Not an Official Muse application" notice: recorded in the repo, not re-verified online this session. — local: `../../docs/research/2026-11-26-muse-docs-and-oss-survey.md`; `docs/BRAND.md`
 - Precedent: Mind Monitor states "Not an Official Muse app". — [Mind Monitor App Store](https://apps.apple.com/us/app/id988527143)
 
 ### Inferences
