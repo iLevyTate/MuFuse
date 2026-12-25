@@ -6,11 +6,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from mufuse.acquisition.athena import ATHENA_STREAMS
-from mufuse.acquisition.types import Chunk, DeviceInfo, StreamKind
+from mufuse.acquisition.athena import ATHENA_STREAMS, brainflow_streams
+from mufuse.acquisition.types import Chunk, DeviceInfo, SampleClock, StreamKind
 from mufuse.recording.format import FORMAT_VERSION, Gap, Marker, ReconnectStep, new_session_id
 from mufuse.recording.reader import load_session
 from mufuse.recording.writer import SessionWriter
+from mufuse.security.vault import default_vault
 from tests.conftest import FakeClock
 
 DEVICE = DeviceInfo(name="MuseS-TEST", preset="p1041", driver="simulated")
@@ -122,3 +123,51 @@ def test_sessions_without_lost_subpackets_still_load(writer: SessionWriter) -> N
     session = load_session(writer.session_dir)
     assert session.finalized
     assert "lost_subpackets" not in session.manifest
+
+
+# Clock and scale -----------------------------------------------------------------------------
+
+
+def test_manifest_states_the_clock_the_source_gives(tmp_path: Path, clock: FakeClock) -> None:
+    stated = SampleClock(source="host", epoch="unix", retimed=True, gap_threshold_s=0.25)
+    device = DeviceInfo(name="MuseS-TEST", preset="p1041", driver="brainflow-5.24.0", clock=stated)
+    writer = SessionWriter.create(tmp_path, device, ATHENA_STREAMS, clock=clock)
+    manifest = json.loads((writer.session_dir / "manifest.json").read_text())  # before close
+    writer.finalize()
+    expected = {"source": "host", "epoch": "unix", "retimed": True, "gap_threshold_s": 0.25}
+    assert manifest["clock"] == expected
+    assert load_session(writer.session_dir).manifest["clock"] == expected
+    assert "clock" not in manifest["device"]
+
+
+def test_a_source_that_states_no_clock_or_scale_leaves_both_out(writer: SessionWriter) -> None:
+    writer.finalize()  # also how sessions looked before the keys existed
+    manifest = load_session(writer.session_dir).manifest
+    assert "clock" not in manifest
+    assert "clock" not in manifest["device"]
+    assert all("lsb" not in stream for stream in manifest["streams"].values())
+
+
+@pytest.mark.parametrize("sealed", [False, True])
+def test_every_eeg_code_survives_a_save_and_load_within_one_lsb(
+    tmp_path: Path, clock: FakeClock, sealed: bool
+) -> None:
+    """A reader needs the manifest alone: columns, units and LSB line up."""
+    streams = brainflow_streams("5.24.0")
+    codes = np.arange(2**14, dtype=np.float64)
+    # muse_athena.cpp, BrainFlow 5.24.0: (raw - 8192) * (1450.0 / 16383.0)
+    uv = (codes - 8192.0) * (1450.0 / 16383.0)
+    vault = default_vault() if sealed else None
+    writer = SessionWriter.create(tmp_path, DEVICE, streams, clock=clock, vault=vault)
+    ts = clock.now + np.arange(codes.size) / 256
+    writer.write([Chunk(StreamKind.EEG, ts, np.tile(uv[:, None], (1, 8)))])
+    writer.finalize()
+
+    session = load_session(writer.session_dir, vault=vault)
+    meta = session.manifest["streams"]["eeg"]
+    assert len(meta["lsb"]) == len(meta["units"]) == len(meta["columns"])
+    assert meta["lsb"][0] is None  # the time column has no scale
+    _, data = session.streams[StreamKind.EEG]
+    for column, lsb in zip(data.T, meta["lsb"][1:], strict=True):
+        assert np.abs(column - uv).max() <= lsb
+        np.testing.assert_array_equal(np.round(column / lsb) + 8192, codes)

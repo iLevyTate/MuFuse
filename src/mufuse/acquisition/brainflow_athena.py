@@ -23,11 +23,12 @@ from mufuse.acquisition.athena import (
     ATHENA_BOARD_ID,
     ATHENA_STREAMS,
     DEFAULT_PRESET,
+    brainflow_streams,
     validate_preset,
 )
 from mufuse.acquisition.athena_status import HeadsetStatus, battery_scale, status_from_log
 from mufuse.acquisition.loss import skipped_subpackets
-from mufuse.acquisition.timing import TIMING_VERSION, Retimer
+from mufuse.acquisition.timing import RETIMED_UNIX, TIMING_VERSION, Retimer
 from mufuse.acquisition.types import (
     Chunk,
     DeviceInfo,
@@ -98,11 +99,12 @@ class BrainFlowAthena:
             address=self._address,
             firmware=_firmware,
             extra=extra,
+            clock=RETIMED_UNIX,
         )
 
     @property
     def streams(self) -> Mapping[StreamKind, StreamSpec]:
-        return ATHENA_STREAMS
+        return brainflow_streams(BoardShim.get_version())
 
     @property
     def lost_subpackets(self) -> Mapping[StreamKind, int]:

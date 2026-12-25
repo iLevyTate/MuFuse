@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -23,12 +24,17 @@ class StreamSpec:
     channel_names: tuple[str, ...]
     sampling_rate: float
     units: tuple[str, ...]
+    # One step of the device's own number, in `units`, per channel (None: no fixed scale).
+    # None for the whole stream: the source does not state one.
+    lsb: tuple[float | None, ...] | None = None
 
     def __post_init__(self) -> None:
         if self.sampling_rate <= 0:
             raise ValueError("sampling_rate must be positive")
         if len(self.units) != len(self.channel_names):
             raise ValueError("units must have one entry per channel")
+        if self.lsb is not None and len(self.lsb) != len(self.channel_names):
+            raise ValueError("lsb must have one entry per channel")
 
 
 @dataclass(frozen=True)
@@ -53,6 +59,16 @@ class Chunk:
 
 
 @dataclass(frozen=True)
+class SampleClock:
+    """What the stored sample times are, so a reader need not know the source."""
+
+    source: Literal["host", "device"]  # whose clock they come from
+    epoch: Literal["unix"] | None  # what the seconds count from; None: not stated
+    retimed: bool  # evened out from arrival times, not stored as they came
+    gap_threshold_s: float | None  # a longer pause between arrivals stays a gap; None: no rule
+
+
+@dataclass(frozen=True)
 class DeviceInfo:
     name: str
     preset: str
@@ -60,6 +76,7 @@ class DeviceInfo:
     address: str | None = None
     firmware: str | None = None
     extra: dict[str, str] = field(default_factory=dict[str, str])
+    clock: SampleClock | None = None
 
 
 class SourceError(RuntimeError):

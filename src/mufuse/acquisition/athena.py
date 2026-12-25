@@ -6,6 +6,8 @@ change cannot silently shift channels.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 
 from mufuse.acquisition.types import StreamKind, StreamSpec
@@ -47,6 +49,25 @@ ATHENA_STREAMS: MappingProxyType[StreamKind, StreamSpec] = MappingProxyType(
         ),
     }
 )
+
+# BrainFlow's scale factors for the Athena (src/board_controller/muse/inc/muse_athena_constants.h).
+# Its Python API does not report them and 5.23 changed the EEG one, so they are stated only for
+# the versions whose source was read. The gyro's factor is negative there; a step has no sign.
+SCALE_CHECKED: frozenset[str] = frozenset({"5.23", "5.24"})
+_LSB: MappingProxyType[StreamKind, tuple[float | None, ...]] = MappingProxyType(
+    {
+        StreamKind.EEG: (1450 / 16383,) * len(_EEG),
+        StreamKind.MOTION: (0.00006103515625,) * 3 + (0.007476806640625,) * 3,
+        StreamKind.OPTICS: (1.0,) * 16 + (None,),  # the battery is corrected while reading
+    }
+)
+
+
+def brainflow_streams(version: str) -> Mapping[StreamKind, StreamSpec]:
+    """The Athena's streams as BrainFlow `version` delivers them, with the LSB where known."""
+    if ".".join(version.split(".")[:2]) not in SCALE_CHECKED:
+        return ATHENA_STREAMS
+    return {kind: replace(spec, lsb=_LSB[kind]) for kind, spec in ATHENA_STREAMS.items()}
 
 
 def validate_preset(preset: str) -> str:
