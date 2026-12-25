@@ -10,7 +10,7 @@ from mufuse.acquisition import simulated
 from mufuse.acquisition.athena import ATHENA_STREAMS
 from mufuse.acquisition.contact import grade_window
 from mufuse.acquisition.simulated import CTRL_C, Rehearsal, SimulatedAthena, Wearer
-from mufuse.acquisition.types import Chunk, SourceError, StreamKind
+from mufuse.acquisition.types import Chunk, SampleClock, SourceError, StreamKind
 from tests.conftest import FakeClock, rehearse
 
 
@@ -23,6 +23,15 @@ def test_streams_match_athena_layout(clock: FakeClock) -> None:
     src = SimulatedAthena(clock=clock)
     assert dict(src.streams) == dict(ATHENA_STREAMS)
     assert src.device.driver == "simulated"
+
+
+def test_it_states_its_clock_but_no_scale(clock: FakeClock) -> None:
+    src = SimulatedAthena(clock=clock)
+    assert src.device.clock == SampleClock(
+        source="host", epoch="unix", retimed=False, gap_threshold_s=None
+    )
+    # Its values are not steps of a device's numbers, so it must not claim an LSB.
+    assert all(spec.lsb is None for spec in src.streams.values())
 
 
 def test_read_before_start_raises(clock: FakeClock) -> None:

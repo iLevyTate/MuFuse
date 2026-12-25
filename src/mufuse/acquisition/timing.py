@@ -17,10 +17,13 @@ import math
 
 import numpy as np
 
-from mufuse.acquisition.types import FloatArray
+from mufuse.acquisition.types import FloatArray, SampleClock
 
 TIMING_VERSION = "2"  # honour gaps between arrivals even after a burst of duplicate stamps
 GAP_S = 0.25
+# Both sample clocks (Retimer here, device_clock in datasets/ravi.py) are built from the times at
+# which packets reached the computer, so they are host clocks, whatever drove the sampling.
+RETIMED_UNIX = SampleClock(source="host", epoch="unix", retimed=True, gap_threshold_s=GAP_S)
 
 
 def after_gap(previous: float, arrival: float, gap_s: float = GAP_S) -> float:

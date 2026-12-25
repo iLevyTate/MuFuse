@@ -15,7 +15,21 @@ manifest.json keys: `format_version` (=1), `session_id`, `started_at`, `ended_at
 `notes`, `software_version`, `device` {name, address, preset, driver, firmware}, `streams` {kind: {file, columns,
 sampling_rate, units}}, `completeness` {kind: {expected, received}} (null until finalized).
 
-BrainFlow recordings identify the sample clock in `device.extra.timing_version`. Version `"2"`
+Optional key, added without a version change: `clock` {`source`, `epoch`, `retimed`, `gap_threshold_s`}, what `t` is in
+every stream. `source` is `host` (the recording computer) or `device` (the headband). `epoch` is `unix` for seconds since
+1970, or null when the source does not say. `retimed` is true when the times were evened out from packet arrivals.
+`gap_threshold_s` is the longest pause between arrivals that is not kept as a gap, or null when the source has no such
+rule. A recording from the headband is `host`, `unix`, true, 0.25: BrainFlow stamps on the computer, so MuFuse has no
+device time to store. Readers MUST treat a missing key as "not stated".
+
+Optional key per stream, added without a version change: `lsb`, one entry per column in that column's unit: the size of
+one step of the device's own number. Null marks a column without a fixed scale (`t`, and `BATTERY`, which is corrected
+while reading). BrainFlow 5.23 and 5.24 give 1450/16383 µV for EEG, 2^-14 g for the accelerometer, 0.007476806640625
+deg/s for the gyroscope and 1 count for the optics. BrainFlow does not report these, so a version whose source has not
+been read (`SCALE_CHECKED` in `acquisition/athena.py`) gets no `lsb`. The simulator and the public-dataset imports have
+none either. Readers MUST treat a missing key as "not stated".
+
+BrainFlow recordings identify the sample clock's algorithm in `device.extra.timing_version`. Version `"2"`
 compares each arrival to the latest host timestamp across reads, so a late packet cannot
 create a false pause. The retimed clock preserves gaps over 0.25 s after burst arrivals. Older
 recordings lack this field and replay with their stored timestamps unchanged.

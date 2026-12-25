@@ -79,6 +79,8 @@ class SessionWriter:
         session_id = new_session_id(started_at)
         session_dir = root / session_id
         session_dir.mkdir(parents=True, exist_ok=False)
+        about = asdict(device)
+        sample_clock = about.pop("clock")
         manifest: dict[str, Any] = {
             "format_version": FORMAT_VERSION,
             "session_id": session_id,
@@ -86,18 +88,22 @@ class SessionWriter:
             "ended_at": None,
             "notes": notes,
             "software_version": version("mufuse"),
-            "device": asdict(device),
+            "device": about,
             "streams": {
                 k.value: {
                     "file": stream_filename(k.value),
                     "columns": ["t", *spec.channel_names],
                     "sampling_rate": spec.sampling_rate,
                     "units": ["s", *spec.units],
+                    # Optional, like "clock" below: left out when the source does not state it.
+                    **({} if spec.lsb is None else {"lsb": [None, *spec.lsb]}),
                 }
                 for k, spec in streams.items()
             },
             "completeness": None,
         }
+        if sample_clock is not None:
+            manifest["clock"] = sample_clock
         if vault is not None:
             manifest["encryption"] = {
                 "alg": "AES-256-GCM",

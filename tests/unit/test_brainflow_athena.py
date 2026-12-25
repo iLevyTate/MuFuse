@@ -13,7 +13,7 @@ import mufuse.acquisition.brainflow_athena as bfa
 from mufuse.acquisition.athena import ATHENA_BOARD_ID
 from mufuse.acquisition.athena_status import HeadsetStatus
 from mufuse.acquisition.brainflow_athena import BrainFlowAthena
-from mufuse.acquisition.types import SourceError, StreamKind
+from mufuse.acquisition.types import SampleClock, SourceError, StreamKind
 from mufuse.runlog import log_path
 
 STATUS = '{"hw":"01.1","fw":"3.1.29","sp":"Athena","rc":0}'
@@ -35,6 +35,7 @@ class FakeBoard:
     log: ClassVar[Path | None]
     data: ClassVar[dict[int, np.ndarray]]  # preset -> the next get_board_data result
     replies: ClassVar[tuple[str, ...]]  # what the headset answers while connecting
+    version: ClassVar[str]
 
     def __init__(self, board_id: int, params: object) -> None:
         self._step("create")
@@ -62,7 +63,7 @@ class FakeBoard:
 
     @classmethod
     def get_version(cls) -> str:
-        return "fake"
+        return cls.version
 
     def prepare_session(self) -> None:
         self._step("prepare")
@@ -94,6 +95,7 @@ def board(monkeypatch: pytest.MonkeyPatch) -> type[FakeBoard]:
         log: ClassVar[Path | None] = None
         data: ClassVar[dict[int, np.ndarray]] = {}
         replies: ClassVar[tuple[str, ...]] = (STATUS, STATE)
+        version: ClassVar[str] = "5.24.0"
 
     monkeypatch.setattr(bfa, "BoardShim", Board)
     monkeypatch.setattr(bfa, "_log_ok", None)  # as in a new process
@@ -272,6 +274,23 @@ def test_package_number_low_byte_is_the_counter(board: type[FakeBoard]) -> None:
     board.data = {int(EEG): _samples(EEG, [(3 << 8) | 255, (4 << 8) | 0, (4 << 8) | 2])}
     source.read()
     assert source.lost_subpackets[StreamKind.EEG] == 1
+
+
+# Clock and scale ---------------------------------------------------------------------------
+
+
+def test_the_headband_states_its_clock_and_scale(board: type[FakeBoard]) -> None:
+    source = BrainFlowAthena(device_name="MuseS-TEST")
+    assert source.device.clock == SampleClock(
+        source="host", epoch="unix", retimed=True, gap_threshold_s=0.25
+    )
+    eeg = source.streams[StreamKind.EEG]
+    assert eeg.lsb == (1450 / 16383,) * len(eeg.channel_names)
+
+
+def test_a_driver_with_an_unchecked_scale_states_none(board: type[FakeBoard]) -> None:
+    board.version = "9.9.9"
+    assert BrainFlowAthena(device_name="MuseS-TEST").streams[StreamKind.EEG].lsb is None
 
 
 # Status reply: battery and preset ---------------------------------------------------------

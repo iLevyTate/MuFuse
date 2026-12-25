@@ -7,12 +7,13 @@ from mufuse.acquisition.athena import (
     ATHENA_PRESETS,
     ATHENA_STREAMS,
     DEFAULT_PRESET,
+    brainflow_streams,
     preset_code,
     preset_from_code,
     preset_warning,
     validate_preset,
 )
-from mufuse.acquisition.types import Chunk, StreamKind
+from mufuse.acquisition.types import Chunk, StreamKind, StreamSpec
 
 
 def test_chunk_accepts_matching_shapes() -> None:
@@ -49,6 +50,34 @@ def test_layout_matches_installed_brainflow(kind: StreamKind) -> None:
     assert spec.sampling_rate == descr["sampling_rate"]
     data_rows = [r for r in range(descr["num_rows"]) if r not in _non_data_rows(descr)]
     assert len(spec.channel_names) == len(data_rows)
+
+
+def test_the_installed_brainflow_has_a_checked_scale() -> None:
+    """BrainFlow does not report its scale factors, and 5.23 changed the EEG one. When this fails
+    after an update, compare muse_athena_constants.h with the last version in SCALE_CHECKED."""
+    streams = brainflow_streams(BoardShim.get_version())
+    assert all(spec.lsb is not None for spec in streams.values())
+
+
+def test_brainflow_scales_per_channel() -> None:
+    streams = brainflow_streams("5.24.0")
+    assert streams[StreamKind.EEG].lsb == (1450 / 16383,) * 8
+    assert streams[StreamKind.MOTION].lsb == (2**-14,) * 3 + (0.007476806640625,) * 3
+    # Battery is corrected while reading (athena_status.py), so it has no fixed scale.
+    assert streams[StreamKind.OPTICS].lsb == (1.0,) * 16 + (None,)
+    for kind, spec in streams.items():
+        assert spec.channel_names == ATHENA_STREAMS[kind].channel_names
+        assert spec.units == ATHENA_STREAMS[kind].units
+
+
+@pytest.mark.parametrize("version", ["5.22.2", "5.25.0", "6.0.0", "fake"])
+def test_an_unchecked_brainflow_states_no_scale(version: str) -> None:
+    assert all(spec.lsb is None for spec in brainflow_streams(version).values())
+
+
+def test_lsb_needs_one_entry_per_channel() -> None:
+    with pytest.raises(ValueError, match="lsb"):
+        StreamSpec(StreamKind.EEG, ("A", "B"), 256.0, ("uV", "uV"), lsb=(0.1,))
 
 
 def _non_data_rows(descr: dict[str, object]) -> set[int]:
