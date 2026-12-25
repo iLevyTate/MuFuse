@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 from mufuse.acquisition.athena import ATHENA_STREAMS
-from mufuse.acquisition.timing import TIMING_VERSION
+from mufuse.acquisition.timing import ARRIVAL_TIMING_VERSION
 from mufuse.acquisition.types import FloatArray, StreamKind
 from mufuse.datasets.ravi import ARRIVAL_CLOCK, device_clock
 from mufuse.recording.format import Marker
@@ -74,7 +74,7 @@ def load_heroic(folder: Path) -> LoadedSession:
     marks = [(float(ts[i]), m) for i, m in marked_rows]
     manifest: dict[str, Any] = {
         "format_version": 1,
-        "timing_version": TIMING_VERSION,
+        "timing_version": ARRIVAL_TIMING_VERSION,
         "clock": asdict(ARRIVAL_CLOCK),
         "session_id": f"{subject_of(folder)}-{folder.name}",
         "started_at": float(ts[0]) if ts.size else 0.0,

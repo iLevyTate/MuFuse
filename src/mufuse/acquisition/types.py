@@ -70,7 +70,7 @@ class SampleClock:
     source: Literal["host", "device"]  # whose clock they come from
     epoch: Literal["unix"] | None  # what the seconds count from; None: not stated
     retimed: bool  # evened out from arrival times, not stored as they came
-    gap_threshold_s: float | None  # a longer pause between arrivals stays a gap; None: no rule
+    gap_threshold_s: float | None  # a longer hole stays a gap; None: no rule
 
 
 @dataclass(frozen=True)

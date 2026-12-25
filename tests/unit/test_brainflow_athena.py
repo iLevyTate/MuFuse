@@ -301,9 +301,8 @@ def test_a_recording_keeps_the_stamps_as_they_came_and_they_give_the_clock_back(
     kept = session.arrivals[StreamKind.EEG]
     np.testing.assert_array_equal(kept[:, 0], raw[descr["timestamp_channel"]])
     np.testing.assert_array_equal(kept[:, 1], raw[descr["package_num_channel"]])
-    np.testing.assert_array_equal(
-        Retimer(256.0).retime(kept[:, 0]), session.streams[StreamKind.EEG][0]
-    )
+    again = Retimer(256.0).retime(kept[:, 0], kept[:, 1])
+    np.testing.assert_array_equal(again, session.streams[StreamKind.EEG][0])
     repeats = int(np.sum(np.diff(kept[:, 0]) == 0))
     assert session.manifest["duplicate_share"]["eeg"] == pytest.approx(repeats / 300, abs=1e-4)
     assert session.manifest["duplicate_share"]["motion"] is None  # nothing arrived
@@ -343,7 +342,7 @@ def test_active_preset_and_headset_battery_are_kept_with_the_device(
     assert source.device.extra == {
         "active_preset": "p1041",
         "status_battery_pct": "80.0",
-        "timing_version": "2",
+        "timing_version": "3",
     }
 
 
@@ -371,7 +370,7 @@ def test_battery_row_is_left_alone_without_a_status_reply(board: type[FakeBoard]
     board.replies = (STATUS,)
     source = BrainFlowAthena(device_name="MuseS-TEST")
     source.start()
-    assert source.device.extra == {"timing_version": "2"}
+    assert source.device.extra == {"timing_version": "3"}
     board.data = {int(OPTICS): _optics([40.0])}
     (optics,) = source.read()
     assert optics.data[:, -1].tolist() == [40.0]
