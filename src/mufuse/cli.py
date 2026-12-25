@@ -559,7 +559,8 @@ def inspect(path: Path) -> None:
         console.print(f"  samples stamped like the one before them: {shares}")
     for g in session.gaps:
         dur = f"{g.end - g.start:.2f} s" if g.end is not None else "open"
-        console.print(f"    gap {g.reason} {dur}")
+        where = "" if g.stream == "all" else f" {g.stream}"
+        console.print(f"    gap {g.reason}{where} {dur}")
     try:
         quality = summarize(judge(session))
     except ValueError as exc:  # samples out of order: the summary cannot be made

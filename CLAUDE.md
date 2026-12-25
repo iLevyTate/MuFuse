@@ -37,7 +37,9 @@ MUFUSE_SIM_WEARER=resting uv run mufuse record --source sim --duration 120   # d
   `Wearer.muscle` for quiet muscle under one sensor), `playback.py` (recorded sessions).
 - `acquisition/athena.py` — stream layout; a test asserts it matches installed BrainFlow descriptors.
 - `acquisition/timing.py` — `Retimer`: BrainFlow stamps arrival time (~24% duplicate EEG stamps);
-  never drop samples, retime them. Gaps > 0.25 s are preserved.
+  never drop samples, retime them. Holes come from the headset's counters (`loss.py`), so a gap is
+  exactly the lost samples; > 0.25 s is a `timestamp_jump` in gaps.jsonl. The stamps as they came are
+  kept in `<stream>.arrivals.f64`.
 - `acquisition/supervisor.py` — stall (3 s) detection, backoff reconnect, explicit gaps.
 - `recording/` — append-only float64 LE files + JSON manifest + JSONL markers/gaps (crash-safe).
 - `quality/` — feature 002: `engine.py` judges each 1 s stretch (contact, coverage, eye, tension,

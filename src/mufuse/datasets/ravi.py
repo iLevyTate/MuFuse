@@ -19,7 +19,7 @@ from typing import Any
 import numpy as np
 
 from mufuse.acquisition.athena import ATHENA_STREAMS
-from mufuse.acquisition.timing import GAP_S, RETIMED_UNIX, TIMING_VERSION, after_gap
+from mufuse.acquisition.timing import ARRIVAL_TIMING_VERSION, GAP_S, RETIMED_UNIX, after_gap
 from mufuse.acquisition.types import FloatArray, StreamKind
 from mufuse.recording.format import Marker
 from mufuse.recording.reader import LoadedSession
@@ -78,7 +78,7 @@ def load_ravi(path: Path) -> LoadedSession:
             start = i
     manifest: dict[str, Any] = {
         "format_version": 1,
-        "timing_version": TIMING_VERSION,
+        "timing_version": ARRIVAL_TIMING_VERSION,
         "clock": asdict(ARRIVAL_CLOCK),
         "session_id": path.name.removesuffix(".jsonl.gz"),
         "started_at": float(ts[0]) if ts.size else 0.0,

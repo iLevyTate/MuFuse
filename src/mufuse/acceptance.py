@@ -220,14 +220,16 @@ def _judge_h5(check: Check, session: LoadedSession, r: _Report) -> None:
 def _h5_rules(check: Check, session: LoadedSession, r: _Report) -> None:
     t0 = _t0(session)
     off, on = check.at("power_off"), check.at("power_on")
-    at_cue = [g for g in session.gaps if -READY_S <= g.start - t0 - off <= OFF_LATE_S]
+    # Samples lost while the connection stayed up are not the headband going away.
+    away = [g for g in session.gaps if g.reason != "timestamp_jump"]
+    at_cue = [g for g in away if -READY_S <= g.start - t0 - off <= OFF_LATE_S]
     gap = at_cue[0] if at_cue else None
     for other in session.gaps:
         if other is not gap:
             r.info("other " + _gap_text(other, t0))
-    r.measure("gaps", len(session.gaps))
+    r.measure("gaps", len(away))
     if gap is None:
-        if session.gaps:
+        if away:
             r.check(
                 False,
                 f"no interruption started near the power-off cue "

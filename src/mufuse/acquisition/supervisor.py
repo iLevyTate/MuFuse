@@ -10,7 +10,10 @@ import time
 from collections.abc import Callable, Sequence
 from enum import Enum
 
+import numpy as np
+
 from mufuse.acquisition.source import HeadbandSource
+from mufuse.acquisition.timing import GAP_S
 from mufuse.acquisition.types import Chunk, SourceError, StreamKind
 from mufuse.recording.format import Gap, GapReason, ReconnectStep, ReconnectWhat
 
@@ -40,9 +43,11 @@ class StreamSupervisor:
         self._backoff = tuple(backoff)
         self.state = State.STOPPED
         self.source: HeadbandSource | None = None
-        self.gaps: list[Gap] = []
+        self.gaps: list[Gap] = []  # times the signal was away: a stall or a disconnect
         self.open_gap: Gap | None = None
+        # Told every gap, also the short ones within a connection, which are not in `gaps`.
         self.on_gap_closed: Callable[[Gap], None] | None = None
+        self._last_t: dict[StreamKind, float] = {}  # newest sample of this connection
         # Told each step of a reconnect as it happens, so a slow one shows where the time went.
         self.on_reconnect_step: Callable[[ReconnectStep], None] | None = None
         self.last_error: str | None = None  # why the latest reconnect attempt failed
@@ -91,6 +96,8 @@ class StreamSupervisor:
         except SourceError:
             self._begin_reconnect(now, "disconnect")
             return []
+        for chunk in chunks:
+            self._tell_jumps(chunk)
         eeg = [c for c in chunks if c.kind is StreamKind.EEG and c.n_samples]
         if eeg:
             if self.open_gap is not None:
@@ -105,10 +112,24 @@ class StreamSupervisor:
                 self._begin_reconnect(now, "stall")
         return chunks
 
+    def _tell_jumps(self, chunk: Chunk) -> None:
+        """Holes in a stream's own times: samples lost while the connection stayed up."""
+        if not chunk.n_samples:
+            return
+        before = self._last_t.get(chunk.kind, float(chunk.timestamps[0]))
+        ts = np.concatenate([[before], chunk.timestamps])
+        self._last_t[chunk.kind] = float(ts[-1])
+        if self.on_gap_closed is None:
+            return
+        for i in np.flatnonzero(np.diff(ts) > GAP_S):
+            start, end = float(ts[i]), float(ts[i + 1])
+            self.on_gap_closed(Gap(chunk.kind.value, start, end, "timestamp_jump"))
+
     def _begin_reconnect(self, now: float, reason: GapReason) -> None:
         if self.open_gap is None:  # else a reconnect sent nothing: the gap it is in goes on
             start = self._last_sample_t if self._last_sample_t is not None else self._last_data_at
             self.open_gap = Gap(stream="all", start=start, end=None, reason=reason)
+        self._last_t = {}
         self._step(now, "lost", reason)
         if self.source is not None:
             self.source.stop()
