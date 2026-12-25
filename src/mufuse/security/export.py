@@ -17,7 +17,7 @@ from mufuse.acquisition.types import StreamKind
 from mufuse.companion.store import Store
 from mufuse.features.engine import SERIES, WITH_BASELINE, extract
 from mufuse.features.usual import MINUTE_SERIES
-from mufuse.recording.format import stream_filename
+from mufuse.recording.format import arrivals_filename, stream_filename
 from mufuse.recording.reader import load_session
 
 
@@ -90,8 +90,10 @@ recordings/<session>/
                   forehead and the ears, slope, alpha peak, heart rate, beat-to-beat, blinks,
                   blood oxygen far and near (Experimental, relative), movement, eye and
                   muscle marks, battery), with each z-score against your last half hour
-  eeg.bin, motion.bin, optics.bin   raw samples: little-endian float64, one row per sample,
+  eeg.f64, motion.f64, optics.f64   raw samples: little-endian float64, one row per sample,
                   first column the time, then the columns named in manifest.json
+  eeg.arrivals.f64 and so on   the same rows as the driver delivered them: its own time stamp
+                  and package number, before MuFuse evened out the times (newer recordings)
   markers.jsonl, gaps.jsonl, reconnects.jsonl, manifest.json
 
 The numbers describe your signal. They are not a diagnosis and not a reading of your mind.
@@ -112,6 +114,10 @@ def export_recording(folder: Path, dest: Path) -> list[Path]:
     for kind, (ts, data) in session.streams.items():
         f = dest / stream_filename(kind.value)
         f.write_bytes(np.column_stack([ts, data]).astype("<f8").tobytes())
+        written.append(f)
+    for kind, raw in session.arrivals.items():
+        f = dest / arrivals_filename(kind.value)
+        f.write_bytes(raw.astype("<f8").tobytes())
         written.append(f)
     for name, records in (
         ("markers", session.markers),

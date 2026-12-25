@@ -553,6 +553,10 @@ def inspect(path: Path) -> None:
     if lost is not None:
         counts = "  ".join(f"{kind} {n}" for kind, n in lost.items())
         console.print(f"  subpackets lost on the headset link: {counts}")
+    repeated: dict[str, float | None] | None = m.get("duplicate_share")
+    if repeated is not None:
+        shares = "  ".join(f"{k} {100 * v:.1f}%" for k, v in repeated.items() if v is not None)
+        console.print(f"  samples stamped like the one before them: {shares}")
     for g in session.gaps:
         dur = f"{g.end - g.start:.2f} s" if g.end is not None else "open"
         console.print(f"    gap {g.reason} {dur}")

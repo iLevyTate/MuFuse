@@ -27,6 +27,7 @@ class StreamSpec:
     # One step of the device's own number, in `units`, per channel (None: no fixed scale).
     # None for the whole stream: the source does not state one.
     lsb: tuple[float | None, ...] | None = None
+    arrivals: bool = False  # its chunks carry `arrivals`, and a recording keeps them
 
     def __post_init__(self) -> None:
         if self.sampling_rate <= 0:
@@ -44,8 +45,12 @@ class Chunk:
     kind: StreamKind
     timestamps: FloatArray
     data: FloatArray
+    # (n, 2): the driver's own stamp and package number of each sample, before any retiming.
+    arrivals: FloatArray | None = None
 
     def __post_init__(self) -> None:
+        if self.arrivals is not None and self.arrivals.shape != (self.data.shape[0], 2):
+            raise ValueError("arrivals must have one stamp and one package number per sample")
         if self.data.ndim != 2:
             raise ValueError("data must be 2-D (samples, channels)")
         if self.timestamps.shape[0] != self.data.shape[0]:
