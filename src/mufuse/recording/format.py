@@ -49,3 +49,11 @@ def new_session_id(started_at: float) -> str:
 
 def stream_filename(kind: str) -> str:
     return f"{kind}.f64"
+
+
+# What the driver said about each sample of a stream, row for row with the stream's own file.
+ARRIVAL_COLUMNS = ("t", "package")
+
+
+def arrivals_filename(kind: str) -> str:
+    return f"{kind}.arrivals.f64"

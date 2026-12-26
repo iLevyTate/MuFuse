@@ -23,11 +23,11 @@ from mufuse.acquisition.athena import (
     ATHENA_BOARD_ID,
     ATHENA_STREAMS,
     DEFAULT_PRESET,
+    brainflow_streams,
     validate_preset,
 )
 from mufuse.acquisition.athena_status import HeadsetStatus, battery_scale, status_from_log
-from mufuse.acquisition.loss import skipped_subpackets
-from mufuse.acquisition.timing import TIMING_VERSION, Retimer
+from mufuse.acquisition.timing import RETIMED_UNIX, TIMING_VERSION, Retimer
 from mufuse.acquisition.types import (
     Chunk,
     DeviceInfo,
@@ -80,8 +80,6 @@ class BrainFlowAthena:
         # Per stream: timestamp row, package number row, data rows.
         self._rows: dict[StreamKind, tuple[int, int, list[int]]] = {}
         self._retimers: dict[StreamKind, Retimer] = {}
-        self._lost = dict.fromkeys(ATHENA_STREAMS, 0)
-        self._last_counter: dict[StreamKind, int] = {}
         self._bf_log = log_path().parent / "brainflow.log"
 
     @property
@@ -98,15 +96,19 @@ class BrainFlowAthena:
             address=self._address,
             firmware=_firmware,
             extra=extra,
+            clock=RETIMED_UNIX,
         )
 
     @property
     def streams(self) -> Mapping[StreamKind, StreamSpec]:
-        return ATHENA_STREAMS
+        return brainflow_streams(BoardShim.get_version())
 
     @property
     def lost_subpackets(self) -> Mapping[StreamKind, int]:
-        return dict(self._lost)
+        return {
+            k: self._retimers[k].lost_subpackets if k in self._retimers else 0
+            for k in ATHENA_STREAMS
+        }
 
     def start(self) -> None:
         global _firmware, _status
@@ -145,7 +147,6 @@ class BrainFlowAthena:
             _set_log_level(LogLevels.LEVEL_WARN)
         self._board = board
         self._retimers = {k: Retimer(spec.sampling_rate) for k, spec in ATHENA_STREAMS.items()}
-        self._last_counter = {}
 
     def read(self) -> list[Chunk]:
         if self._board is None:
@@ -157,24 +158,16 @@ class BrainFlowAthena:
                 if raw.shape[1] == 0:
                     continue
                 ts_row, counter_row, data_rows = self._rows[kind]
+                arrivals = raw[[ts_row, counter_row]].T.astype(np.float64)
                 # Keep every sample; arrival-time stamps are duplicated/jittery (see timing.py).
-                ts = self._retimers[kind].retime(raw[ts_row].astype(np.float64))
+                ts = self._retimers[kind].retime(arrivals[:, 0], arrivals[:, 1])
                 data = raw[data_rows].T.astype(np.float64)
                 if kind is StreamKind.OPTICS:
                     _correct_battery(data[:, -1])
-                chunks.append(Chunk(kind, ts, data))
-                self._count_lost(kind, raw, counter_row)
+                chunks.append(Chunk(kind, ts, data, arrivals))
         except BrainFlowError as exc:
             raise SourceError(f"Lost the headband stream: {exc}") from exc
         return chunks
-
-    def _count_lost(self, kind: StreamKind, raw: FloatArray, counter_row: int) -> None:
-        """Add up subpackets that never arrived. Bookkeeping only: it can never stop a read."""
-        with contextlib.suppress(Exception):
-            counters = [int(v) & 0xFF for v in raw[counter_row]]
-            lost = skipped_subpackets(counters, self._last_counter.get(kind))
-            self._last_counter[kind] = counters[-1]
-            self._lost[kind] += lost
 
     def stop(self) -> None:
         if self._board is not None:

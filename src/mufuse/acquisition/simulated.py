@@ -21,12 +21,17 @@ from mufuse.acquisition.types import (
     Chunk,
     DeviceInfo,
     FloatArray,
+    SampleClock,
     SourceError,
     StreamKind,
     StreamSpec,
 )
 
 Clock = Callable[[], float]
+
+
+# Its samples are made on this computer's clock, evenly spaced, with nothing to retime.
+SIMULATED_CLOCK = SampleClock(source="host", epoch="unix", retimed=False, gap_threshold_s=None)
 
 
 class SimulatedAthena:
@@ -50,7 +55,10 @@ class SimulatedAthena:
         self._seed = seed
         self._dropouts = tuple(dropouts)
         self._device = DeviceInfo(
-            name="SimulatedAthena", preset=validate_preset(preset), driver="simulated"
+            name="SimulatedAthena",
+            preset=validate_preset(preset),
+            driver="simulated",
+            clock=SIMULATED_CLOCK,
         )
         self._t0: float | None = None
         self._emitted: dict[StreamKind, int] = {}
@@ -395,6 +403,7 @@ class _WornAthena(SimulatedAthena):
             preset=rehearsal.preset,
             driver="simulated",
             firmware=self._wearer.firmware,
+            clock=SIMULATED_CLOCK,
         )
         self._shift = 0.0  # this connection's start on the script's timeline
         self._lost_at = np.inf  # ... and when its link dies: the next time the headband goes off

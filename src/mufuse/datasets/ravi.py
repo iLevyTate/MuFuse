@@ -3,7 +3,7 @@
 The raw EEG files are gzipped JSON lines: a header, then `eeg` lines (TP9, AF7, AF8, TP10 in µV
 with an offset of about 800 µV, the packet arrival time in ms, and the task segment) and `status`
 lines. Arrival times come in bursts and their clock drifts from the headband's, so each sample is
-put on the headband's own 256 Hz clock, counted from the start of its run; a pause in arrivals
+put on even 256 Hz steps, counted from the arrival that started its run; a pause in arrivals
 longer than 0.25 s starts a new run, so real gaps stay gaps. Each channel's median is taken off.
 Task segments become block markers, so the code that reads labelled sessions can read these.
 """
@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import gzip
 import json
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from mufuse.acquisition.athena import ATHENA_STREAMS
-from mufuse.acquisition.timing import GAP_S, TIMING_VERSION, after_gap
+from mufuse.acquisition.timing import ARRIVAL_TIMING_VERSION, GAP_S, RETIMED_UNIX, after_gap
 from mufuse.acquisition.types import FloatArray, StreamKind
 from mufuse.recording.format import Marker
 from mufuse.recording.reader import LoadedSession
@@ -26,6 +27,7 @@ from mufuse.recording.reader import LoadedSession
 EEG_FILES = ("2026-09-14_raw.jsonl.gz", "2026-09-19_raw_b.jsonl.gz", "2026-09-20_raw_c.jsonl.gz")
 _SENSORS = ("tp9", "af7", "af8", "tp10")
 BETWEEN = "between"
+ARRIVAL_CLOCK = replace(RETIMED_UNIX, epoch=None)  # the file does not say what its times count from
 NO_MOTION = frozenset({"movement_unknown"})  # these files carry no motion data: pass to extract()
 
 
@@ -76,7 +78,8 @@ def load_ravi(path: Path) -> LoadedSession:
             start = i
     manifest: dict[str, Any] = {
         "format_version": 1,
-        "timing_version": TIMING_VERSION,
+        "timing_version": ARRIVAL_TIMING_VERSION,
+        "clock": asdict(ARRIVAL_CLOCK),
         "session_id": path.name.removesuffix(".jsonl.gz"),
         "started_at": float(ts[0]) if ts.size else 0.0,
         "ended_at": float(ts[-1]) if ts.size else 0.0,

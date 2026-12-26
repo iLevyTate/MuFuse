@@ -453,6 +453,33 @@ def test_h5_judges_the_gap_at_the_off_cue_not_a_longer_one_later(
     assert _said(result, "other gap at +45.0 s for 13.0 s", "[info]")
 
 
+def test_h5_does_not_take_samples_lost_on_the_way_for_the_power_going_off(
+    tmp_path: Path, clock: FakeClock
+) -> None:
+    t0 = clock.now
+    session = _record(tmp_path, clock, [(0, 21), (36, 75)], markers=H5_MARKERS, end=75)
+    # The link drops a few packets just before the headband goes off, and again later.
+    jumps = [
+        Gap(kind.value, t0 + at, t0 + at + 0.4, "timestamp_jump")
+        for at in (20.2, 50.0)
+        for kind in StreamKind
+    ]
+    result = CHECKS["H5"].evaluate(replace(session, gaps=[*jumps, *session.gaps]))
+    assert _ok(result)
+    assert result.measures["gaps"] == 1
+    assert _said(result, "other gap at +50.0 s for 0.4 s (timestamp_jump)", "[info]")
+
+
+def test_h5_fails_an_idle_wearer_whose_link_only_lost_samples(
+    tmp_path: Path, clock: FakeClock
+) -> None:
+    session = _record(tmp_path, clock, [(0, 75)], markers=H5_MARKERS, end=75)
+    jump = Gap("eeg", clock.now - 54, clock.now - 53.6, "timestamp_jump")
+    result = CHECKS["H5"].evaluate(replace(session, gaps=[jump]))
+    assert not _ok(result)
+    assert _said(result, "no interruption was seen at all", "[FAIL]")
+
+
 def test_h5_does_not_fail_switching_back_on_early(tmp_path: Path, clock: FakeClock) -> None:
     result = _h5(tmp_path, clock, [(0, 20.5), (29, 75)])
     assert _ok(result)

@@ -25,6 +25,9 @@ class LoadedSession:
     markers: list[Marker]
     gaps: list[Gap]
     reconnects: list[ReconnectStep] = field(default_factory=list[ReconnectStep])
+    # kind -> (n, 2), row for row with `streams`: the driver's own stamp and package number.
+    # Only in recordings from the headband that kept them.
+    arrivals: dict[StreamKind, FloatArray] = field(default_factory=dict[StreamKind, FloatArray])
 
     @property
     def finalized(self) -> bool:
@@ -36,14 +39,14 @@ def load_session(path: Path, vault: Vault | None = None) -> LoadedSession:
     opener = (vault or default_vault()) if "encryption" in manifest else None
     sid = str(manifest["session_id"])
     streams: dict[StreamKind, tuple[FloatArray, FloatArray]] = {}
+    arrivals: dict[StreamKind, FloatArray] = {}
     for kind_name, meta in manifest["streams"].items():
-        n_cols = len(meta["columns"])
-        if opener is not None:
-            data = _open_records((path / meta["file"]).read_bytes(), opener, f"{sid}/{kind_name}")
-            raw = np.frombuffer(data, dtype="<f8")
-        else:
-            raw = np.fromfile(path / meta["file"], dtype="<f8")
-        rows = raw[: (raw.size // n_cols) * n_cols].reshape(-1, n_cols)  # drop a torn row
+        rows = _read_rows(path, meta, opener, f"{sid}/{kind_name}")
+        kept = meta.get("arrivals")
+        if kept is not None:
+            raw = _read_rows(path, kept, opener, f"{sid}/{kind_name}.arrivals")
+            # A crash between the two writes leaves arrivals of samples that were not saved.
+            arrivals[StreamKind(kind_name)] = raw[: rows.shape[0]].astype(np.float64)
         streams[StreamKind(kind_name)] = (
             rows[:, 0].astype(np.float64),
             rows[:, 1:].astype(np.float64),
@@ -55,7 +58,18 @@ def load_session(path: Path, vault: Vault | None = None) -> LoadedSession:
         markers=[Marker(**r) for r in _read_jsonl(path, "markers", opener, sid)],
         gaps=[Gap(**r) for r in _read_jsonl(path, "gaps", opener, sid)],
         reconnects=[ReconnectStep(**r) for r in _read_jsonl(path, "reconnects", opener, sid)],
+        arrivals=arrivals,
     )
+
+
+def _read_rows(path: Path, meta: dict[str, Any], vault: Vault | None, prefix: str) -> FloatArray:
+    n_cols = len(meta["columns"])
+    if vault is not None:
+        data = _open_records((path / meta["file"]).read_bytes(), vault, prefix)
+        raw = np.frombuffer(data, dtype="<f8")
+    else:
+        raw = np.fromfile(path / meta["file"], dtype="<f8")
+    return raw[: (raw.size // n_cols) * n_cols].reshape(-1, n_cols)  # drop a torn row
 
 
 def _open_records(data: bytes, vault: Vault, prefix: str) -> bytes:

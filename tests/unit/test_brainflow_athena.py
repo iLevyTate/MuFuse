@@ -13,7 +13,10 @@ import mufuse.acquisition.brainflow_athena as bfa
 from mufuse.acquisition.athena import ATHENA_BOARD_ID
 from mufuse.acquisition.athena_status import HeadsetStatus
 from mufuse.acquisition.brainflow_athena import BrainFlowAthena
-from mufuse.acquisition.types import SourceError, StreamKind
+from mufuse.acquisition.timing import Retimer
+from mufuse.acquisition.types import SampleClock, SourceError, StreamKind
+from mufuse.recording.reader import load_session
+from mufuse.recording.writer import SessionWriter
 from mufuse.runlog import log_path
 
 STATUS = '{"hw":"01.1","fw":"3.1.29","sp":"Athena","rc":0}'
@@ -35,6 +38,7 @@ class FakeBoard:
     log: ClassVar[Path | None]
     data: ClassVar[dict[int, np.ndarray]]  # preset -> the next get_board_data result
     replies: ClassVar[tuple[str, ...]]  # what the headset answers while connecting
+    version: ClassVar[str]
 
     def __init__(self, board_id: int, params: object) -> None:
         self._step("create")
@@ -62,7 +66,7 @@ class FakeBoard:
 
     @classmethod
     def get_version(cls) -> str:
-        return "fake"
+        return cls.version
 
     def prepare_session(self) -> None:
         self._step("prepare")
@@ -94,6 +98,7 @@ def board(monkeypatch: pytest.MonkeyPatch) -> type[FakeBoard]:
         log: ClassVar[Path | None] = None
         data: ClassVar[dict[int, np.ndarray]] = {}
         replies: ClassVar[tuple[str, ...]] = (STATUS, STATE)
+        version: ClassVar[str] = "5.24.0"
 
     monkeypatch.setattr(bfa, "BoardShim", Board)
     monkeypatch.setattr(bfa, "_log_ok", None)  # as in a new process
@@ -274,6 +279,52 @@ def test_package_number_low_byte_is_the_counter(board: type[FakeBoard]) -> None:
     assert source.lost_subpackets[StreamKind.EEG] == 1
 
 
+def test_a_recording_keeps_the_stamps_as_they_came_and_they_give_the_clock_back(
+    board: type[FakeBoard], tmp_path: Path
+) -> None:
+    """The way back from the evened-out times: retiming what was kept gives them exactly."""
+    source = BrainFlowAthena(device_name="MuseS-TEST")
+    source.start()
+    writer = SessionWriter.create(tmp_path, source.device, source.streams)
+    descr = BoardShim.get_board_descr(ATHENA_BOARD_ID, EEG)
+    raw = _samples(EEG, [(i // 6) << 8 | (i // 2) for i in range(300)])
+    # Three subpackets to a packet: the first is counted on, the others repeat the arrival.
+    arrival = 1_700_000_000.0 + (np.arange(300) // 6) * 6 / 256
+    raw[descr["timestamp_channel"]] = arrival + np.where(np.arange(300) % 6 < 2, -0.003, 0.0)
+    raw[descr["timestamp_channel"], 200:] += 1.0  # and a pause
+    for part in np.array_split(raw, 7, axis=1):
+        board.data = {int(EEG): part.copy()}
+        writer.write(source.read())
+    writer.finalize()
+
+    session = load_session(writer.session_dir)
+    kept = session.arrivals[StreamKind.EEG]
+    np.testing.assert_array_equal(kept[:, 0], raw[descr["timestamp_channel"]])
+    np.testing.assert_array_equal(kept[:, 1], raw[descr["package_num_channel"]])
+    again = Retimer(256.0).retime(kept[:, 0], kept[:, 1])
+    np.testing.assert_array_equal(again, session.streams[StreamKind.EEG][0])
+    repeats = int(np.sum(np.diff(kept[:, 0]) == 0))
+    assert session.manifest["duplicate_share"]["eeg"] == pytest.approx(repeats / 300, abs=1e-4)
+    assert session.manifest["duplicate_share"]["motion"] is None  # nothing arrived
+
+
+# Clock and scale ---------------------------------------------------------------------------
+
+
+def test_the_headband_states_its_clock_and_scale(board: type[FakeBoard]) -> None:
+    source = BrainFlowAthena(device_name="MuseS-TEST")
+    assert source.device.clock == SampleClock(
+        source="host", epoch="unix", retimed=True, gap_threshold_s=0.25
+    )
+    eeg = source.streams[StreamKind.EEG]
+    assert eeg.lsb == (1450 / 16383,) * len(eeg.channel_names)
+
+
+def test_a_driver_with_an_unchecked_scale_states_none(board: type[FakeBoard]) -> None:
+    board.version = "9.9.9"
+    assert BrainFlowAthena(device_name="MuseS-TEST").streams[StreamKind.EEG].lsb is None
+
+
 # Status reply: battery and preset ---------------------------------------------------------
 
 
@@ -291,7 +342,7 @@ def test_active_preset_and_headset_battery_are_kept_with_the_device(
     assert source.device.extra == {
         "active_preset": "p1041",
         "status_battery_pct": "80.0",
-        "timing_version": "2",
+        "timing_version": "3",
     }
 
 
@@ -319,7 +370,7 @@ def test_battery_row_is_left_alone_without_a_status_reply(board: type[FakeBoard]
     board.replies = (STATUS,)
     source = BrainFlowAthena(device_name="MuseS-TEST")
     source.start()
-    assert source.device.extra == {"timing_version": "2"}
+    assert source.device.extra == {"timing_version": "3"}
     board.data = {int(OPTICS): _optics([40.0])}
     (optics,) = source.read()
     assert optics.data[:, -1].tolist() == [40.0]

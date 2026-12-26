@@ -8,7 +8,7 @@ import pytest
 from mufuse.acquisition.athena import ATHENA_STREAMS
 from mufuse.acquisition.supervisor import State, StreamSupervisor
 from mufuse.acquisition.types import Chunk, DeviceInfo, SourceError, StreamKind, StreamSpec
-from mufuse.recording.format import ReconnectStep
+from mufuse.recording.format import Gap, ReconnectStep
 from tests.conftest import FakeClock
 
 
@@ -102,6 +102,63 @@ def test_reconnect_closes_gap_at_first_new_sample(clock: FakeClock) -> None:
     assert gap.end is not None
     assert gap.end > gap.start
     assert gap.reason == "stall"
+
+
+def test_samples_lost_within_a_connection_are_told_but_the_signal_was_not_away(
+    clock: FakeClock,
+) -> None:
+    class Holed(ScriptedSource):
+        hole = False
+
+        def read(self) -> list[Chunk]:
+            return [] if self.hole else super().read()
+
+    src, told = Holed(clock), list[Gap]()
+    sup = StreamSupervisor(Factory([src]), clock=clock)
+    sup.on_gap_closed = told.append
+    sup.start()
+    _run(sup, clock, 1.0)
+    last_good = clock.now
+    for held in (0.2, 0.4):
+        src.hole = True
+        _run(sup, clock, held)
+        src.hole = False
+        _run(sup, clock, 1.0)
+    (gap,) = told  # 0.25 s between two samples is not a gap yet, 0.45 s is
+    assert (gap.stream, gap.reason) == ("eeg", "timestamp_jump")
+    assert gap.start == pytest.approx(last_good + 1.2)
+    assert gap.end == pytest.approx(last_good + 1.65)
+    assert sup.gaps == []
+    assert sup.state is State.STREAMING
+
+
+def test_a_hole_inside_one_read_is_told(clock: FakeClock) -> None:
+    class Batch(ScriptedSource):
+        def read(self) -> list[Chunk]:
+            t = self._clock()
+            return [Chunk(StreamKind.OPTICS, np.array([t, t + 0.1, t + 0.6]), np.zeros((3, 17)))]
+
+    told = list[Gap]()
+    sup = StreamSupervisor(Factory([Batch(clock)]), clock=clock)
+    sup.on_gap_closed = told.append
+    sup.start()
+    sup.poll()
+    (gap,) = told
+    assert gap.stream == "optics"
+    assert gap.end is not None
+    assert gap.end - gap.start == pytest.approx(0.5)
+
+
+def test_a_reconnect_is_one_gap_and_not_also_a_jump(clock: FakeClock) -> None:
+    dead, told = ScriptedSource(clock), list[Gap]()
+    sup = StreamSupervisor(Factory([dead, ScriptedSource(clock)]), clock=clock)
+    sup.on_gap_closed = told.append
+    sup.start()
+    _run(sup, clock, 1.0)
+    dead.alive = False
+    _run(sup, clock, 5.0)
+    assert told == sup.gaps
+    assert [g.reason for g in told] == ["stall"]
 
 
 def test_backoff_schedule(clock: FakeClock) -> None:

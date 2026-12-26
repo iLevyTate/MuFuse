@@ -21,12 +21,14 @@ from typing import IO, Any
 
 import numpy as np
 
-from mufuse.acquisition.types import Chunk, DeviceInfo, StreamKind, StreamSpec
+from mufuse.acquisition.types import Chunk, DeviceInfo, FloatArray, StreamKind, StreamSpec
 from mufuse.recording.format import (
+    ARRIVAL_COLUMNS,
     FORMAT_VERSION,
     Gap,
     Marker,
     ReconnectStep,
+    arrivals_filename,
     new_session_id,
     stream_filename,
 )
@@ -59,6 +61,13 @@ class SessionWriter:
             name: (session_dir / f"{name}.jsonl").open("a", encoding="utf-8")
             for name in ("markers", "gaps", "reconnects")
         }
+        self._arrivals: dict[StreamKind, IO[bytes]] = {
+            k: (session_dir / arrivals_filename(k.value)).open("ab")
+            for k, spec in streams.items()
+            if spec.arrivals
+        }
+        self._repeated = dict.fromkeys(self._arrivals, 0)
+        self._last_arrival: dict[StreamKind, float] = {}
         self._received = dict.fromkeys(streams, 0)
         self._first_t: dict[StreamKind, float] = {}
         self._last_t: dict[StreamKind, float] = {}
@@ -79,6 +88,8 @@ class SessionWriter:
         session_id = new_session_id(started_at)
         session_dir = root / session_id
         session_dir.mkdir(parents=True, exist_ok=False)
+        about = asdict(device)
+        sample_clock = about.pop("clock")
         manifest: dict[str, Any] = {
             "format_version": FORMAT_VERSION,
             "session_id": session_id,
@@ -86,18 +97,23 @@ class SessionWriter:
             "ended_at": None,
             "notes": notes,
             "software_version": version("mufuse"),
-            "device": asdict(device),
+            "device": about,
             "streams": {
                 k.value: {
                     "file": stream_filename(k.value),
                     "columns": ["t", *spec.channel_names],
                     "sampling_rate": spec.sampling_rate,
                     "units": ["s", *spec.units],
+                    # Optional, like "clock" below: left out when the source does not state it.
+                    **({} if spec.lsb is None else {"lsb": [None, *spec.lsb]}),
+                    **(_arrivals_entry(k) if spec.arrivals else {}),
                 }
                 for k, spec in streams.items()
             },
             "completeness": None,
         }
+        if sample_clock is not None:
+            manifest["clock"] = sample_clock
         if vault is not None:
             manifest["encryption"] = {
                 "alg": "AES-256-GCM",
@@ -111,20 +127,37 @@ class SessionWriter:
         for chunk in chunks:
             if chunk.n_samples == 0:
                 continue
-            rows = np.column_stack([chunk.timestamps, chunk.data]).astype(_LE_F64, copy=False)
-            fh = self._files[chunk.kind]
-            payload = rows.tobytes()
-            if self._vault is not None:
-                n = self._chunks[chunk.kind]
-                aad = f"{self._manifest['session_id']}/{chunk.kind.value}/{n}".encode()
-                blob = self._vault.seal(payload, aad)
-                payload = struct.pack("<I", len(blob)) + blob
-                self._chunks[chunk.kind] = n + 1
-            fh.write(payload)
-            fh.flush()
+            kind = chunk.kind
+            if kind in self._arrivals:
+                # Before the samples, so a crash can leave arrivals without a sample (the reader
+                # drops them) but never a sample without its arrival.
+                self._append(self._arrivals[kind], f"{kind.value}.arrivals", kind, self._raw(chunk))
+            rows = np.column_stack([chunk.timestamps, chunk.data])
+            self._append(self._files[kind], kind.value, kind, rows)
+            self._chunks[kind] += 1
             self._received[chunk.kind] += chunk.n_samples
             self._first_t.setdefault(chunk.kind, float(chunk.timestamps[0]))
             self._last_t[chunk.kind] = float(chunk.timestamps[-1])
+
+    def _raw(self, chunk: Chunk) -> FloatArray:
+        """The chunk's arrival rows, with the repeated stamps counted on the way."""
+        if chunk.arrivals is None:  # keep the rows aligned with the samples
+            return np.full((chunk.n_samples, len(ARRIVAL_COLUMNS)), np.nan)
+        stamps = chunk.arrivals[:, 0]
+        before = self._last_arrival.get(chunk.kind, np.nan)
+        previous = np.concatenate([[before], stamps[:-1]])
+        self._repeated[chunk.kind] += int(np.count_nonzero(stamps == previous))
+        self._last_arrival[chunk.kind] = float(stamps[-1])
+        return chunk.arrivals
+
+    def _append(self, fh: IO[bytes], name: str, kind: StreamKind, rows: FloatArray) -> None:
+        payload = rows.astype(_LE_F64, copy=False).tobytes()
+        if self._vault is not None:
+            aad = f"{self._manifest['session_id']}/{name}/{self._chunks[kind]}".encode()
+            blob = self._vault.seal(payload, aad)
+            payload = struct.pack("<I", len(blob)) + blob
+        fh.write(payload)
+        fh.flush()
 
     def add_marker(self, marker: Marker) -> None:
         self._append_jsonl("markers", asdict(marker))
@@ -144,6 +177,13 @@ class SessionWriter:
             k.value: {"expected": self._expected(k), "received": self._received[k]}
             for k in self._streams
         }
+        if self._arrivals:
+            # How often a sample came with the same stamp as the one before it: the driver
+            # stamps packets as they arrive, not samples.
+            self._manifest["duplicate_share"] = {
+                k.value: round(n / self._received[k], 4) if self._received[k] else None
+                for k, n in self._repeated.items()
+            }
         if lost_subpackets is not None:
             # Lost on the headset link, by the device's own counter. An optional key of
             # format 1: sessions written before it existed do not have it.
@@ -154,7 +194,7 @@ class SessionWriter:
         self._finalized = True
 
     def close_files(self) -> None:
-        for fh in (*self._files.values(), *self._jsonl.values()):
+        for fh in (*self._files.values(), *self._arrivals.values(), *self._jsonl.values()):
             if not fh.closed:
                 fh.close()
 
@@ -174,6 +214,10 @@ class SessionWriter:
             self._lines[name] = i + 1
         fh.write(line + "\n")
         fh.flush()
+
+
+def _arrivals_entry(kind: StreamKind) -> dict[str, Any]:
+    return {"arrivals": {"file": arrivals_filename(kind.value), "columns": list(ARRIVAL_COLUMNS)}}
 
 
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:

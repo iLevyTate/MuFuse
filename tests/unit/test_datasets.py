@@ -122,6 +122,14 @@ def test_ravi_reads_as_a_session_with_its_segments(tmp_path: Path) -> None:
     _ravi_file(f)
     session = load_ravi(f)
     assert session.manifest["timing_version"] == "2"
+    # The files hold arrival times and do not say what they count from, nor the signal's scale.
+    assert session.manifest["clock"] == {
+        "source": "host",
+        "epoch": None,
+        "retimed": True,
+        "gap_threshold_s": 0.25,
+    }
+    assert "lsb" not in session.manifest["streams"]["eeg"]
     ts, data = session.streams[StreamKind.EEG]
     assert data.shape == (1024, 8)
     assert np.all(np.diff(ts) > 0)  # retimed: strictly increasing
@@ -210,6 +218,14 @@ def test_heroic_marks_become_eyes_closed_and_open_blocks(tmp_path: Path) -> None
     # Each packet shares a timestamp. A marker belongs to its own row in that packet.
     assert [m.t for m in session.markers] == [ts[s * 256] for s in (5, 15, 15, 25)]
     assert session.manifest["timing_version"] == "2"
+    # The files hold arrival times and do not say what they count from, nor the signal's scale.
+    assert session.manifest["clock"] == {
+        "source": "host",
+        "epoch": None,
+        "retimed": True,
+        "gap_threshold_s": 0.25,
+    }
+    assert "lsb" not in session.manifest["streams"]["eeg"]
     found = [(m.kind, m.label, round(m.t - float(ts[0]))) for m in session.markers]
     assert found == [
         ("block_start", "eyes_closed_rest", 5),
